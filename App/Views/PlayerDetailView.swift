@@ -1,0 +1,212 @@
+import SwiftUI
+import FMScoutKit
+
+/// 선수 상세 — 헤더 + 능력치 + 성장 전망 + 비슷한 선수.
+///
+/// 디자인의 "예상 CA" 대형 숫자는 **역할 점수 도달 전망**으로 바꿨다. CA 스케일 숫자는
+/// 사실상 잠재 능력 공개이고, 이 앱이 어려운 길을 택한 이유가 바로 그걸 안 보는 것이었다.
+/// 박스와 신뢰 구간 UI는 그대로 두고 축의 단위만 바뀐다.
+struct PlayerDetailView: View {
+    let model: AppModel
+    let player: Player
+
+    private var rating: RoleRating? { player.bestRole() }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                Divider().overlay(FM.C.border)
+                HStack(alignment: .top, spacing: 0) {
+                    attributes
+                    Divider().overlay(FM.C.dividerStrong)
+                    growth
+                    Divider().overlay(FM.C.dividerStrong)
+                    rail
+                }
+            }
+        }
+        .background(FM.C.surface)
+    }
+
+    // ── 헤더 ────────────────────────────────────────────────────────────────
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 22) {
+            RoundedRectangle(cornerRadius: FM.R.card)
+                .fill(FM.C.accentSoft)
+                .frame(width: 76, height: 76)
+                .overlay(
+                    Text(initials).font(FM.F.mono(22, .semibold)).foregroundStyle(FM.C.accent))
+            VStack(alignment: .leading, spacing: 6) {
+                Text(player.displayName)
+                    .font(FM.F.screenTitle).foregroundStyle(FM.C.ink)
+                Text(metaLine).font(FM.F.sans(14)).foregroundStyle(FM.C.inkMuted)
+                Text(player.fullName).font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+            }
+            Spacer()
+            HStack(alignment: .top, spacing: 28) {
+                stat("적합도", rating.map { String(format: "%.1f", $0.score) } ?? "—", accent: true)
+                stat("현재 능력", "\(player.currentAbility)")
+                stat("가이드가", player.guideValue > 0
+                     ? "£\(player.guideValue / 1_000_000)M" : "—")
+                stat("주급", player.weeklyWage > 0 ? "£\(player.weeklyWage / 1000)k" : "—")
+            }
+            VStack(spacing: 8) {
+                Button(model.isShortlisted(player) ? "숏리스트에서 빼기" : "숏리스트 추가") {
+                    model.toggleShortlist(player)
+                }
+                .buttonStyle(.borderedProminent).tint(FM.C.accent)
+                Button("비교에 추가") { model.toggleCompare(player) }
+                    .buttonStyle(.plain)
+                    .font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.accent)
+            }
+        }
+        .padding(.horizontal, 28).padding(.vertical, 24)
+    }
+
+    private var initials: String {
+        let parts = [player.firstName, player.lastName].filter { !$0.isEmpty }
+        return parts.compactMap { $0.first.map(String.init) }.joined().uppercased()
+    }
+
+    private var metaLine: String {
+        let pos = player.playablePositions.prefix(3).map(\.koreanName).joined(separator: " / ")
+        let age = model.snapshot?.age(of: player).map { "\($0)세" } ?? ""
+        return [player.club ?? "무소속", pos, age, player.nationality ?? ""]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func stat(_ label: String, _ value: String, accent: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            UppercaseLabel(text: label)
+            Text(value).font(FM.F.mono(22, .medium))
+                .foregroundStyle(accent ? FM.C.accent : FM.C.ink)
+        }
+    }
+
+    // ── 능력치 ──────────────────────────────────────────────────────────────
+
+    private var attributes: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("능력치").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+            ForEach(Attribute.allCases, id: \.self) { a in
+                let v = player.value(a)
+                HStack(spacing: 10) {
+                    Text(a.koreanName)
+                        .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
+                        .frame(width: 84, alignment: .leading).lineLimit(1)
+                    Bar(value: Double(v) / 20, height: 7, fill: color(for: v))
+                    Text("\(v)").font(FM.F.mono(13)).foregroundStyle(FM.C.ink2)
+                        .frame(width: 22, alignment: .trailing)
+                }
+            }
+        }
+        .padding(.horizontal, 24).padding(.vertical, 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func color(for value: Int) -> Color {
+        switch value {
+        case 15...: FM.C.accent
+        case 10..<15: FM.C.ink2
+        case 7..<10: FM.C.warn
+        default: FM.C.danger
+        }
+    }
+
+    // ── 성장 전망 ───────────────────────────────────────────────────────────
+
+    private var growth: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("성장 전망").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+            if let projection {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(String(format: "%.1f", projection.to))
+                            .font(FM.F.mono(32, .medium)).foregroundStyle(FM.C.accent)
+                        Text("\(projection.role) 도달 전망 · 현재 "
+                             + String(format: "%.1f", projection.from))
+                            .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    // 디자인의 신뢰 구간 밴드. 축만 역할 점수로 바뀐다.
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(FM.C.dividerStrong).frame(height: 8)
+                        GeometryReader { geo in
+                            let span = 30.0, lo = 50.0
+                            let x = (projection.to - lo) / span
+                            Capsule().fill(FM.C.accentBorder)
+                                .frame(width: geo.size.width * 0.28, height: 8)
+                                .offset(x: geo.size.width * max(0, x - 0.14))
+                            Rectangle().fill(FM.C.accent)
+                                .frame(width: 3, height: 8)
+                                .offset(x: geo.size.width * min(max(x, 0), 1))
+                        }
+                        .frame(height: 8)
+                    }
+                    HStack {
+                        Text("50").font(FM.F.mono(11)).foregroundStyle(FM.C.inkGhost)
+                        Spacer()
+                        Text("65").font(FM.F.mono(11)).foregroundStyle(FM.C.inkGhost)
+                        Spacer()
+                        Text("80").font(FM.F.mono(11)).foregroundStyle(FM.C.inkGhost)
+                    }
+                }
+                .padding(16)
+                .overlay(RoundedRectangle(cornerRadius: FM.R.tile)
+                    .stroke(FM.C.borderSoft, lineWidth: 1))
+            } else {
+                Text("성장 구간을 지났거나, 이 자리에서 더 오를 여지가 보이지 않습니다.")
+                    .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 24).padding(.vertical, 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var projection: (from: Double, to: Double, role: String)? {
+        guard let snapshot = model.snapshot, let age = snapshot.age(of: player), age <= 23,
+              let rating else { return nil }
+        let curve = DevelopmentCurve(players: snapshot.players)
+        let then = player.projectedRating(for: rating.role, using: curve, age: age).score
+        guard then > rating.score else { return nil }
+        return (rating.score, then, rating.role.koreanName)
+    }
+
+    // ── 비슷한 선수 ─────────────────────────────────────────────────────────
+
+    private var rail: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("비슷한 선수").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+            Text("능력치의 **모양**이 닮은 순서입니다 — 총합이 아니라 무엇을 잘하는가 기준.")
+                .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(similar, id: \.player.id) { s in
+                Button { model.selectedPlayer = s.player } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(s.player.displayName)
+                                .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink)
+                            Text(s.player.club ?? "무소속")
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkFaint).lineLimit(1)
+                        }
+                        Spacer()
+                        Text("\(Int(s.score))%")
+                            .font(FM.F.mono(13)).foregroundStyle(FM.C.accent)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 24).padding(.vertical, 22)
+        .frame(width: 372, alignment: .leading)
+        .background(FM.C.sunken)
+    }
+
+    private var similar: [Similarity] {
+        model.snapshot?.similar(to: player) ?? []
+    }
+}

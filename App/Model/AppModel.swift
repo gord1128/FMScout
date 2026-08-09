@@ -36,6 +36,73 @@ final class AppModel {
     private(set) var diff: SnapshotDiff?
 
     private let store = SnapshotStore()
+    private let shortlistStore = ShortlistStore()
+
+    // ── 화면 사이를 오가는 선택 ──────────────────────────────────────────────
+
+    /// 선수 상세로 열려 있는 선수. 어느 화면에서 이름을 눌러도 여기로 모인다.
+    var selectedPlayer: Player?
+    /// 비교판에 올린 선수들 (2~4명).
+    var comparing: [Player] = []
+    /// 검색 조건. 필터 칩과 자연어 조건이 같은 객체를 쓴다.
+    var query = PlayerQuery()
+
+    var shortlists: [Shortlist] = []
+    var activeShortlistID: UUID?
+
+    var activeShortlist: Shortlist? {
+        shortlists.first { $0.id == activeShortlistID } ?? shortlists.first
+    }
+
+    func loadShortlists() {
+        shortlists = shortlistStore.load()
+        if activeShortlistID == nil { activeShortlistID = shortlists.first?.id }
+    }
+
+    private func persistShortlists() {
+        try? shortlistStore.save(shortlists)
+    }
+
+    func isShortlisted(_ player: Player) -> Bool {
+        shortlists.contains { $0.entries.contains { $0.playerID == player.id } }
+    }
+
+    func toggleShortlist(_ player: Player) {
+        guard let id = activeShortlistID ?? shortlists.first?.id,
+              let i = shortlists.firstIndex(where: { $0.id == id }) else { return }
+        if let j = shortlists[i].entries.firstIndex(where: { $0.playerID == player.id }) {
+            shortlists[i].entries.remove(at: j)
+        } else {
+            shortlists[i].entries.append(Shortlist.Entry(playerID: player.id))
+        }
+        persistShortlists()
+    }
+
+    func setStage(_ stage: Shortlist.Stage, for playerID: UInt32) {
+        guard let id = activeShortlistID,
+              let i = shortlists.firstIndex(where: { $0.id == id }),
+              let j = shortlists[i].entries.firstIndex(where: { $0.playerID == playerID })
+        else { return }
+        shortlists[i].entries[j].stage = stage
+        persistShortlists()
+    }
+
+    func addShortlist(named name: String) {
+        let list = Shortlist(name: name.isEmpty ? "새 목록" : name)
+        shortlists.append(list)
+        activeShortlistID = list.id
+        persistShortlists()
+    }
+
+    func player(id: UInt32) -> Player? { snapshot?[id] }
+
+    func toggleCompare(_ player: Player) {
+        if let i = comparing.firstIndex(where: { $0.id == player.id }) {
+            comparing.remove(at: i)
+        } else if comparing.count < 4 {
+            comparing.append(player)
+        }
+    }
 
     // ── 질문 ────────────────────────────────────────────────────────────────
 
@@ -66,7 +133,7 @@ final class AppModel {
         askState = .thinking
 
         do {
-            let context = AdvisorContext.brief(snapshot: snapshot, plan: plan)
+            let context = AdvisorContext.brief(snapshot: snapshot, plan: plan, question: q)
             // 질문 하나에 요청 하나. 나눠 부르면 무료 한도가 그대로 절반이 된다.
             let answer = try await advisor.ask(context: context, question: q)
             lastIntent = answer.intent
@@ -165,6 +232,7 @@ final class AppModel {
         cachedPlan = nil
         cachedAnalysis = nil
         computeDiff()
+        loadShortlists()
     }
 
     private func computeDiff() {

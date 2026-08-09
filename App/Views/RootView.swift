@@ -2,12 +2,42 @@ import SwiftUI
 import FMScoutKit
 
 struct RootView: View {
-    let model: AppModel
+    @Bindable var model: AppModel
     @State private var section: Sidebar.Section = .dashboard
     @State private var question = ""
-    @State private var asking = false
+    /// 1a(사이드바)와 1b(AI 우선) 중 무엇으로 볼지. 디자인이 남겨 둔 결정이라
+    /// 코드로 못 박지 않고 사용자가 고르게 둔다.
+    @AppStorage("layout") private var commandLayout = false
 
     var body: some View {
+        Group {
+            if model.snapshot == nil {
+                EmptyStateView(model: model)
+            } else if commandLayout {
+                CommandLayout(model: model, section: $section, question: $question)
+                    .overlay(alignment: .topTrailing) { layoutToggle.padding(10) }
+            } else {
+                sidebarLayout
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // 어느 화면에서 이름을 누르든 상세가 열린다.
+        .sheet(item: Binding(get: { model.selectedPlayer.map(PlayerBox.init) },
+                             set: { model.selectedPlayer = $0?.player })) { box in
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button("닫기") { model.selectedPlayer = nil }
+                        .buttonStyle(.plain).font(FM.F.sans(13, .medium))
+                        .foregroundStyle(FM.C.accent).padding(14)
+                }
+                PlayerDetailView(model: model, player: box.player)
+            }
+            .frame(width: 1080, height: 760)
+        }
+    }
+
+    private var sidebarLayout: some View {
         HStack(spacing: 0) {
             Sidebar(model: model, section: $section)
             VStack(spacing: 0) {
@@ -17,15 +47,21 @@ struct RootView: View {
             }
             .background(FM.C.appBG)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var layoutToggle: some View {
+        Button(commandLayout ? "사이드바 보기" : "AI 우선 보기") { commandLayout.toggle() }
+            .buttonStyle(.plain)
+            .font(FM.F.sans(12)).foregroundStyle(FM.C.inkFaint)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(FM.C.surface, in: Capsule())
+            .overlay(Capsule().stroke(FM.C.border, lineWidth: 1))
     }
 
     private var header: some View {
         HStack(spacing: 14) {
             Text(section.rawValue)
-                .font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
-                .fixedSize()
-            // 디자인 1a의 헤더 검색 필드 자리. 남는 폭을 채운다.
+                .font(FM.F.sectionTitle).foregroundStyle(FM.C.ink).fixedSize()
             AskField(model: model, text: $question) {
                 let q = question
                 Task { await model.ask(q) }
@@ -36,6 +72,7 @@ struct RootView: View {
             if let e = model.loadError {
                 Text(e).font(FM.F.meta).foregroundStyle(FM.C.danger).lineLimit(1)
             }
+            layoutToggle
             if let s = model.snapshot?.date {
                 Text(String(describing: s))
                     .font(FM.F.mono(12)).foregroundStyle(FM.C.inkMuted)
@@ -47,28 +84,34 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.snapshot == nil {
-            EmptyStateView(model: model)
-        } else {
-            switch section {
-            case .dashboard:
-                // 답이 있으면 대시보드 위에 얹는다. 질문했는데 화면이 그대로면
-                // 아무 일도 안 일어난 것처럼 보인다.
-                ScrollView {
-                    VStack(spacing: FM.S.gap) {
-                        if model.askState != .idle { AnswerPanel(model: model) }
-                        DashboardBody(model: model)
-                    }
-                    .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
+        switch section {
+        case .dashboard:
+            ScrollView {
+                VStack(spacing: FM.S.gap) {
+                    if model.askState != .idle { AnswerPanel(model: model) }
+                    DashboardBody(model: model)
                 }
-                .background(FM.C.appBG)
-            case .squad: SquadView(model: model)
-            case .transfers: TransferBoardView(model: model)
-            case .changes: ChangesView(model: model)
-            case .snapshots: SnapshotsView(model: model)
+                .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
             }
+            .background(FM.C.appBG)
+        case .search: SearchView(model: model)
+        case .report: ReportView(model: model)
+        case .shortlist: ShortlistView(model: model)
+        case .compare: CompareView(model: model)
+        case .squad: SquadView(model: model)
+        case .transfers: TransferBoardView(model: model)
+        case .changes: ChangesView(model: model)
+        case .snapshots: SnapshotsView(model: model)
         }
     }
+}
+
+/// `sheet(item:)`은 Identifiable을 요구하는데 Player의 id는 UInt32라 그대로 쓸 수 있지만,
+/// Optional 바인딩을 만들기 위해 얇게 감싼다.
+struct PlayerBox: Identifiable {
+    let player: Player
+    var id: UInt32 { player.id }
+    init(_ player: Player) { self.player = player }
 }
 
 /// 데이터가 없을 때. 빈 화면 대신 다음에 할 일을 말한다.
@@ -78,7 +121,7 @@ struct EmptyStateView: View {
         VStack(spacing: 14) {
             Text("아직 읽어 온 데이터가 없습니다").font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
             Text("""
-            FM26을 실행해 세이브를 불러온 뒤, FMProbe에 `dump` 명령을 보내면
+            FM26을 실행해 세이브를 불러온 뒤, FMProbe에 dump 명령을 보내면
             이 앱이 그 결과를 읽습니다. 한 번 읽어 두면 게임을 꺼도 계속 볼 수 있습니다.
             """)
             .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
@@ -86,8 +129,7 @@ struct EmptyStateView: View {
             Button("다시 확인") { model.refresh() }
                 .buttonStyle(.borderedProminent).tint(FM.C.accent)
         }
-        .padding(40)
-        .frame(maxWidth: 520)
+        .padding(40).frame(maxWidth: 520)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(FM.C.appBG)
     }

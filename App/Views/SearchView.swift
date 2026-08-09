@@ -1,0 +1,256 @@
+import SwiftUI
+import FMScoutKit
+
+/// 선수 검색 — 268px 필터 패널 + 결과 표.
+///
+/// 디자인의 "해석된 조건" 행을 그대로 둔다. 필터 칩과 같은 조건 객체를 쓰므로
+/// 어느 쪽을 건드려도 토큰이 함께 움직인다 — 둘이 따로 놀면 사용자는 자기가 무엇을
+/// 찾고 있는지 알 수 없게 된다.
+struct SearchView: View {
+    @Bindable var model: AppModel
+    @State private var hits: [PlayerHit] = []
+
+    var body: some View {
+        HStack(spacing: 0) {
+            filters
+            results
+        }
+        .background(FM.C.appBG)
+        .task { run() }
+    }
+
+    private func run() {
+        guard let snapshot = model.snapshot else { return }
+        hits = snapshot.search(model.query)
+    }
+
+    // ── 필터 ────────────────────────────────────────────────────────────────
+
+    private var filters: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("필터").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
+
+                group("포지션") {
+                    FlowChips(items: Position.allCases.filter { $0 != .sw }) { p in
+                        Chip(text: p.koreanName,
+                             selected: model.query.positions.contains(p)) {
+                            if model.query.positions.contains(p) {
+                                model.query.positions.remove(p)
+                            } else {
+                                model.query.positions.insert(p)
+                            }
+                            run()
+                        }
+                    }
+                }
+
+                group("나이") {
+                    FlowChips(items: [21, 23, 25, 30]) { age in
+                        Chip(text: "\(age)세 이하", selected: model.query.maxAge == age) {
+                            model.query.maxAge = model.query.maxAge == age ? nil : age
+                            run()
+                        }
+                    }
+                }
+
+                group("가이드가") {
+                    FlowChips(items: [10, 25, 50, 100]) { m in
+                        Chip(text: "£\(m)M 이하",
+                             selected: model.query.maxValue == m * 1_000_000) {
+                            let v = m * 1_000_000
+                            model.query.maxValue = model.query.maxValue == v ? nil : v
+                            run()
+                        }
+                    }
+                }
+
+                group("조건") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Chip(text: "성장 여지 있음", selected: model.query.onlyWithGrowth) {
+                            model.query.onlyWithGrowth.toggle(); run()
+                        }
+                        Chip(text: "등록 가능만", selected: model.query.onlyRegistrable) {
+                            model.query.onlyRegistrable.toggle(); run()
+                        }
+                    }
+                }
+
+                Button("필터 초기화") {
+                    // 자연어로 넣은 이름은 남긴다 — 디자인이 그렇게 규정한다.
+                    let text = model.query.text
+                    model.query = PlayerQuery()
+                    model.query.text = text
+                    run()
+                }
+                .buttonStyle(.plain)
+                .font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.accent)
+            }
+            .padding(20)
+        }
+        .frame(minWidth: 268, maxWidth: 268)
+        .background(FM.C.surface)
+        .overlay(alignment: .trailing) { Rectangle().fill(FM.C.border).frame(width: 1) }
+    }
+
+    private func group<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            UppercaseLabel(text: title)
+            content()
+        }
+    }
+
+    // ── 결과 ────────────────────────────────────────────────────────────────
+
+    private var results: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    TextField("이름으로 검색 — 한글·라틴 모두 됩니다", text: $model.query.text)
+                        .textFieldStyle(.plain)
+                        .font(FM.F.sans(14))
+                        .onSubmit(run)
+                        .padding(.horizontal, 13).padding(.vertical, 9)
+                        .background(FM.C.appBG, in: RoundedRectangle(cornerRadius: FM.R.input))
+                        .overlay(RoundedRectangle(cornerRadius: FM.R.input)
+                            .stroke(FM.C.border, lineWidth: 1))
+                    Text("\(hits.count)명")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                }
+                if !model.query.tokens.isEmpty {
+                    HStack(spacing: 6) {
+                        Text("해석된 조건").font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                        ForEach(model.query.tokens, id: \.self) { t in
+                            Text(t)
+                                .font(FM.F.mono(12)).foregroundStyle(FM.C.accent)
+                                .padding(.horizontal, 9).padding(.vertical, 4)
+                                .background(FM.C.accentSoft,
+                                            in: RoundedRectangle(cornerRadius: 5))
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            .padding(.horizontal, 24).padding(.vertical, 18)
+            .background(FM.C.surface)
+            .overlay(alignment: .bottom) { Rectangle().fill(FM.C.border).frame(height: 1) }
+
+            if hits.isEmpty {
+                VStack(spacing: 8) {
+                    Text("조건에 맞는 선수가 없습니다").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+                    Text("가장 좁은 조건을 하나 풀어 보세요.")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(hits, id: \.player.id) { hit in
+                            HitRow(model: model, hit: hit)
+                                .overlay(alignment: .bottom) {
+                                    Rectangle().fill(FM.C.divider).frame(height: 1)
+                                }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct HitRow: View {
+    let model: AppModel
+    let hit: PlayerHit
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(hit.player.displayName)
+                    .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                Text("\(hit.player.club ?? "무소속") · \(hit.player.league ?? "")")
+                    .font(FM.F.meta).foregroundStyle(FM.C.inkFaint).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text(hit.age.map { "\($0)세" } ?? "—")
+                .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
+                .frame(width: 54, alignment: .leading)
+            Text(hit.role.koreanName)
+                .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
+                .frame(width: 140, alignment: .leading).lineLimit(1)
+            Text(String(format: "%.1f", hit.score))
+                .font(FM.F.mono(14, .semibold)).foregroundStyle(FM.C.ink)
+                .frame(width: 60, alignment: .trailing).fixedSize()
+            Text(hit.growth.map { String(format: "↗%.1f", $0) } ?? "—")
+                .font(FM.F.mono(13))
+                .foregroundStyle(hit.growth == nil ? FM.C.neutralBar : FM.C.accent)
+                .frame(width: 60, alignment: .trailing).fixedSize()
+            Text(hit.player.guideValue > 0
+                 ? "£\(hit.player.guideValue / 1_000_000)M" : "—")
+                .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
+                .frame(width: 76, alignment: .trailing).fixedSize()
+
+            HStack(spacing: 6) {
+                Button {
+                    model.toggleShortlist(hit.player)
+                } label: {
+                    Image(systemName: model.isShortlisted(hit.player) ? "star.fill" : "star")
+                        .foregroundStyle(model.isShortlisted(hit.player)
+                                         ? FM.C.accent : FM.C.neutralBar)
+                }
+                .buttonStyle(.plain).help("숏리스트")
+                Button {
+                    model.toggleCompare(hit.player)
+                } label: {
+                    Image(systemName: model.comparing.contains { $0.id == hit.player.id }
+                          ? "square.split.2x1.fill" : "square.split.2x1")
+                        .foregroundStyle(model.comparing.contains { $0.id == hit.player.id }
+                                         ? FM.C.accent : FM.C.neutralBar)
+                }
+                .buttonStyle(.plain).help("비교에 추가 (최대 4명)")
+            }
+            .frame(width: 56, alignment: .trailing)
+        }
+        .padding(.horizontal, 24).padding(.vertical, 13)
+        .background(hovering ? FM.C.sunken : FM.C.surface)
+        .contentShape(Rectangle())
+        .onTapGesture { model.selectedPlayer = hit.player }
+        .onHover { hovering = $0 }
+    }
+}
+
+// ── 작은 조각 ───────────────────────────────────────────────────────────────
+
+struct Chip: View {
+    let text: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .font(FM.F.sans(12))
+                .foregroundStyle(selected ? FM.C.accent : FM.C.inkFaint)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(selected ? FM.C.accentSoft : FM.C.surface,
+                            in: RoundedRectangle(cornerRadius: FM.R.chip))
+                .overlay(RoundedRectangle(cornerRadius: FM.R.chip)
+                    .stroke(selected ? FM.C.accentBorder : FM.C.border, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 칩을 줄바꿈해 흘려 놓는다.
+struct FlowChips<T: Hashable, C: View>: View {
+    let items: [T]
+    @ViewBuilder let content: (T) -> C
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 6)],
+                  alignment: .leading, spacing: 6) {
+            ForEach(items, id: \.self) { content($0) }
+        }
+    }
+}

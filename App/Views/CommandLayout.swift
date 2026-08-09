@@ -1,0 +1,174 @@
+import SwiftUI
+import FMScoutKit
+
+/// 1b — AI 우선 커맨드 레이아웃.
+///
+/// 60px 상단 바 + 가운데 840px 질의창 + 세 장 카드. 조언자가 실제로 답을 하게 된 뒤에야
+/// 이 배치가 뜻이 있다 — 동작하지 않는 입력창을 화면 한가운데 두면 그건 가구다.
+/// 키가 없으면 질의창 대신 그 사실을 적는다.
+struct CommandLayout: View {
+    let model: AppModel
+    @Binding var section: Sidebar.Section
+    @Binding var question: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            topBar
+            Divider().overlay(FM.C.border)
+            ScrollView {
+                VStack(spacing: 0) {
+                    hero
+                    Divider().overlay(FM.C.border)
+                    if model.askState != .idle {
+                        AnswerPanel(model: model)
+                            .padding(.horizontal, 28).padding(.top, 24)
+                    }
+                    cards
+                }
+            }
+            .background(FM.C.appBG)
+        }
+    }
+
+    private var topBar: some View {
+        HStack(spacing: 28) {
+            Text("SCOUT//26")
+                .font(FM.F.mono(15, .semibold)).foregroundStyle(FM.C.accent)
+            ForEach(Sidebar.Section.allCases) { s in
+                Button { section = s } label: {
+                    Text(s.rawValue)
+                        .font(FM.F.sans(14, section == s ? .semibold : .regular))
+                        .foregroundStyle(section == s ? FM.C.ink : FM.C.inkFaint)
+                        .padding(.vertical, 19)
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .fill(section == s ? FM.C.accent : .clear)
+                                .frame(height: 2)
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+            HStack(spacing: 9) {
+                Circle().fill(model.connection == .live ? FM.C.accent : FM.C.neutralBar)
+                    .frame(width: 6, height: 6)
+                Text(model.snapshot?.me.club ?? "—")
+                    .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink)
+                Text(model.snapshot?.date.map(String.init(describing:)) ?? "")
+                    .font(FM.F.mono(11)).foregroundStyle(FM.C.inkGhost)
+            }
+            .padding(.horizontal, 11).padding(.vertical, 6)
+            .overlay(RoundedRectangle(cornerRadius: FM.R.button)
+                .stroke(FM.C.border, lineWidth: 1))
+        }
+        .padding(.horizontal, 28)
+        .frame(height: 60)
+        .background(FM.C.surface)
+    }
+
+    private var hero: some View {
+        VStack(spacing: 16) {
+            Text("무엇을 찾고 계신가요?")
+                .font(FM.F.sans(22, .semibold)).foregroundStyle(FM.C.ink)
+            AskField(model: model, text: $question) {
+                let q = question
+                Task { await model.ask(q) }
+            }
+            .frame(maxWidth: 840)
+            .shadow(color: .black.opacity(0.05), radius: 6, y: 3)
+            HStack(spacing: 8) {
+                ForEach(suggestions, id: \.self) { s in
+                    Button {
+                        question = s
+                        Task { await model.ask(s) }
+                    } label: {
+                        Text(s)
+                            .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
+                            .padding(.horizontal, 14).padding(.vertical, 7)
+                            .background(FM.C.surface, in: Capsule())
+                            .overlay(Capsule().stroke(FM.C.border, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!model.advisorAvailable)
+                }
+            }
+        }
+        .padding(.horizontal, 28).padding(.top, 38).padding(.bottom, 26)
+        .frame(maxWidth: .infinity)
+        .background(FM.C.appBG)
+    }
+
+    /// 제안 문구는 **이 앱이 실제로 답할 수 있는 것**만 넣는다.
+    /// 디자인 예시의 "우리 전술에 맞는" 같은 건 전술 데이터가 없어 답하지 못한다.
+    private let suggestions = [
+        "왼쪽 수비 누구 데려오면 돼?",
+        "계약 1년 남은 선수 있어?",
+        "성장 여지 큰 어린 선수 추천해줘",
+        "비EU 자리 남아 있어?",
+    ]
+
+    private var cards: some View {
+        HStack(alignment: .top, spacing: 18) {
+            Card {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("스쿼드 약점").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
+                    ForEach(model.analysis?.concerns.prefix(4) ?? [], id: \.position) { r in
+                        HStack(spacing: 10) {
+                            Text(r.position.koreanName)
+                                .font(FM.F.mono(12)).foregroundStyle(FM.C.inkMuted)
+                                .frame(width: 74, alignment: .leading)
+                            Bar(value: (r.starter?.percentile ?? 0) / 100, height: 6,
+                                fill: r.verdict == .weak ? FM.C.danger : FM.C.warn)
+                            Text("\(Int(r.starter?.percentile ?? 0))")
+                                .font(FM.F.mono(13)).foregroundStyle(FM.C.ink)
+                                .frame(width: 26, alignment: .trailing)
+                        }
+                    }
+                    Divider().overlay(FM.C.borderSoft)
+                    Text(model.plan.map { "\($0.scope.label) 기준" } ?? "")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                }
+            }
+            Card {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("영입 후보").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
+                    ForEach(Array((model.plan?.incoming.prefix(5) ?? []).enumerated()),
+                            id: \.element.player.id) { i, t in
+                        HStack(spacing: 10) {
+                            Text("\(i + 1)").font(FM.F.mono(12))
+                                .foregroundStyle(FM.C.inkGhost).frame(width: 14)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(t.player.displayName)
+                                    .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink)
+                                Text(t.player.club ?? "무소속")
+                                    .font(FM.F.meta).foregroundStyle(FM.C.inkFaint).lineLimit(1)
+                            }
+                            Spacer()
+                            Text(String(format: "%.1f", t.score))
+                                .font(FM.F.mono(13, .semibold)).foregroundStyle(FM.C.accent)
+                        }
+                    }
+                }
+            }
+            Card {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("등록 상황").font(FM.F.sans(15, .semibold)).foregroundStyle(.white)
+                    if let reg = model.registration {
+                        Text(reg.summary).font(FM.F.caption).foregroundStyle(FM.C.darkText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let uefa = model.continentalRegistration {
+                        Divider().overlay(FM.C.darkLine)
+                        Text("유럽 대회 A리스트").font(FM.F.mono(11))
+                            .foregroundStyle(FM.C.lime)
+                        Text(uefa.summary).font(FM.F.caption).foregroundStyle(FM.C.darkText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .background(FM.C.dark)
+            .clipShape(RoundedRectangle(cornerRadius: FM.R.card))
+        }
+        .padding(.horizontal, 28).padding(.top, 24).padding(.bottom, 28)
+    }
+}

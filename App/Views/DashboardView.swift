@@ -43,8 +43,10 @@ struct DashboardBody: View {
                     Text(subtitle).font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 }
                 if let reports = model.analysis?.concerns.prefix(4), !reports.isEmpty {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12),
-                                             count: 4), spacing: 12) {
+                    // 고정 4열은 창이 좁아지면 타일을 짓눌러 글자가 세로로 접힌다.
+                    // 폭에 맞춰 열 수가 줄도록 둔다.
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: 12)],
+                              spacing: 12) {
                         ForEach(Array(reports), id: \.position) { GapTile(report: $0) }
                     }
                 } else {

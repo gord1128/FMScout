@@ -13,10 +13,14 @@ struct Sidebar: View {
 
     enum Section: String, CaseIterable, Identifiable {
         case dashboard = "대시보드"
+        case search = "선수 검색"
+        case report = "AI 리포트"
+        case shortlist = "숏리스트"
+        case compare = "선수 비교"
         case squad = "선수단"
         case transfers = "이적 계획"
         case changes = "변화"
-        case snapshots = "스냅샷"
+        case snapshots = "게임 연결"
         var id: String { rawValue }
     }
 
@@ -129,7 +133,9 @@ struct Sidebar: View {
         case .transfers: model.plan?.incoming.count
         case .changes: model.diff.map { $0.improved.count + $0.arrivals.count }
         case .snapshots: model.snapshots.count
-        case .dashboard: nil
+        case .shortlist: model.shortlists.reduce(0) { $0 + $1.entries.count }
+        case .compare: model.comparing.isEmpty ? nil : model.comparing.count
+        case .dashboard, .search, .report: nil
         }
     }
 }

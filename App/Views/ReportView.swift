@@ -1,0 +1,230 @@
+import SwiftUI
+import FMScoutKit
+
+/// AI 추천 리포트 — 본문 + 320px 판단 근거 레일.
+///
+/// 디자인의 가중치는 전술40/성장30/**실현20/재정10**인데, 뒤의 둘은 지금 점수가 아니다.
+/// 실현 가능성은 "우리보다 큰 클럽 제외"라는 걸러내기로만 있고, 재정은 예산 데이터가 없다.
+/// 그래서 **있는 축만 적는다** — 없는 가중치를 그럴듯하게 적어 두면 사용자는 그게 계산에
+/// 들어간 줄 안다.
+struct ReportView: View {
+    let model: AppModel
+    @State private var narrative: String?
+    @State private var loading = false
+    @State private var failure: String?
+
+    private var plan: TransferPlan? { model.plan }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 26) {
+                    head
+                    ForEach(Array((plan?.incoming.prefix(5) ?? []).enumerated()),
+                            id: \.element.player.id) { i, t in
+                        CandidateCard(model: model, rank: i + 1, target: t)
+                    }
+                    if plan?.incoming.isEmpty ?? true {
+                        Card {
+                            Text("지금 보강이 필요한 자리가 없거나, 우리보다 나은 선수를 "
+                                 + "우리 이하 명성 클럽에서 찾지 못했습니다.")
+                                .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .padding(.horizontal, 36).padding(.vertical, 30)
+            }
+            rationale
+        }
+        .background(FM.C.surface)
+    }
+
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            UppercaseLabel(text: "영입 브리핑")
+            Text(headline).font(FM.F.screenTitle).foregroundStyle(FM.C.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let narrative {
+                Text(narrative)
+                    .font(FM.F.sans(15)).lineSpacing(5).foregroundStyle(FM.C.ink2)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: 760, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if loading {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("요약 쓰는 중…").font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                }
+            } else {
+                HStack(spacing: 10) {
+                    Text(lede).font(FM.F.sans(15)).lineSpacing(5).foregroundStyle(FM.C.ink2)
+                        .frame(maxWidth: 760, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if model.advisorAvailable {
+                    Button("AI 요약 생성") { Task { await write() } }
+                        .buttonStyle(.borderedProminent).tint(FM.C.accent)
+                }
+            }
+            if let failure {
+                Text(failure).font(FM.F.meta).foregroundStyle(FM.C.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// 헤드라인·리드는 **규칙 엔진이 쓴다.** 모델이 없어도 리포트가 성립해야 하고,
+    /// 여기 들어갈 사실은 이미 계산이 끝나 있다.
+    private var headline: String {
+        guard let plan, let first = plan.incoming.first else { return "지금은 보강할 자리가 없습니다" }
+        let where_ = first.positions.map(\.koreanName).joined(separator: "·")
+        return "\(where_)를 먼저 채운다"
+    }
+
+    private var lede: String {
+        guard let plan, let analysis = model.analysis else { return "" }
+        let weak = analysis.concerns.prefix(3).map { $0.position.koreanName }
+            .joined(separator: ", ")
+        let n = plan.incoming.count
+        return "\(plan.scope.label) 기준으로 \(weak)가 뒤처집니다. "
+            + "우리 이하 명성 클럽에서 그 자리를 메울 수 있는 선수 \(n)명을 추렸고, "
+            + "각 후보에는 지금 등록이 가능한지까지 붙였습니다."
+    }
+
+    private func write() async {
+        guard let snapshot = model.snapshot, let plan else { return }
+        loading = true; failure = nil
+        defer { loading = false }
+        let context = AdvisorContext.brief(snapshot: snapshot, plan: plan)
+        do {
+            let advisor = GeminiAdvisor()
+            narrative = try await advisor.narrate(
+                context: context,
+                question: "이번 이적시장에서 무엇을 먼저 해야 하는지 4~6문장으로 정리해줘.")
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+
+    private var rationale: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("판단 근거").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+            factor("전술 적합도", "역할별 가중치를 건 능력치 점수. 메타 계층(가속·속도가 가장 무겁다)을 "
+                   + "적용해 0~100으로 정규화합니다.")
+            factor("성장 여지", "23세 이하만. 포지션군 성장 곡선과 나이별 실현 계수로 "
+                   + "도달 가능한 역할 점수를 냅니다.")
+            factor("등록 가능 여부", "대회 등록 규정으로 판정합니다. 정원·비EU 쿼터·외국인 "
+                   + "골키퍼 금지까지 봅니다.")
+            factor("현실성", "우리보다 명성이 높은 클럽 선수는 기본적으로 뺍니다. "
+                   + "점수가 아니라 걸러내기입니다.")
+            Spacer()
+            VStack(alignment: .leading, spacing: 6) {
+                Divider().overlay(FM.C.borderSoft)
+                Text(provenance).font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 22).padding(.vertical, 26)
+        .frame(width: 320)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(FM.C.sunken)
+        .overlay(alignment: .leading) { Rectangle().fill(FM.C.border).frame(width: 1) }
+    }
+
+    private func factor(_ title: String, _ body: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink)
+            Text(body).font(FM.F.sans(13)).lineSpacing(3).foregroundStyle(FM.C.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var provenance: String {
+        let date = model.snapshot?.date.map(String.init(describing:)) ?? "?"
+        let n = model.snapshot?.players.count ?? 0
+        return "출처: 인게임 \(date) 스냅샷 · 선수 \(n.formatted())명. "
+            + "경기 기록과 이적 예산은 읽지 못해 계산에 들어가지 않습니다."
+    }
+}
+
+struct CandidateCard: View {
+    let model: AppModel
+    let rank: Int
+    let target: TransferPlan.Target
+
+    var body: some View {
+        Card {
+            HStack(alignment: .top, spacing: 22) {
+                VStack(spacing: 8) {
+                    Text("\(rank)").font(FM.F.mono(12)).foregroundStyle(FM.C.inkGhost)
+                    RoundedRectangle(cornerRadius: FM.R.tile)
+                        .fill(FM.C.accentSoft).frame(width: 52, height: 52)
+                        .overlay(Text(String(target.player.displayName.prefix(2)))
+                            .font(FM.F.mono(15, .semibold)).foregroundStyle(FM.C.accent))
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(target.player.displayName)
+                            .font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
+                        Spacer()
+                        Text(String(format: "%.1f", target.score))
+                            .font(FM.F.mono(20, .semibold)).foregroundStyle(FM.C.accent)
+                    }
+                    Text(meta).font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                    Text(argument).font(FM.F.sans(14)).lineSpacing(4)
+                        .foregroundStyle(FM.C.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        ForEach(tags, id: \.self) { t in
+                            Text(t).font(FM.F.sans(12)).foregroundStyle(FM.C.inkMuted)
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(Color(hex: 0xF1F1EE),
+                                            in: RoundedRectangle(cornerRadius: 5))
+                        }
+                        Spacer()
+                        Button("상세") { model.selectedPlayer = target.player }
+                            .buttonStyle(.plain)
+                            .font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.accent)
+                    }
+                }
+            }
+        }
+    }
+
+    private var meta: String {
+        [target.player.club ?? "무소속",
+         target.positions.map(\.koreanName).joined(separator: "·"),
+         target.age.map { "\($0)세" } ?? "",
+         target.player.nationality ?? ""]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// 근거 문장도 규칙 엔진이 쓴다. 숫자를 문장으로 옮기는 데 모델은 필요 없고,
+    /// 모델을 쓰면 그 숫자가 틀릴 수 있다.
+    private var argument: String {
+        var parts = ["현재 우리 최고보다 " + String(format: "%.1f", target.improvement) + "점 높습니다."]
+        if let g = target.projected.map({ $0 - target.score }), g > 0 {
+            parts.append("성장 여지가 " + String(format: "%.1f", g) + "점 더 남아 있습니다.")
+        }
+        if target.positions.count > 1 {
+            parts.append("한 명으로 \(target.positions.count)자리를 덮습니다.")
+        }
+        if let m = target.monthsLeftOnContract, m <= 12 {
+            parts.append("계약이 \(m)개월 남아 협상 여지가 큽니다.")
+        }
+        if !target.canRegister {
+            parts.append("다만 지금은 등록할 수 없습니다.")
+        }
+        return parts.joined(separator: " ")
+    }
+
+    private var tags: [String] {
+        var out = [target.role.koreanName]
+        if target.player.guideValue > 0 {
+            out.append("£\(target.player.guideValue / 1_000_000)M")
+        }
+        out.append(target.canRegister ? "등록 가능" : "등록 불가")
+        return out
+    }
+}
