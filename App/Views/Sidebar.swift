@@ -17,6 +17,7 @@ struct Sidebar: View {
         case report = "AI 리포트"
         case shortlist = "숏리스트"
         case compare = "선수 비교"
+        case tactic = "전술"
         case squad = "선수단"
         case transfers = "이적 계획"
         case changes = "변화"
@@ -135,6 +136,7 @@ struct Sidebar: View {
         case .snapshots: model.snapshots.count
         case .shortlist: model.shortlists.reduce(0) { $0 + $1.entries.count }
         case .compare: model.comparing.isEmpty ? nil : model.comparing.count
+        case .tactic: model.tactic?.slots.count
         case .dashboard, .search, .report: nil
         }
     }

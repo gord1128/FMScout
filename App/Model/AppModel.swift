@@ -37,6 +37,18 @@ final class AppModel {
 
     private let store = SnapshotStore()
     private let shortlistStore = ShortlistStore()
+    private let tacticStore = TacticStore()
+
+    /// 사용자가 쓰는 전술. **비어 있으면 비어 있는 대로 둔다** — 기본 전술을 가정하면
+    /// 모든 판정이 조용히 그쪽으로 기운다. 없을 때는 포지션별 표준 역할로 재고,
+    /// 화면에서 그렇다고 말한다.
+    var tactic: Tactic? {
+        didSet {
+            guard tactic != oldValue else { return }
+            try? tacticStore.save(tactic)
+            cachedPlan = nil; cachedAnalysis = nil
+        }
+    }
 
     // ── 화면 사이를 오가는 선택 ──────────────────────────────────────────────
 
@@ -165,7 +177,7 @@ final class AppModel {
     var plan: TransferPlan? {
         guard let snapshot else { return nil }
         if let cached = cachedPlan, cachedPlanDate == snapshot.date { return cached }
-        let p = TransferPlan(snapshot: snapshot)
+        let p = TransferPlan(snapshot: snapshot, tactic: tactic)
         cachedPlan = p
         cachedPlanDate = snapshot.date
         return p
@@ -176,7 +188,7 @@ final class AppModel {
     var analysis: SquadAnalysis? {
         guard let snapshot, let plan else { return nil }
         if let cached = cachedAnalysis, cachedAnalysisDate == snapshot.date { return cached }
-        let a = SquadAnalysis(snapshot: snapshot, scope: plan.scope)
+        let a = SquadAnalysis(snapshot: snapshot, scope: plan.scope, tactic: tactic)
         cachedAnalysis = a
         cachedAnalysisDate = snapshot.date
         return a
@@ -233,6 +245,7 @@ final class AppModel {
         cachedAnalysis = nil
         computeDiff()
         loadShortlists()
+        tactic = tacticStore.load()
     }
 
     private func computeDiff() {

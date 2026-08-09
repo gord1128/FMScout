@@ -98,6 +98,7 @@ struct RootView: View {
         case .report: ReportView(model: model)
         case .shortlist: ShortlistView(model: model)
         case .compare: CompareView(model: model)
+        case .tactic: TacticView(model: model)
         case .squad: SquadView(model: model)
         case .transfers: TransferBoardView(model: model)
         case .changes: ChangesView(model: model)
