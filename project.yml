@@ -1,0 +1,40 @@
+name: FMScout
+
+options:
+  bundleIdPrefix: com.hyeonm9
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+packages:
+  # 규칙 엔진 전부가 여기 있다. 앱은 화면만 그린다 — 특히 PA는 이 패키지 안에서만
+  # 접근 가능한 internal 값이라, 앱이 실수로라도 표시할 수 없다.
+  FMScoutKit:
+    path: ../FMScoutKit
+
+targets:
+  FMScout:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+    dependencies:
+      - package: FMScoutKit
+        product: FMScoutKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hyeonm9.FMScout
+        PRODUCT_NAME: FMScout
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.sports
+        SWIFT_VERSION: "6.0"
+        DEVELOPMENT_TEAM: 8MC7H99NUM
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+        # 게임 메모리를 직접 읽지는 않는다 — FMProbe가 쓴 덤프 파일과 스냅샷을 읽을 뿐이라
+        # 샌드박스 없이 홈 디렉터리 접근만 있으면 된다.
+        ENABLE_APP_SANDBOX: NO

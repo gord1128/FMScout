@@ -1,0 +1,175 @@
+import SwiftUI
+
+/// 핸드오프 디자인 토큰을 그대로 옮긴 것.
+///
+/// 값을 여기 한 번만 적고 뷰는 이름으로만 부른다 — 화면마다 헥스를 흩뿌리면
+/// 디자인이 바뀔 때 어디를 고쳐야 하는지 알 수 없게 된다.
+///
+/// 이 디자인은 라이트 팔레트 하나로 결정돼 있다. 다크 대응은 지금 넣지 않는다.
+/// 명세에 없는 색을 지어내는 것보다, 필요할 때 디자인에서 받아오는 편이 낫다.
+enum FM {
+
+    // ── 색 ──────────────────────────────────────────────────────────────────
+    enum C {
+        static let canvas = Color(hex: 0xEDEDE9)
+        static let appBG = Color(hex: 0xF6F6F4)
+        static let surface = Color(hex: 0xFFFFFF)
+        static let sunken = Color(hex: 0xFAFAF8)
+        static let rowActive = Color(hex: 0xFAFCFA)
+
+        static let border = Color(hex: 0xE4E3DE)
+        static let borderSoft = Color(hex: 0xE9E8E3)
+        static let divider = Color(hex: 0xF2F1EC)
+        static let dividerStrong = Color(hex: 0xEFEEE9)
+
+        static let ink = Color(hex: 0x191A17)
+        static let ink2 = Color(hex: 0x3F413B)
+        static let inkMuted = Color(hex: 0x5F6159)
+        static let inkFaint = Color(hex: 0x6E7069)
+        static let inkGhost = Color(hex: 0x8B8D85)
+        static let neutralBar = Color(hex: 0xC9C8C2)
+
+        static let accent = Color(hex: 0x14653F)
+        static let accentHover = Color(hex: 0x0E4A2D)
+        static let accentSoft = Color(hex: 0xE7F2EB)
+        static let accentBorder = Color(hex: 0xBDE0CB)
+
+        static let dark = Color(hex: 0x14261D)
+        static let darkLine = Color(hex: 0x22392C)
+        static let darkText = Color(hex: 0xD8E3DC)
+        static let darkMuted = Color(hex: 0x8CA396)
+        static let darkInactive = Color(hex: 0xC3D2C9)
+        static let darkRow = Color(hex: 0x1E3A2C)
+        static let lime = Color(hex: 0xC6F04B)
+
+        static let warn = Color(hex: 0xC77E1E)
+        static let warnBG = Color(hex: 0xFDF2E2)
+        static let danger = Color(hex: 0xB4432F)
+        static let dangerBG = Color(hex: 0xFBEAE6)
+    }
+
+    // ── 글꼴 ────────────────────────────────────────────────────────────────
+    //
+    // 디자인은 Instrument Sans + IBM Plex Mono를 지정한다. 번들에 넣기 전까지는
+    // 시스템 글꼴로 대체하되, **모노를 써야 하는 자리는 지금부터 지킨다** —
+    // 숫자가 열에서 정렬되는 것이 이 디자인의 핵심 규칙이고, 나중에 실제 글꼴을
+    // 끼워 넣을 때 자리만 바꾸면 되도록 해 둔다.
+    enum F {
+        static func sans(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+            .system(size: size, weight: weight)
+        }
+        /// 숫자·코드·포지션 약어·파일명 — 디자인이 모노를 요구하는 모든 자리.
+        static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+            .system(size: size, weight: weight, design: .monospaced)
+        }
+
+        static let screenTitle = sans(26, .semibold)
+        static let sectionTitle = sans(17, .semibold)
+        static let cardTitle = sans(16, .semibold)
+        static let body = sans(14)
+        static let meta = sans(12)
+        static let caption = sans(13)
+        /// 11px 대문자 라벨. `.tracking(0.06 * 11)`과 함께 쓴다.
+        static let label = sans(11)
+    }
+
+    // ── 간격 · 반경 ─────────────────────────────────────────────────────────
+    enum S {
+        static let cardPadding: CGFloat = 20
+        static let screenH: CGFloat = 24
+        static let screenV: CGFloat = 22
+        static let gap: CGFloat = 20
+    }
+
+    enum R {
+        static let pill: CGFloat = 4
+        static let chip: CGFloat = 6
+        static let button: CGFloat = 8
+        static let input: CGFloat = 9
+        static let tile: CGFloat = 10
+        static let card: CGFloat = 12
+    }
+}
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(.sRGB,
+                  red: Double((hex >> 16) & 0xFF) / 255,
+                  green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255,
+                  opacity: 1)
+    }
+}
+
+// ── 재사용 조각 ─────────────────────────────────────────────────────────────
+
+/// 디자인의 대문자 라벨 — 11px, 자간 0.06em, 대문자.
+struct UppercaseLabel: View {
+    let text: String
+    var color: Color = FM.C.inkGhost
+    var body: some View {
+        Text(text.uppercased())
+            .font(FM.F.label)
+            .tracking(0.66)
+            .foregroundStyle(color)
+    }
+}
+
+/// 상태 pill. 디자인의 4종 팔레트를 그대로 쓴다.
+struct StatusPill: View {
+    enum Tone { case ok, warn, danger, neutral }
+    let text: String
+    var tone: Tone = .ok
+
+    private var colors: (Color, Color) {
+        switch tone {
+        case .ok: (FM.C.accent, FM.C.accentSoft)
+        case .warn: (FM.C.warn, FM.C.warnBG)
+        case .danger: (FM.C.danger, FM.C.dangerBG)
+        case .neutral: (FM.C.inkGhost, Color(hex: 0xF1F1EE))
+        }
+    }
+
+    var body: some View {
+        Text(text)
+            .font(FM.F.sans(12, .semibold))
+            .foregroundStyle(colors.0)
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .background(colors.1, in: RoundedRectangle(cornerRadius: 5))
+            .fixedSize()
+    }
+}
+
+/// 진행 막대. 디자인은 높이별로 5·6·7·8px을 쓰고 반경은 항상 절반이다.
+struct Bar: View {
+    let value: Double            // 0...1
+    var height: CGFloat = 5
+    var fill: Color = FM.C.accent
+    var track: Color = FM.C.dividerStrong
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(track)
+                Capsule().fill(fill)
+                    .frame(width: geo.size.width * min(max(value, 0), 1))
+            }
+        }
+        .frame(height: height)
+    }
+}
+
+/// 흰 카드 — 디자인의 기본 표면.
+struct Card<Content: View>: View {
+    var padding: CGFloat = FM.S.cardPadding
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(FM.C.surface)
+            .overlay(RoundedRectangle(cornerRadius: FM.R.card).stroke(FM.C.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: FM.R.card))
+    }
+}
