@@ -37,6 +37,62 @@ final class AppModel {
 
     private let store = SnapshotStore()
 
+    // ── 질문 ────────────────────────────────────────────────────────────────
+
+    enum AskState: Equatable {
+        case idle
+        case thinking
+        case answered(String)
+        case failed(String)
+    }
+
+    private(set) var askState: AskState = .idle
+    private(set) var lastQuestion = ""
+    /// 모델이 질문을 어떻게 읽었는지. 디자인의 "해석된 조건"에 해당하며,
+    /// **답변보다 먼저 보여 준다** — 잘못 읽었으면 사용자가 답을 읽기 전에 알아채야 한다.
+    private(set) var lastIntent: QuestionIntent?
+    /// 뽑아낸 이름을 실제 선수로 푼 결과. 동명이인이 있으므로 후보를 모두 남긴다.
+    private(set) var resolved: [(name: String, players: [Player])] = []
+
+    private let advisor: any Advisor = GeminiAdvisor()
+    var advisorAvailable: Bool { advisor.isAvailable }
+
+    func ask(_ question: String) async {
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, let snapshot, let plan else { return }
+        lastQuestion = q
+        lastIntent = nil
+        resolved = []
+        askState = .thinking
+
+        do {
+            let context = AdvisorContext.brief(snapshot: snapshot, plan: plan)
+            // 질문 하나에 요청 하나. 나눠 부르면 무료 한도가 그대로 절반이 된다.
+            let answer = try await advisor.ask(context: context, question: q)
+            lastIntent = answer.intent
+            resolved = answer.intent.players.map { ($0, snapshot.find(name: $0, limit: 4)) }
+
+            // 없는 데이터·범위 밖이면 모델이 답을 쓰지 않는다. 문구는 앱이 정한다.
+            if answer.text.isEmpty {
+                askState = .answered(answer.intent.kind == .unsupported
+                    ? "이 앱이 아직 읽지 못하는 데이터입니다. 경기 기록·평점·이적 예산은 "
+                        + "메모리에서 찾지 못했고, 시즌 시작 전이라 경기 기록은 존재하지도 않습니다."
+                    : "축구 선수단에 대한 질문만 답할 수 있습니다.")
+                return
+            }
+            askState = .answered(answer.text)
+        } catch {
+            askState = .failed(error.localizedDescription)
+        }
+    }
+
+    func clearAnswer() {
+        askState = .idle
+        lastIntent = nil
+        resolved = []
+        lastQuestion = ""
+    }
+
     // ── 파생 ────────────────────────────────────────────────────────────────
 
     var plan: TransferPlan? {

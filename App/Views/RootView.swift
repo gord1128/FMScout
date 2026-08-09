@@ -4,6 +4,8 @@ import FMScoutKit
 struct RootView: View {
     let model: AppModel
     @State private var section: Sidebar.Section = .dashboard
+    @State private var question = ""
+    @State private var asking = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -22,11 +24,14 @@ struct RootView: View {
         HStack(spacing: 14) {
             Text(section.rawValue)
                 .font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
-            if let s = model.snapshot {
-                Text("\(s.me.club) · \(s.me.league)")
-                    .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                .fixedSize()
+            // 디자인 1a의 헤더 검색 필드 자리. 남는 폭을 채운다.
+            AskField(model: model, text: $question) {
+                let q = question
+                Task { await model.ask(q) }
             }
-            Spacer()
+            .frame(maxWidth: 520)
+            Spacer(minLength: 8)
             if model.isLoading { ProgressView().controlSize(.small) }
             if let e = model.loadError {
                 Text(e).font(FM.F.meta).foregroundStyle(FM.C.danger).lineLimit(1)
@@ -46,7 +51,17 @@ struct RootView: View {
             EmptyStateView(model: model)
         } else {
             switch section {
-            case .dashboard: DashboardView(model: model)
+            case .dashboard:
+                // 답이 있으면 대시보드 위에 얹는다. 질문했는데 화면이 그대로면
+                // 아무 일도 안 일어난 것처럼 보인다.
+                ScrollView {
+                    VStack(spacing: FM.S.gap) {
+                        if model.askState != .idle { AnswerPanel(model: model) }
+                        DashboardBody(model: model)
+                    }
+                    .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
+                }
+                .background(FM.C.appBG)
             case .squad: SquadView(model: model)
             case .transfers: TransferBoardView(model: model)
             case .changes: ChangesView(model: model)

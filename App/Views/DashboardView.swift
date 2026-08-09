@@ -4,10 +4,21 @@ import FMScoutKit
 /// 대시보드 — 1a 레이아웃의 본문. 좌: 약점 진단 + 추천 테이블 / 우: 348px 레일.
 struct DashboardView: View {
     let model: AppModel
-
     var body: some View {
         ScrollView {
-            HStack(alignment: .top, spacing: FM.S.gap) {
+            DashboardBody(model: model)
+                .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
+        }
+        .background(FM.C.appBG)
+    }
+}
+
+/// 대시보드 본문. 스크롤과 여백을 바깥에 맡겨, 답변 패널 아래에 그대로 얹을 수 있게 한다.
+struct DashboardBody: View {
+    let model: AppModel
+
+    var body: some View {
+        HStack(alignment: .top, spacing: FM.S.gap) {
                 VStack(spacing: FM.S.gap) {
                     squadGapCard
                     recommendationCard
@@ -17,11 +28,7 @@ struct DashboardView: View {
                     changesCard
                 }
                 .frame(width: 348)
-            }
-            .padding(.horizontal, FM.S.screenH)
-            .padding(.vertical, FM.S.screenV)
         }
-        .background(FM.C.appBG)
     }
 
     // ── 스쿼드 약점 진단 ────────────────────────────────────────────────────
