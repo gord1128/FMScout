@@ -23,6 +23,13 @@ struct Sidebar: View {
         case changes = "변화"
         case snapshots = "게임 연결"
         var id: String { rawValue }
+
+        /// 1b의 가로 상단 바에 늘 보이는 것들. 사이드바는 열 개를 세로로 다 세울 수 있지만
+        /// 가로 바는 그럴 수 없어서, 질문에서 곧장 이어지는 다섯만 남기고 나머지는 더보기로
+        /// 내린다. 골라낸 기준은 "무엇을 찾고 계신가요"에 답한 다음 손이 가는 곳이다.
+        static let primary: [Section] = [.dashboard, .search, .report, .transfers, .tactic]
+
+        var isPrimary: Bool { Section.primary.contains(self) }
     }
 
     var body: some View {

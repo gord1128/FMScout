@@ -5,17 +5,22 @@ struct RootView: View {
     @Bindable var model: AppModel
     @State private var section: Sidebar.Section = .dashboard
     @State private var question = ""
-    /// 1a(사이드바)와 1b(AI 우선) 중 무엇으로 볼지. 디자인이 남겨 둔 결정이라
-    /// 코드로 못 박지 않고 사용자가 고르게 둔다.
-    @AppStorage("layout") private var commandLayout = false
+    /// 1a(사이드바)와 1b(AI 우선) 중 무엇으로 볼지.
+    ///
+    /// **기본은 1b.** 표를 안 보고 대화로 스쿼드를 꾸리는 것이 이 앱의 원래 목표이고,
+    /// 조언자가 실제로 답하게 된 지금은 질의창이 첫 화면 한가운데 있는 편이 맞다.
+    /// 둘 다 남겨 두고 토글은 그대로 둔다 — 디자인이 고르라고 남긴 결정이라 되돌릴 수 있어야 한다.
+    @AppStorage("layout") private var commandLayout = true
 
     var body: some View {
         Group {
             if model.snapshot == nil {
                 EmptyStateView(model: model)
             } else if commandLayout {
-                CommandLayout(model: model, section: $section, question: $question)
-                    .overlay(alignment: .topTrailing) { layoutToggle.padding(10) }
+                // 토글은 CommandLayout이 상단 바 안에 그린다. 오버레이로 얹으면
+                // 우상단 클럽 상태 칩 위에 겹쳐 앉는다.
+                CommandLayout(model: model, section: $section, question: $question,
+                              commandLayout: $commandLayout)
             } else {
                 sidebarLayout
             }
