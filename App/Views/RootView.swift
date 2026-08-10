@@ -89,8 +89,7 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch section {
-        case .dashboard:
+        if section == .dashboard {
             ScrollView {
                 VStack(spacing: FM.S.gap) {
                     if model.askState != .idle { AnswerPanel(model: model) }
@@ -99,6 +98,24 @@ struct RootView: View {
                 .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
             }
             .background(FM.C.appBG)
+        } else {
+            SectionContent(model: model, section: section)
+        }
+    }
+}
+
+/// 대시보드를 뺀 나머지 구역의 본문.
+///
+/// 두 셸이 같은 것을 그려야 한다. 사이드바 쪽에만 두었다가 **AI 우선 레이아웃에서는 상단 바
+/// 탭이 밑줄만 옮기고 내용은 그대로**인 상태로 한동안 지나갔다 — 1a가 기본일 때는 아무도
+/// 그 화면을 보지 않아서 드러나지 않았다.
+struct SectionContent: View {
+    let model: AppModel
+    let section: Sidebar.Section
+
+    var body: some View {
+        switch section {
+        case .dashboard: DashboardBody(model: model)
         case .search: SearchView(model: model)
         case .report: ReportView(model: model)
         case .shortlist: ShortlistView(model: model)

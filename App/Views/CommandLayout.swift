@@ -18,18 +18,24 @@ struct CommandLayout: View {
         VStack(spacing: 0) {
             topBar
             Divider().overlay(FM.C.border)
-            ScrollView {
-                VStack(spacing: 0) {
-                    hero
-                    Divider().overlay(FM.C.border)
-                    if model.askState != .idle {
-                        AnswerPanel(model: model)
-                            .padding(.horizontal, 28).padding(.top, 24)
+            if section == .dashboard {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        hero
+                        Divider().overlay(FM.C.border)
+                        if model.askState != .idle {
+                            AnswerPanel(model: model)
+                                .padding(.horizontal, 28).padding(.top, 24)
+                        }
+                        cards
                     }
-                    cards
                 }
+                .background(FM.C.appBG)
+            } else {
+                // 다른 구역을 고르면 그 화면을 그린다. 질의창은 대시보드의 것이라 함께 내린다 —
+                // 상단 바에 늘 붙어 있게 하면 화면마다 두 개의 입력이 겹친다.
+                SectionContent(model: model, section: section)
             }
-            .background(FM.C.appBG)
         }
     }
 
