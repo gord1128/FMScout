@@ -20,6 +20,9 @@ struct TransferBoardView: View {
                         if !group.isEmpty { VerdictCard(verdict: v, entries: group) }
                     }
                 }
+                if let r = model.renewals, !r.toExtend.isEmpty || !r.toCashIn.isEmpty {
+                    RenewalCard(renewals: r, model: model)
+                }
                 if let s = model.succession { SuccessionCard(succession: s, model: model) }
             }
             .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
@@ -160,5 +163,74 @@ struct SuccessionCard: View {
             bits.append("우리 안에 물려받을 사람이 없습니다")
         }
         return bits.joined(separator: " · ")
+    }
+}
+
+
+/// 계약이 걸린 선수들을 **먼저 손댈 순서로.**
+///
+/// 위의 `재계약` 딱지는 누가 해당되는지를 말하고, 이 카드는 그중 무엇을 먼저 하느냐를
+/// 말한다 — 여름에 넷을 동시에 붙잡을 수는 없다.
+struct RenewalCard: View {
+    let renewals: Renewals
+    let model: AppModel
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("계약").font(FM.F.cardTitle).foregroundStyle(FM.C.ink)
+                    Text("2년 안에 만료 — 급한 순서")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    Spacer()
+                }
+                if !renewals.toExtend.isEmpty {
+                    group("먼저 묶을 사람", renewals.toExtend, tone: .ok)
+                }
+                if !renewals.toCashIn.isEmpty {
+                    group("값이 남아 있을 때 정리", renewals.toCashIn, tone: .warn)
+                }
+            }
+        }
+    }
+
+    private func group(_ title: String, _ items: [Renewals.Item],
+                       tone: StatusPill.Tone) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            UppercaseLabel(text: title)
+            ForEach(items, id: \.player.id) { item in
+                HStack(alignment: .top, spacing: 12) {
+                    Text("\(item.monthsLeft)개월")
+                        .font(FM.F.mono(12))
+                        .foregroundStyle(item.monthsLeft <= 12 ? FM.C.danger : FM.C.inkMuted)
+                        .frame(width: 56, alignment: .leading)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 8) {
+                            Button { model.selectedPlayer = item.player } label: {
+                                Text(item.player.displayName)
+                                    .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                            }
+                            .buttonStyle(.plain)
+                            Text(item.age.map { "\($0)세" } ?? "")
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                            Text(item.role.koreanName)
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                            if item.cover == nil {
+                                StatusPill(text: "대체 없음", tone: .danger)
+                            }
+                        }
+                        Text(item.reasons.joined(separator: " · "))
+                            .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Text("\(Int(item.percentile))%")
+                        .font(FM.F.mono(13, .semibold)).foregroundStyle(FM.C.ink)
+                        .frame(width: 44, alignment: .trailing)
+                }
+                .padding(.vertical, 3)
+            }
+        }
     }
 }

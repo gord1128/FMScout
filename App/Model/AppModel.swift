@@ -46,7 +46,7 @@ final class AppModel {
         didSet {
             guard tactic != oldValue else { return }
             try? tacticStore.save(tactic)
-            cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil
+            cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil
         }
     }
 
@@ -199,6 +199,18 @@ final class AppModel {
 
     var registration: SquadRegistration? { plan?.registration }
 
+    /// 계약이 걸린 선수들의 순서. 이적 계획의 딱지와 달리 **무엇을 먼저 할지**를 말한다.
+    var renewals: Renewals? {
+        guard let snapshot, let plan else { return nil }
+        if let cached = cachedRenewals, cachedRenewalsDate == snapshot.date { return cached }
+        let r = Renewals(snapshot: snapshot, plan: plan)
+        cachedRenewals = r
+        cachedRenewalsDate = snapshot.date
+        return r
+    }
+    private var cachedRenewals: Renewals?
+    private var cachedRenewalsDate: FMDate??
+
     /// 3년 뒤 비는 자리. 지금 약한 자리(=이적 계획)와는 다른 질문이라 따로 낸다.
     var succession: Succession? {
         guard let snapshot else { return nil }
@@ -276,6 +288,7 @@ final class AppModel {
         cachedPlan = nil
         cachedAnalysis = nil
         cachedSuccession = nil
+        cachedRenewals = nil
         computeDiff()
         loadShortlists()
         tactic = tacticStore.load()
