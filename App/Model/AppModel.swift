@@ -46,7 +46,7 @@ final class AppModel {
         didSet {
             guard tactic != oldValue else { return }
             try? tacticStore.save(tactic)
-            cachedPlan = nil; cachedAnalysis = nil
+            cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil
         }
     }
 
@@ -145,7 +145,8 @@ final class AppModel {
         askState = .thinking
 
         do {
-            let context = AdvisorContext.brief(snapshot: snapshot, plan: plan, question: q)
+            let context = AdvisorContext.brief(snapshot: snapshot, plan: plan, tactic: tactic,
+                                               currency: currency, question: q)
             // 질문 하나에 요청 하나. 나눠 부르면 무료 한도가 그대로 절반이 된다.
             let answer = try await advisor.ask(context: context, question: q)
             lastIntent = answer.intent
@@ -197,6 +198,18 @@ final class AppModel {
     private var cachedAnalysisDate: FMDate??
 
     var registration: SquadRegistration? { plan?.registration }
+
+    /// 3년 뒤 비는 자리. 지금 약한 자리(=이적 계획)와는 다른 질문이라 따로 낸다.
+    var succession: Succession? {
+        guard let snapshot else { return nil }
+        if let cached = cachedSuccession, cachedSuccessionDate == snapshot.date { return cached }
+        let s = Succession(snapshot: snapshot, tactic: tactic)
+        cachedSuccession = s
+        cachedSuccessionDate = snapshot.date
+        return s
+    }
+    private var cachedSuccession: Succession?
+    private var cachedSuccessionDate: FMDate??
 
     /// 구단 재정. FMProbe 1.28 이전 덤프에는 없으므로 옵셔널이고, 없을 때 화면은
     /// 0을 그리는 대신 그 칸을 통째로 뺀다.
@@ -262,6 +275,7 @@ final class AppModel {
 
         cachedPlan = nil
         cachedAnalysis = nil
+        cachedSuccession = nil
         computeDiff()
         loadShortlists()
         tactic = tacticStore.load()

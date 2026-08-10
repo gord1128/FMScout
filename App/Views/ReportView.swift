@@ -96,7 +96,8 @@ struct ReportView: View {
         guard let snapshot = model.snapshot, let plan else { return }
         loading = true; failure = nil
         defer { loading = false }
-        let context = AdvisorContext.brief(snapshot: snapshot, plan: plan)
+        let context = AdvisorContext.brief(snapshot: snapshot, plan: plan,
+                                           tactic: model.tactic, currency: model.currency)
         do {
             let advisor = GeminiAdvisor()
             narrative = try await advisor.narrate(

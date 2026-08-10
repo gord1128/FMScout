@@ -20,6 +20,7 @@ struct TransferBoardView: View {
                         if !group.isEmpty { VerdictCard(verdict: v, entries: group) }
                     }
                 }
+                if let s = model.succession { SuccessionCard(succession: s, model: model) }
             }
             .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
         }
@@ -74,5 +75,90 @@ struct VerdictCard: View {
                 }
             }
         }
+    }
+}
+
+
+/// 3년 뒤 비는 자리.
+///
+/// 이적 계획 아래에 둔다 — 같은 화면에서 답하는 질문이 다르다. 위는 지금 약한 곳,
+/// 여기는 지금은 멀쩡한데 곧 문제가 될 곳이다. 아무것도 안 나오는 것이 흔한 정답이라,
+/// 그때는 빈 카드 대신 그렇다고 말한다.
+struct SuccessionCard: View {
+    let succession: Succession
+    let model: AppModel
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(succession.horizon)년 뒤")
+                        .font(FM.F.cardTitle).foregroundStyle(FM.C.ink)
+                    Text("지금은 괜찮지만 곧 비는 자리")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    Spacer()
+                }
+
+                if succession.openings.isEmpty {
+                    Text("지금 전술이 쓰는 자리 중 \(succession.horizon)년 안에 비는 곳은 없습니다.")
+                        .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+                } else {
+                    ForEach(succession.openings, id: \.position) { slot in
+                        row(slot)
+                    }
+                }
+
+                Divider().overlay(FM.C.borderSoft)
+                Text("나이를 먹인 역할 점수와, 그 나이·포지션의 평균 잔여 커리어를 함께 본 "
+                     + "추정입니다. 한 시점의 데이터베이스로 만든 값이라 정확한 예언이 아닙니다.")
+                    .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func row(_ slot: Succession.Slot) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(slot.position.koreanName)
+                .font(FM.F.mono(12)).foregroundStyle(FM.C.inkMuted)
+                .frame(width: 78, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Button { model.selectedPlayer = slot.starter } label: {
+                        Text(slot.starter.displayName)
+                            .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                    }
+                    .buttonStyle(.plain)
+                    Text(slot.age.map { "\($0)세" } ?? "")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                    StatusPill(text: slot.needsSigning ? "영입 필요" : "물려받을 사람 있음",
+                               tone: slot.needsSigning ? .danger : .warn)
+                }
+                Text(detail(slot)).font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+
+            Text(slot.scoreThen.map { String(format: "%.1f → %.1f", slot.scoreNow, $0) }
+                 ?? String(format: "%.1f → —", slot.scoreNow))
+                .font(FM.F.mono(13)).foregroundStyle(FM.C.ink2)
+                .frame(width: 108, alignment: .trailing)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func detail(_ slot: Succession.Slot) -> String {
+        var bits = [String]()
+        bits.append(slot.scoreThen == nil
+                    ? "\(succession.horizon)년 뒤에는 이 나이대가 대부분 뛰지 않습니다"
+                    : "\(succession.horizon)년 뒤 이 자리를 감당하기 어려워집니다")
+        if let h = slot.heir {
+            bits.append("물려받을 사람: \(h.player.displayName) "
+                        + "\(h.age.map { "\($0)세" } ?? "") \(String(format: "%.1f", h.scoreThen))")
+        } else {
+            bits.append("우리 안에 물려받을 사람이 없습니다")
+        }
+        return bits.joined(separator: " · ")
     }
 }
