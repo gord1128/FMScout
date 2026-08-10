@@ -46,7 +46,7 @@ final class AppModel {
         didSet {
             guard tactic != oldValue else { return }
             try? tacticStore.save(tactic)
-            cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil
+            cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil
         }
     }
 
@@ -199,6 +199,20 @@ final class AppModel {
 
     var registration: SquadRegistration? { plan?.registration }
 
+    /// 나이·커리어 곡선. 스냅샷 전체를 훑어 만들므로 한 번만 만들어 돌려 쓴다.
+    var curves: (growth: DevelopmentCurve, aging: AgeCurve, careers: CareerCurve)? {
+        guard let snapshot else { return nil }
+        if let cached = cachedCurves, cachedCurvesDate == snapshot.date { return cached }
+        let c = (growth: DevelopmentCurve(players: snapshot.players),
+                 aging: AgeCurve(players: snapshot.players, today: snapshot.date),
+                 careers: CareerCurve(players: snapshot.players, today: snapshot.date))
+        cachedCurves = c
+        cachedCurvesDate = snapshot.date
+        return c
+    }
+    private var cachedCurves: (growth: DevelopmentCurve, aging: AgeCurve, careers: CareerCurve)?
+    private var cachedCurvesDate: FMDate??
+
     /// 계약이 걸린 선수들의 순서. 이적 계획의 딱지와 달리 **무엇을 먼저 할지**를 말한다.
     var renewals: Renewals? {
         guard let snapshot, let plan else { return nil }
@@ -289,6 +303,7 @@ final class AppModel {
         cachedAnalysis = nil
         cachedSuccession = nil
         cachedRenewals = nil
+        cachedCurves = nil
         computeDiff()
         loadShortlists()
         tactic = tacticStore.load()

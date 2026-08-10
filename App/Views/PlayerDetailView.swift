@@ -51,6 +51,9 @@ struct PlayerDetailView: View {
                 stat("가이드가", player.guideValue > 0
                      ? model.money(player.guideValue) : "—")
                 stat("주급", player.weeklyWage > 0 ? model.wage(player.weeklyWage) : "—")
+                if let share = budgetShare {
+                    stat("이적 예산 대비", "\(Int(share * 100))%")
+                }
             }
             VStack(spacing: 8) {
                 Button(model.isShortlisted(player) ? "숏리스트에서 빼기" : "숏리스트 추가") {
@@ -156,6 +159,30 @@ struct PlayerDetailView: View {
                 .padding(16)
                 .overlay(RoundedRectangle(cornerRadius: FM.R.tile)
                     .stroke(FM.C.borderSoft, lineWidth: 1))
+            } else if let ahead {
+                // 성장 구간을 지난 선수에게 "여지 없음"만 말하면 절반이다. 앞으로 어떻게
+                // 되는지가 남아 있고, 그건 역할이 요구하는 속성에 따라 다르게 나온다.
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(String(format: "%.1f", ahead.then))
+                            .font(FM.F.mono(32, .medium))
+                            .foregroundStyle(ahead.then < ahead.now - 2 ? FM.C.warn : FM.C.ink)
+                        Text("\(ahead.role) · 3년 뒤 전망 · 현재 "
+                             + String(format: "%.1f", ahead.now))
+                            .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text(ahead.career)
+                        .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("나이를 먹인 역할 점수와 그 나이·포지션의 평균 잔여 커리어를 함께 본 "
+                         + "추정입니다. 속도를 쓰는 역할일수록 크게 깎입니다.")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(16)
+                .overlay(RoundedRectangle(cornerRadius: FM.R.tile)
+                    .stroke(FM.C.borderSoft, lineWidth: 1))
             } else {
                 Text("성장 구간을 지났거나, 이 자리에서 더 오를 여지가 보이지 않습니다.")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
@@ -168,11 +195,24 @@ struct PlayerDetailView: View {
 
     private var projection: (from: Double, to: Double, role: String)? {
         guard let snapshot = model.snapshot, let age = snapshot.age(of: player), age <= 23,
-              let rating else { return nil }
-        let curve = DevelopmentCurve(players: snapshot.players)
-        let then = player.projectedRating(for: rating.role, using: curve, age: age).score
+              let curves = model.curves, let rating else { return nil }
+        let then = player.projectedRating(for: rating.role, using: curves.growth, age: age).score
         guard then > rating.score else { return nil }
         return (rating.score, then, rating.role.koreanName)
+    }
+
+    /// 성장 구간을 지난 선수의 3년 뒤. 커리어가 먼저 끝나면 그렇다고 말한다.
+    private var ahead: (now: Double, then: Double, role: String, career: String)? {
+        guard let snapshot = model.snapshot, let age = snapshot.age(of: player),
+              let curves = model.curves, let rating, projection == nil else { return nil }
+        let group = PositionGroup(rating.role.positions[0])
+        let left = curves.careers.expectedRemainingYears(at: age, group: group)
+        let then = player.projectedRating(for: rating.role, in: 3, age: age,
+                                          growth: curves.growth, aging: curves.aging).score
+        let career = left >= 6
+            ? "이 나이대는 아직 은퇴가 이유가 되지 않습니다."
+            : "이 나이·포지션의 평균 잔여 커리어는 \(String(format: "%.0f", left))년입니다."
+        return (rating.score, then, rating.role.koreanName, career)
     }
 
     // ── 비슷한 선수 ─────────────────────────────────────────────────────────
@@ -208,5 +248,16 @@ struct PlayerDetailView: View {
 
     private var similar: [Similarity] {
         model.snapshot?.similar(to: player) ?? []
+    }
+}
+
+
+extension PlayerDetailView {
+    /// 이 선수의 값이 우리 이적 예산에서 차지하는 몫. 우리 선수이거나 값이 없으면 없다 —
+    /// 이미 우리 선수인 사람에게 "예산의 몇 %"는 뜻이 없다.
+    var budgetShare: Double? {
+        guard player.club != model.snapshot?.me.club,
+              let budget = model.budget else { return nil }
+        return budget.share(ofBudget: player.guideValue)
     }
 }
