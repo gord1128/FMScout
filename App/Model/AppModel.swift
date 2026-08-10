@@ -37,7 +37,6 @@ final class AppModel {
 
     private let store = SnapshotStore()
     private let probe = ProbeBridge()
-    private let launcher = GameLauncher()
     private let shortlistStore = ShortlistStore()
     private let tacticStore = TacticStore()
 
@@ -267,22 +266,6 @@ final class AppModel {
     }
 
     // ── 읽기 ────────────────────────────────────────────────────────────────
-
-    /// 게임이 지금 떠 있는가. 화면이 "실행" 버튼을 보일지 정하는 데 쓴다.
-    var isGameUp: Bool { gameIsRunning }
-
-    /// 플러그인이 올라간 채로 게임을 띄운다.
-    ///
-    /// 그냥 게임을 실행하면 플러그인이 안 붙는다 — doorstop은 실행 시점의 환경변수라
-    /// 나중에 붙일 수 없다. 그 조건을 사용자가 기억해야 한다면 언젠가 잊는다.
-    func launchGame() {
-        loadError = nil
-        do { try launcher.launch() }
-        catch {
-            loadError = (error as? GameLauncher.Failure)?.description
-                ?? error.localizedDescription
-        }
-    }
 
     /// 게임에서 **새로** 읽어 온다. 파일을 다시 읽는 `refresh()` 와 다르다 —
     /// 이쪽은 실행 중인 게임에 덤프를 요청한다.

@@ -21,11 +21,6 @@ struct SnapshotsView: View {
                                 Text("게임에서 읽는 중…")
                                     .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                             }
-                            if !model.isGameUp {
-                                Button("게임 실행") { model.launchGame() }
-                                    .buttonStyle(.plain)
-                                    .font(FM.F.sans(13)).foregroundStyle(FM.C.accent)
-                            }
                             Button("파일 다시 읽기") { model.refresh() }
                                 .buttonStyle(.plain)
                                 .font(FM.F.sans(13)).foregroundStyle(FM.C.inkFaint)

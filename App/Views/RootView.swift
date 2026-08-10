@@ -144,24 +144,14 @@ struct EmptyStateView: View {
         VStack(spacing: 14) {
             Text("아직 읽어 온 데이터가 없습니다").font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
             Text("""
-            게임 실행을 누르면 플러그인이 올라간 채로 FM26이 뜹니다. 세이브를 불러온 뒤
-            게임에서 새로 읽기를 누르면 됩니다. 한 번 읽어 두면 게임을 꺼도 계속 볼 수 있습니다.
+            FM26에서 세이브를 불러온 뒤 아래를 누르면 읽어 옵니다.
+            한 번 읽어 두면 게임을 꺼도 계속 볼 수 있습니다.
             """)
             .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
             .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 10) {
-                if model.isGameUp {
-                    Button("게임에서 새로 읽기") { Task { await model.readFromGame() } }
-                        .buttonStyle(.borderedProminent).tint(FM.C.accent)
-                        .disabled(model.isReadingFromGame)
-                } else {
-                    Button("게임 실행") { model.launchGame() }
-                        .buttonStyle(.borderedProminent).tint(FM.C.accent)
-                }
-                Button("다시 확인") { model.refresh() }
-                    .buttonStyle(.plain)
-                    .font(FM.F.sans(13)).foregroundStyle(FM.C.inkFaint)
-            }
+            Button("게임에서 새로 읽기") { Task { await model.readFromGame() } }
+                .buttonStyle(.borderedProminent).tint(FM.C.accent)
+                .disabled(model.isReadingFromGame)
             if let e = model.loadError {
                 Text(e).font(FM.F.caption).foregroundStyle(FM.C.danger)
                     .multilineTextAlignment(.center)
