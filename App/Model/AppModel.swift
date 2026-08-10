@@ -36,6 +36,7 @@ final class AppModel {
     private(set) var diff: SnapshotDiff?
 
     private let store = SnapshotStore()
+    private let probe = ProbeBridge()
     private let shortlistStore = ShortlistStore()
     private let tacticStore = TacticStore()
 
@@ -265,6 +266,23 @@ final class AppModel {
     }
 
     // ── 읽기 ────────────────────────────────────────────────────────────────
+
+    /// 게임에서 **새로** 읽어 온다. 파일을 다시 읽는 `refresh()` 와 다르다 —
+    /// 이쪽은 실행 중인 게임에 덤프를 요청한다.
+    func readFromGame() async {
+        guard !isReadingFromGame else { return }
+        isReadingFromGame = true
+        loadError = nil
+        defer { isReadingFromGame = false }
+        do {
+            _ = try await probe.requestDump(isGameRunning: { [gameIsRunning] in gameIsRunning })
+            refresh()
+        } catch {
+            loadError = (error as? ProbeBridge.Failure)?.description ?? error.localizedDescription
+        }
+    }
+
+    private(set) var isReadingFromGame = false
 
     func refresh() {
         isLoading = true

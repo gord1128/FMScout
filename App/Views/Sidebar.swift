@@ -95,10 +95,13 @@ struct Sidebar: View {
             HStack {
                 UppercaseLabel(text: "게임 연결", color: FM.C.darkMuted)
                 Spacer()
-                Button("다시 읽기") { model.refresh() }
-                    .buttonStyle(.plain)
-                    .font(FM.F.sans(11))
-                    .foregroundStyle(FM.C.lime)
+                Button(model.isReadingFromGame ? "읽는 중…" : "새로 읽기") {
+                    Task { await model.readFromGame() }
+                }
+                .buttonStyle(.plain)
+                .font(FM.F.sans(11))
+                .foregroundStyle(model.isReadingFromGame ? FM.C.darkMuted : FM.C.lime)
+                .disabled(model.isReadingFromGame)
             }
             Text(model.snapshot?.me.club ?? "—")
                 .font(FM.F.sans(13, .semibold))
