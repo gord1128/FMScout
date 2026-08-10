@@ -56,7 +56,7 @@ struct SearchView: View {
 
                 group("가이드가") {
                     FlowChips(items: [10, 25, 50, 100]) { m in
-                        Chip(text: "£\(m)M 이하",
+                        Chip(text: "\(model.money(m * 1_000_000)) 이하",
                              selected: model.query.maxValue == m * 1_000_000) {
                             let v = m * 1_000_000
                             model.query.maxValue = model.query.maxValue == v ? nil : v
@@ -187,7 +187,7 @@ struct HitRow: View {
                 .foregroundStyle(hit.growth == nil ? FM.C.neutralBar : FM.C.accent)
                 .frame(width: 60, alignment: .trailing).fixedSize()
             Text(hit.player.guideValue > 0
-                 ? "£\(hit.player.guideValue / 1_000_000)M" : "—")
+                 ? model.money(hit.player.guideValue) : "—")
                 .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
                 .frame(width: 76, alignment: .trailing).fixedSize()
 

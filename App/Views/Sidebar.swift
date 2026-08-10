@@ -5,8 +5,8 @@ import FMScoutKit
 ///
 /// 디자인의 "세이브 파일 카드"는 **연결 상태 카드**로 바꿨다. 이 앱은 파일을 여는 앱이
 /// 아니라 실행 중인 게임에 붙는 앱이라, 거기 들어갈 사실이 다르다.
-/// 스카우트 예산 블록은 뺐다 — 구단 재정을 아직 메모리에서 못 찾았고,
-/// 없는 숫자를 자리만 채우려고 지어내지 않는다.
+/// 설계에 있던 스카우트 예산은 여전히 없다 — 이적·임금 예산은 읽지만 스카우트 예산은
+/// 아직 못 찾았고, 없는 숫자를 자리만 채우려고 지어내지 않는다.
 struct Sidebar: View {
     let model: AppModel
     @Binding var section: Section
@@ -41,6 +41,26 @@ struct Sidebar: View {
             }
 
             Spacer(minLength: 0)
+
+            if let budget = model.budget {
+                VStack(alignment: .leading, spacing: 6) {
+                    Divider().overlay(FM.C.darkLine)
+                    UppercaseLabel(text: "예산", color: FM.C.darkMuted)
+                        .padding(.top, 10)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("이적").font(FM.F.sans(11)).foregroundStyle(FM.C.darkMuted)
+                        Spacer()
+                        Text(model.money(budget.transfer))
+                            .font(FM.F.mono(15)).foregroundStyle(.white)
+                    }
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("임금").font(FM.F.sans(11)).foregroundStyle(FM.C.darkMuted)
+                        Spacer()
+                        Text(model.wage(budget.wage))
+                            .font(FM.F.mono(13)).foregroundStyle(FM.C.darkText)
+                    }
+                }
+            }
 
             if let snapshot = model.snapshot {
                 VStack(alignment: .leading, spacing: 6) {

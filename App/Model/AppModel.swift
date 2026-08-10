@@ -154,8 +154,8 @@ final class AppModel {
             // 없는 데이터·범위 밖이면 모델이 답을 쓰지 않는다. 문구는 앱이 정한다.
             if answer.text.isEmpty {
                 askState = .answered(answer.intent.kind == .unsupported
-                    ? "이 앱이 아직 읽지 못하는 데이터입니다. 경기 기록·평점·이적 예산은 "
-                        + "메모리에서 찾지 못했고, 시즌 시작 전이라 경기 기록은 존재하지도 않습니다."
+                    ? "이 앱이 아직 읽지 못하는 데이터입니다. 경기 기록과 평점은 메모리에서 "
+                        + "찾지 못했고, 시즌 시작 전이라 경기 기록은 존재하지도 않습니다."
                     : "축구 선수단에 대한 질문만 답할 수 있습니다.")
                 return
             }
@@ -197,6 +197,25 @@ final class AppModel {
     private var cachedAnalysisDate: FMDate??
 
     var registration: SquadRegistration? { plan?.registration }
+
+    /// 구단 재정. FMProbe 1.28 이전 덤프에는 없으므로 옵셔널이고, 없을 때 화면은
+    /// 0을 그리는 대신 그 칸을 통째로 뺀다.
+    var budget: Budget? { snapshot.flatMap(Budget.init(snapshot:)) }
+
+    // ── 표시 통화 ────────────────────────────────────────────────────────────
+    // 게임은 통화 설정과 무관하게 모든 금액을 파운드로 저장한다. 그래서 이 설정은
+    // 계산에 전혀 관여하지 않고 화면에만 영향을 준다. 환율은 프리게임 에디터에서
+    // 바꿀 수 있는 DB 값이라 세이브마다 다를 수 있고, 그래서 상수가 아니라 설정이다.
+
+    var currencyCode: String = UserDefaults.standard.string(forKey: "currency")
+        ?? Currency.won.code {
+        didSet { UserDefaults.standard.set(currencyCode, forKey: "currency") }
+    }
+
+    var currency: Currency { Currency.all.first { $0.code == currencyCode } ?? .won }
+
+    func money(_ pounds: Int) -> String { Money.short(pounds, in: currency) }
+    func wage(_ pounds: Int) -> String { Money.weekly(pounds, in: currency) }
 
     /// 유럽 대회 A리스트는 국내 등록과 별개 명단이라 따로 낸다.
     var continentalRegistration: SquadRegistration? {

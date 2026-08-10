@@ -28,6 +28,39 @@ struct SnapshotsView: View {
                     }
                 }
 
+                if let budget = model.budget {
+                    Card {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(spacing: 6) {
+                                UppercaseLabel(text: "구단 재정")
+                                Spacer()
+                                // 시스템 Picker는 이 카드 안에서 접히거나 아예 그려지지 않았다.
+                                // 선택지가 셋뿐이라 앱이 이미 쓰는 칩으로 직접 놓는다.
+                                ForEach(Currency.all, id: \.code) { c in
+                                    Chip(text: "\(c.symbol) \(c.code)",
+                                         selected: model.currencyCode == c.code) {
+                                        model.currencyCode = c.code
+                                    }
+                                }
+                            }
+                            HStack(alignment: .top, spacing: 28) {
+                                figure("이적 예산", model.money(budget.transfer))
+                                figure("임금 예산", model.wage(budget.wage))
+                                figure("잔고", model.money(budget.balance))
+                                figure("선수 급여", model.wage(budget.playerWageBill))
+                            }
+                            Text("""
+                            게임은 표시 통화와 무관하게 모든 금액을 파운드로 저장하고, 위 숫자는 \
+                            그 값을 환산한 것입니다. 환율은 세이브마다 다를 수 있어 화면 표시에만 \
+                            쓰이고 판단에는 들어가지 않습니다. 선수 급여는 우리 선수들 몫만이라 \
+                            임금 예산과 직접 빼면 스태프 급여만큼 어긋납니다.
+                            """)
+                            .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+
                 Card(padding: 0) {
                     VStack(spacing: 0) {
                         HStack(spacing: 0) {
@@ -71,5 +104,12 @@ struct SnapshotsView: View {
             .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
         }
         .background(FM.C.appBG)
+    }
+
+    private func figure(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+            Text(value).font(FM.F.mono(17)).foregroundStyle(FM.C.ink)
+        }
     }
 }

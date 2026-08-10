@@ -3,10 +3,10 @@ import FMScoutKit
 
 /// AI 추천 리포트 — 본문 + 320px 판단 근거 레일.
 ///
-/// 디자인의 가중치는 전술40/성장30/**실현20/재정10**인데, 뒤의 둘은 지금 점수가 아니다.
-/// 실현 가능성은 "우리보다 큰 클럽 제외"라는 걸러내기로만 있고, 재정은 예산 데이터가 없다.
-/// 그래서 **있는 축만 적는다** — 없는 가중치를 그럴듯하게 적어 두면 사용자는 그게 계산에
-/// 들어간 줄 안다.
+/// 디자인의 가중치는 전술40/성장30/실현20/**재정10**인데, 이 화면은 여전히 가중 점수를
+/// 쓰지 않는다. 순위는 `TransferPlan`이 매기고 — 덮는 자리 수, 그다음 개선 폭 — 여기서는
+/// 그 순서를 설명할 뿐이다. **레일에는 실제로 순위에 들어가는 것만 적는다.** 예산은 이제
+/// 읽히지만 아직 점수가 아니라 사실 표시라서, 그렇다고 적는다.
 struct ReportView: View {
     let model: AppModel
     @State private var narrative: String?
@@ -110,12 +110,18 @@ struct ReportView: View {
     private var rationale: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("판단 근거").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+            factor("순위 기준", "한 명이 덮는 자리 수를 먼저, 그다음 지금 우리 최고 대비 "
+                   + "개선 폭을 봅니다. 아래 항목들은 후보를 추리거나 설명하는 데 쓰이고, "
+                   + "순위 자체는 이 둘로 정해집니다.")
             factor("전술 적합도", "역할별 가중치를 건 능력치 점수. 메타 계층(가속·속도가 가장 무겁다)을 "
-                   + "적용해 0~100으로 정규화합니다.")
+                   + "적용해 0~100으로 정규화합니다. 개선 폭이 여기서 나옵니다.")
             factor("성장 여지", "23세 이하만. 포지션군 성장 곡선과 나이별 실현 계수로 "
-                   + "도달 가능한 역할 점수를 냅니다.")
+                   + "도달 가능한 역할 점수를 냅니다. **표시만 하고 순위에는 넣지 않습니다.**")
             factor("등록 가능 여부", "대회 등록 규정으로 판정합니다. 정원·비EU 쿼터·외국인 "
                    + "골키퍼 금지까지 봅니다.")
+            factor("예산", "이적료를 이적 예산과, 주급을 우리 급여 서열과 견줍니다. "
+                   + "사실로 표시할 뿐 점수로 넣지는 않습니다 — 예산을 넘는 선수도 "
+                   + "팔고 나면 살 수 있기 때문입니다.")
             factor("현실성", "우리보다 명성이 높은 클럽 선수는 기본적으로 뺍니다. "
                    + "점수가 아니라 걸러내기입니다.")
             Spacer()
@@ -143,8 +149,9 @@ struct ReportView: View {
     private var provenance: String {
         let date = model.snapshot?.date.map(String.init(describing:)) ?? "?"
         let n = model.snapshot?.players.count ?? 0
-        return "출처: 인게임 \(date) 스냅샷 · 선수 \(n.formatted())명. "
-            + "경기 기록과 이적 예산은 읽지 못해 계산에 들어가지 않습니다."
+        let budget = model.budget.map { " 이적 예산 \(model.money($0.transfer))." } ?? ""
+        return "출처: 인게임 \(date) 스냅샷 · 선수 \(n.formatted())명.\(budget) "
+            + "경기 기록은 읽지 못해 계산에 들어가지 않습니다."
     }
 }
 
@@ -216,13 +223,20 @@ struct CandidateCard: View {
         if !target.canRegister {
             parts.append("다만 지금은 등록할 수 없습니다.")
         }
+        if let b = model.budget, let note = b.note(for: target.player, squad: model.snapshot?.squad ?? []) {
+            parts.append(note + ".")
+        }
         return parts.joined(separator: " ")
     }
 
     private var tags: [String] {
         var out = [target.role.koreanName]
+        if let b = model.budget {
+            let r = b.reach(for: target.player)
+            if r != .unpriced { out.append(r.koreanName) }
+        }
         if target.player.guideValue > 0 {
-            out.append("£\(target.player.guideValue / 1_000_000)M")
+            out.append(model.money(target.player.guideValue))
         }
         out.append(target.canRegister ? "등록 가능" : "등록 불가")
         return out

@@ -103,7 +103,7 @@ struct ShortlistView: View {
         let players = list.entries.compactMap { model.player(id: $0.playerID) }
         let total = players.reduce(0) { $0 + $1.guideValue }
         return "\(list.entries.count)명"
-            + (total > 0 ? " · 가이드가 합계 £\(total / 1_000_000)M" : "")
+            + (total > 0 ? " · 가이드가 합계 \(model.money(total))" : "")
     }
 }
 
@@ -127,7 +127,7 @@ struct ShortlistRow: View {
             Text(player.bestPosition?.koreanName ?? "—")
                 .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
                 .frame(width: 92, alignment: .leading)
-            Text(player.guideValue > 0 ? "£\(player.guideValue / 1_000_000)M" : "—")
+            Text(player.guideValue > 0 ? model.money(player.guideValue) : "—")
                 .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
                 .frame(width: 84, alignment: .trailing).fixedSize()
 

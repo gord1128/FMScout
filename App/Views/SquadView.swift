@@ -23,7 +23,7 @@ struct SquadView: View {
                         Rectangle().fill(FM.C.dividerStrong).frame(height: 1)
                     }
                     ForEach(entries, id: \.player.id) { e in
-                        SquadRow(entry: e)
+                        SquadRow(model: model, entry: e)
                             .overlay(alignment: .bottom) {
                                 Rectangle().fill(FM.C.divider).frame(height: 1)
                             }
@@ -41,6 +41,7 @@ struct SquadView: View {
 }
 
 struct SquadRow: View {
+    let model: AppModel
     let entry: TransferPlan.Entry
     @State private var hovering = false
 
@@ -75,7 +76,7 @@ struct SquadRow: View {
                 .font(FM.F.mono(13))
                 .foregroundStyle(entry.growth == nil ? FM.C.neutralBar : FM.C.accent)
                 .frame(width: 56, alignment: .trailing)
-            Text(money(entry.player.weeklyWage))
+            Text(model.wage(entry.player.weeklyWage))
                 .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted).lineLimit(1).fixedSize()
                 .frame(width: 84, alignment: .trailing)
         }
@@ -83,10 +84,5 @@ struct SquadRow: View {
         .background(hovering ? FM.C.sunken : FM.C.surface)
         .onHover { hovering = $0 }
         .help(entry.reasons.joined(separator: "\n"))
-    }
-
-    private func money(_ v: Int) -> String {
-        v >= 1_000_000 ? "£\(v / 1_000_000).\((v % 1_000_000) / 100_000)M"
-            : v >= 1_000 ? "£\(v / 1_000)k" : "£\(v)"
     }
 }

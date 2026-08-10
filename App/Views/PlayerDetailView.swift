@@ -49,8 +49,8 @@ struct PlayerDetailView: View {
                 stat("적합도", rating.map { String(format: "%.1f", $0.score) } ?? "—", accent: true)
                 stat("현재 능력", "\(player.currentAbility)")
                 stat("가이드가", player.guideValue > 0
-                     ? "£\(player.guideValue / 1_000_000)M" : "—")
-                stat("주급", player.weeklyWage > 0 ? "£\(player.weeklyWage / 1000)k" : "—")
+                     ? model.money(player.guideValue) : "—")
+                stat("주급", player.weeklyWage > 0 ? model.wage(player.weeklyWage) : "—")
             }
             VStack(spacing: 8) {
                 Button(model.isShortlisted(player) ? "숏리스트에서 빼기" : "숏리스트 추가") {
