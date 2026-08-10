@@ -119,6 +119,10 @@ struct ReportView: View {
                    + "도달 가능한 역할 점수를 냅니다. **표시만 하고 순위에는 넣지 않습니다.**")
             factor("등록 가능 여부", "대회 등록 규정으로 판정합니다. 정원·비EU 쿼터·외국인 "
                    + "골키퍼 금지까지 봅니다.")
+            factor("나이", "순위에는 넣지 않습니다. 대신 **몇 해나 쓸 수 있는지**를 함께 냅니다 — "
+                   + "역할이 요구하는 속성에 나이를 먹여 보고, 그 나이의 평균 잔여 커리어로 "
+                   + "상한을 둡니다. 속도를 쓰는 역할은 크게 깎이고 판단을 쓰는 역할은 거의 "
+                   + "깎이지 않습니다. 한 시점의 자료로 만든 **추정치**입니다.")
             factor("예산", "이적료를 이적 예산과, 주급을 우리 급여 서열과 견줍니다. "
                    + "사실로 표시할 뿐 점수로 넣지는 않습니다 — 예산을 넘는 선수도 "
                    + "팔고 나면 살 수 있기 때문입니다.")
@@ -220,6 +224,13 @@ struct CandidateCard: View {
         if let m = target.monthsLeftOnContract, m <= 12 {
             parts.append("계약이 \(m)개월 남아 협상 여지가 큽니다.")
         }
+        if let y = target.usefulYears, y <= 2 {
+            parts.append("다만 이 수준을 유지하는 기간이 \(y)년 정도로 짧습니다 — "
+                         + "나이와 그 나이의 평균 잔여 커리어를 함께 본 값입니다.")
+        }
+        if !target.solvesSuccession {
+            parts.append("이 자리 주전도 서른을 넘겨서, 이 영입은 같은 문제를 한 번 더 미룹니다.")
+        }
         if !target.canRegister {
             parts.append("다만 지금은 등록할 수 없습니다.")
         }
@@ -230,7 +241,13 @@ struct CandidateCard: View {
     }
 
     private var tags: [String] {
-        var out = [target.role.koreanName]
+        var out = [target.fitness.koreanName]
+        if let y = target.usefulYears {
+            out.append("\(y)년")
+        } else {
+            out.append("6년+")
+        }
+        out.append(target.role.koreanName)
         if let b = model.budget {
             let r = b.reach(for: target.player)
             if r != .unpriced { out.append(r.koreanName) }
