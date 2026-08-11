@@ -40,14 +40,19 @@ struct PlayerDetailView: View {
                     Text(initials).font(FM.F.mono(22, .semibold)).foregroundStyle(FM.C.accent))
             VStack(alignment: .leading, spacing: 6) {
                 Text(player.displayName)
-                    .font(FM.F.screenTitle).foregroundStyle(FM.C.ink)
-                Text(metaLine).font(FM.F.sans(14)).foregroundStyle(FM.C.inkMuted)
-                Text(player.fullName).font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    .font(FM.F.screenTitle).foregroundStyle(FM.C.ink).lineLimit(1)
+                Text(metaLine).font(FM.F.sans(14)).foregroundStyle(FM.C.inkMuted).lineLimit(2)
+                Text(player.fullName).font(FM.F.meta).foregroundStyle(FM.C.inkGhost).lineLimit(1)
             }
-            Spacer()
-            HStack(alignment: .top, spacing: 28) {
+            Spacer(minLength: 12)
+            // 1440px 설계를 1080 시트에 넣은 자리라 이 줄은 늘 빠듯하다. 숫자 칸이 먼저
+            // 자리를 잡고 남는 폭을 이름이 쓴다 — 반대로 두면 마지막 지표가 라벨을 잃고
+            // 줄 밖으로 밀려난다.
+            HStack(alignment: .top, spacing: 22) {
+                // 현재 능력(CA 원값)은 내지 않는다. 핸드오프가 CA·PA 원값 노출을 막고 있고,
+                // 이 앱이 메모리를 읽는 어려운 길을 택한 이유가 애초에 그 숫자를 안 보는 것이었다.
+                // 사용자가 알아야 하는 것은 원값이 아니라 역할 안에서의 적합도다.
                 stat("적합도", rating.map { String(format: "%.1f", $0.score) } ?? "—", accent: true)
-                stat("현재 능력", "\(player.currentAbility)")
                 stat("가이드가", player.guideValue > 0
                      ? model.money(player.guideValue) : "—")
                 stat("주급", player.weeklyWage > 0 ? model.wage(player.weeklyWage) : "—")
@@ -55,6 +60,8 @@ struct PlayerDetailView: View {
                     stat("이적 예산 대비", "\(Int(share * 100))%")
                 }
             }
+            .fixedSize()
+            .layoutPriority(1)
             VStack(spacing: 8) {
                 Button(model.isShortlisted(player) ? "숏리스트에서 빼기" : "숏리스트 추가") {
                     model.toggleShortlist(player)
@@ -83,8 +90,10 @@ struct PlayerDetailView: View {
     private func stat(_ label: String, _ value: String, accent: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             UppercaseLabel(text: label)
+            // 값이 접히면 "₩5130 / 억"처럼 단위가 다음 줄로 떨어져 한순간 다른 수로 읽힌다.
             Text(value).font(FM.F.mono(22, .medium))
                 .foregroundStyle(accent ? FM.C.accent : FM.C.ink)
+                .lineLimit(1).fixedSize(horizontal: true, vertical: false)
         }
     }
 

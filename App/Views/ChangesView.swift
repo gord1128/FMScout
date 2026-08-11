@@ -22,7 +22,9 @@ struct ChangesView: View {
                                     HStack {
                                         Text(p.displayName).font(FM.F.body).foregroundStyle(FM.C.ink2)
                                         Spacer()
-                                        Text("CA \(p.currentAbility)")
+                                        // CA 원값은 내지 않는다 — 역할 안에서의 적합도로 말한다.
+                                        // 역할을 못 매기면 칸을 0으로 채우지 않고 비운다.
+                                        Text(p.bestRole().map { String(format: "%.1f", $0.score) } ?? "—")
                                             .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
                                     }
                                 }
