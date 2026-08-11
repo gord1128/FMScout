@@ -3,7 +3,7 @@ name: FMScout
 options:
   bundleIdPrefix: com.hyeonm9
   deploymentTarget:
-    macOS: "15.0"
+    macOS: "26.0"
   createIntermediateGroups: true
   groupSortPosition: top
 
@@ -25,6 +25,10 @@ targets:
       # ATSApplicationFontsPath가 그 폴더 이름을 가리킨다.
       - path: App/Resources/Fonts
         type: folder
+      # Icon Composer 문서. 두 레이어(배경 그라디언트 + 순수 알파 실루엣)만 들어 있고
+      # 두께·하이라이트·굴절·그림자는 시스템이 얹는다 — 전경에 구우면 이중 합성으로 탁해진다.
+      - path: AppIcon.icon
+        buildPhase: resources
     dependencies:
       - package: FMScoutKit
         product: FMScoutKit
@@ -53,3 +57,4 @@ targets:
         # 게임 메모리를 직접 읽지는 않는다 — FMProbe가 쓴 덤프 파일과 스냅샷을 읽을 뿐이라
         # 샌드박스 없이 홈 디렉터리 접근만 있으면 된다.
         ENABLE_APP_SANDBOX: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

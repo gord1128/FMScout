@@ -1,0 +1,34 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "srgb:0.10588,0.48627,0.31373,1",
+      "srgb:0.04706,0.26667,0.16078,1"
+    ]
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "name" : "rank-one",
+          "image-name" : "rank-one.svg",
+          "fill" : { "solid" : "srgb:0.77647,0.94118,0.29412,1" },
+          "fill-specializations" : [
+            { "appearance" : "light-clear", "value" : { "solid" : "srgb:1,1,1,0.95" } },
+            { "appearance" : "dark-clear", "value" : { "solid" : "srgb:1,1,1,0.95" } }
+          ]
+        },
+        {
+          "name" : "bars",
+          "image-name" : "bars.svg",
+          "fill" : { "solid" : "srgb:1,1,1,1" },
+          "opacity" : 0.84,
+          "opacity-specializations" : [
+            { "appearance" : "dark", "value" : 0.62 },
+            { "appearance" : "light-clear", "value" : 0.5 },
+            { "appearance" : "dark-clear", "value" : 0.5 }
+          ]
+        }
+      ]
+    }
+  ]
+}
