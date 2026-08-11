@@ -26,8 +26,17 @@ need "$GAME/libdoorstop.dylib"
 need "$GAME/run_bepinex_arm64.sh"
 need "$DOTNET"
 
-# FMProbe는 게임 폴더에 설치된 것을 쓴다 — Release 빌드가 없을 수 있다.
-[ -e "$PROBE" ] || PROBE="$GAME/BepInEx/plugins/FMProbe/FMProbe.dll"
+# Release 빌드와 게임에 깔린 것 중 **새 쪽**을 담는다.
+#
+# 예전에는 Release를 무조건 먼저 집었다. 그 빌드가 깔린 것보다 오래됐으면 설치기가
+# 조용히 다운그레이드시킨다 — 어느 쪽을 담았는지 화면에도 로그에도 안 남으니
+# 게임에서 옛 동작이 나올 때까지 아무도 모른다. 고른 쪽을 반드시 찍는다.
+INSTALLED="$GAME/BepInEx/plugins/FMProbe/FMProbe.dll"
+if [ -e "$PROBE" ] && [ -e "$INSTALLED" ]; then
+    [ "$INSTALLED" -nt "$PROBE" ] && PROBE="$INSTALLED"
+elif [ ! -e "$PROBE" ]; then
+    PROBE="$INSTALLED"
+fi
 need "$PROBE"
 
 rm -rf "$OUT"
@@ -48,7 +57,7 @@ echo "· .NET arm64 런타임"
 # 심볼릭 링크로 두면 앱 번들 밖을 가리켜서 배포본에서 끊긴다. 실물로 담는다.
 cp -RL "$DOTNET" "$OUT/game/dotnet_arm64"
 
-echo "· FMProbe"
+echo "· FMProbe  ←  $PROBE"
 cp "$PROBE" "$OUT/game/BepInEx/plugins/FMProbe/FMProbe.dll"
 
 # 설치본이 무엇인지 앱이 알아야 "설치됨 / 갱신 필요"를 가른다.
