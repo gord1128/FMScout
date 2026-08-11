@@ -47,7 +47,7 @@ final class AppModel {
         didSet {
             guard tactic != oldValue else { return }
             try? tacticStore.save(tactic)
-            cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil; cachedLesserKnown = nil
+            cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil; cachedLesserKnown = nil; cachedExpiring = nil
         }
     }
 
@@ -240,8 +240,9 @@ final class AppModel {
 
     /// 약한 자리마다, **이름값 밖에서** 찾은 후보들.
     ///
-    /// 영입 후보는 개선 폭으로 줄을 세운다. 그러면 맨 위는 늘 아는 이름이고, 이 세이브에서는
-    /// 그 다섯이 전부 이적 예산의 2~4배였다 — 목록은 화려한데 하나도 살 수 없었다.
+    /// 영입 후보는 개선 폭으로 줄을 세운다. 그러면 맨 위는 늘 아는 이름이다.
+    /// 실측: 왼쪽 윙백 후보 다섯은 전부 이적 예산의 204~416%였고, 이 세이브에서 CA 150 이상
+    /// 255명 중 예산 안에 드는 선수는 17명(6.7%)뿐이다 — 아는 이름일수록 살 수 없다.
     /// 이 목록은 그 반대편을 본다: 세계 명성 상위 10% 밖에서, 오늘 낫거나 몇 해 뒤에 나을 사람.
     /// 값을 매기는 방식은 같고 보는 곳만 다르므로, 둘을 한 줄에 섞지 않고 따로 낸다.
     var lesserKnown: [(position: Position, targets: [TransferPlan.Target])] {
@@ -259,6 +260,30 @@ final class AppModel {
     }
     private var cachedLesserKnown: [(position: Position, targets: [TransferPlan.Target])]?
     private var cachedLesserKnownDate: FMDate??
+
+    /// 약한 자리마다, **계약이 1년 안에 끝나는** 후보들.
+    ///
+    /// 이 세이브의 이적 예산으로 살 수 있는 CA 160 이상 선수는 둘뿐이다. 돈으로 주전을
+    /// 올리는 길이 사실상 닫혀 있다는 뜻이고, 그러면 값이 내려가는 계약 만료가 상단 영입이
+    /// 열리는 몇 안 되는 통로가 된다. 사용자가 찾아볼 생각을 못 하는 종류의 사실이라
+    /// 화면이 먼저 말한다.
+    ///
+    /// 만료일을 모르는 선수는 빠진다 — 모르는 것을 "얼마 안 남았다"로 셈하지 않는다.
+    var expiringTargets: [(position: Position, targets: [TransferPlan.Target])] {
+        guard let snapshot else { return [] }
+        if let cached = cachedExpiring, cachedExpiringDate == snapshot.date { return cached }
+        let found = (analysis?.concerns.prefix(3) ?? []).compactMap { report -> (Position, [TransferPlan.Target])? in
+            let targets = snapshot.candidates(for: report.position, limit: 25)
+                .filter { ($0.monthsLeftOnContract ?? .max) <= 12 }
+                .prefix(3)
+            return targets.isEmpty ? nil : (report.position, Array(targets))
+        }
+        cachedExpiring = found
+        cachedExpiringDate = snapshot.date
+        return found
+    }
+    private var cachedExpiring: [(position: Position, targets: [TransferPlan.Target])]?
+    private var cachedExpiringDate: FMDate??
 
     /// 구단 재정. FMProbe 1.28 이전 덤프에는 없으므로 옵셔널이고, 없을 때 화면은
     /// 0을 그리는 대신 그 칸을 통째로 뺀다.
@@ -345,6 +370,7 @@ final class AppModel {
         cachedRenewals = nil
         cachedCurves = nil
         cachedLesserKnown = nil
+        cachedExpiring = nil
         computeDiff()
         loadShortlists()
         tactic = tacticStore.load()

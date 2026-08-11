@@ -26,6 +26,8 @@ struct TransferBoardView: View {
                 if let s = model.succession { SuccessionCard(succession: s, model: model) }
                 let unknown = model.lesserKnown
                 if !unknown.isEmpty { LesserKnownCard(groups: unknown, model: model) }
+                let expiring = model.expiringTargets
+                if !expiring.isEmpty { ExpiringTargetsCard(groups: expiring, model: model) }
             }
             .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
         }
@@ -240,8 +242,8 @@ struct RenewalCard: View {
 
 /// 덜 알려진 후보 — 이름값 밖에서 찾은 사람들.
 ///
-/// 위의 영입 후보는 개선 폭으로 줄을 세우므로 맨 위가 늘 아는 이름이고, 이 세이브에서는
-/// 그 다섯이 전부 이적 예산의 2~4배였다. 살 수 없는 목록만 보여 주는 화면은 스카우팅이 아니다.
+/// 위의 영입 후보는 개선 폭으로 줄을 세우므로 맨 위가 늘 아는 이름이다. 이 세이브에서
+/// CA 150 이상 255명 중 이적 예산 안에 드는 선수는 17명뿐이라, 아는 이름일수록 살 수 없다.
 /// 그래서 반대편을 따로 낸다 — 섞으면 "지금 우리보다 나은 사람"이라는 위 목록의 뜻이 흐려진다.
 struct LesserKnownCard: View {
     let groups: [(position: Position, targets: [TransferPlan.Target])]
@@ -269,7 +271,21 @@ struct LesserKnownCard: View {
     }
 
     private func row(_ t: TransferPlan.Target) -> some View {
-        Button { model.selectedPlayer = t.player } label: {
+        CandidateRow(target: t, model: model)
+    }
+}
+
+/// 후보 한 줄. 덜 알려진 후보와 곧 계약이 끝나는 선수가 같은 모양을 쓴다 —
+/// 같은 사실을 두 화면이 다르게 적으면 사용자는 어느 쪽을 믿을지 알 수 없게 된다.
+struct CandidateRow: View {
+    let target: TransferPlan.Target
+    let model: AppModel
+    /// 계약 개월 수를 앞세울지. 그것 때문에 목록에 올라온 자리에서만 켠다.
+    var showsContract = false
+
+    var body: some View {
+        let t = target
+        return Button { model.selectedPlayer = t.player } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
@@ -277,6 +293,9 @@ struct LesserKnownCard: View {
                             .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
                         Text(t.age.map { "\($0)세" } ?? "")
                             .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                        if showsContract, let m = t.monthsLeftOnContract {
+                            StatusPill(text: "\(m)개월", tone: m <= 6 ? .warn : .neutral)
+                        }
                         StatusPill(text: t.fitness.koreanName,
                                    tone: t.fitness == .later ? .neutral : .ok)
                     }
@@ -318,5 +337,34 @@ struct LesserKnownCard: View {
     private func share(of pounds: Int) -> Int? {
         guard pounds > 0, let s = model.budget?.share(ofBudget: pounds) else { return nil }
         return Int(s * 100)
+    }
+}
+
+/// 곧 계약이 끝나는 선수 — 돈이 없을 때 상단 영입이 열리는 통로.
+struct ExpiringTargetsCard: View {
+    let groups: [(position: Position, targets: [TransferPlan.Target])]
+    let model: AppModel
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("곧 계약이 끝나는 선수").font(FM.F.cardTitle).foregroundStyle(FM.C.ink)
+                    Text("우리가 약한 자리에서, 계약이 1년 안에 끝나는 후보입니다. "
+                         + "만료일을 모르는 선수는 빠집니다.")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(groups, id: \.position) { group in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(group.position.koreanName)
+                            .font(FM.F.mono(11)).foregroundStyle(FM.C.inkMuted)
+                        ForEach(group.targets, id: \.player.id) { t in
+                            CandidateRow(target: t, model: model, showsContract: true)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

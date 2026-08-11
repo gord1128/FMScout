@@ -90,6 +90,11 @@ struct SearchView: View {
                         Chip(text: "덜 알려진", selected: model.query.onlyLesserKnown) {
                             model.query.onlyLesserKnown.toggle(); run()
                         }
+                        Chip(text: "계약 1년 이하", selected: model.query.maxContractMonths != nil) {
+                            model.query.maxContractMonths =
+                                model.query.maxContractMonths == nil ? 12 : nil
+                            run()
+                        }
                     }
                 }
 
