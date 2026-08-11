@@ -159,7 +159,7 @@ private struct ConnectionSettings: View {
                         }
                     }
                     if let game = installer.game {
-                        SettingsRow(label: "게임 폴더", detail: game.path) {
+                        SettingsRow(label: "게임 폴더", detail: game.path, detailIsPath: true) {
                             GhostButton(title: "바꾸기") { pickGameFolder() }
                         }
                     }
@@ -262,7 +262,7 @@ private struct ConnectionSettings: View {
         if let club = model.snapshot?.me.club { parts.append(club) }
         if let date = model.snapshot?.date { parts.append(String(describing: date)) }
         if case .offline(let lastRead) = model.connection, let lastRead {
-            parts.append("마지막 읽기 " + lastRead.formatted(date: .abbreviated, time: .shortened))
+            parts.append("마지막 읽기 " + Self.readAt.string(from: lastRead))
         }
         return parts.isEmpty ? "아직 읽어 온 것이 없습니다" : parts.joined(separator: " · ")
     }
@@ -579,6 +579,8 @@ private struct SettingsBlock<Content: View>: View {
 private struct SettingsRow<Control: View>: View {
     let label: String
     let detail: String
+    /// 경로처럼 글자 하나하나가 뜻을 갖는 값. 이 디자인에서 그런 것은 모노로 적는다.
+    var detailIsPath = false
     var last = false
     @ViewBuilder var control: Control
 
@@ -586,7 +588,10 @@ private struct SettingsRow<Control: View>: View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(label).font(FM.F.body).foregroundStyle(FM.C.ink)
-                Text(detail).font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                Text(detail)
+                    .font(detailIsPath ? FM.F.mono(11) : FM.F.meta)
+                    .foregroundStyle(FM.C.inkGhost)
+                    .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
