@@ -55,13 +55,27 @@ struct SearchView: View {
                 }
 
                 group("가이드가") {
-                    FlowChips(items: [10, 25, 50, 100]) { m in
-                        Chip(text: "\(model.money(m * 1_000_000)) 이하",
-                             selected: model.query.maxValue == m * 1_000_000) {
-                            let v = m * 1_000_000
-                            model.query.maxValue = model.query.maxValue == v ? nil : v
-                            run()
+                    VStack(alignment: .leading, spacing: 6) {
+                        FlowChips(items: [10, 25, 50, 100]) { m in
+                            Chip(text: "\(model.money(m * 1_000_000)) 이하",
+                                 selected: model.query.maxValue == m * 1_000_000) {
+                                let v = m * 1_000_000
+                                model.query.maxValue = model.query.maxValue == v ? nil : v
+                                run()
+                            }
                         }
+                        // 예산을 모르는 덤프에서는 이 칩을 아예 내지 않는다. 0을 예산으로 삼으면
+                        // 아무도 안 남고, 사용자는 그걸 "후보가 없다"로 읽는다.
+                        if let budget = model.budget?.transfer, budget > 0 {
+                            Chip(text: "이적 예산 안 (\(model.money(budget)))",
+                                 selected: model.query.maxValue == budget) {
+                                model.query.maxValue = model.query.maxValue == budget ? nil : budget
+                                run()
+                            }
+                        }
+                        Text("가격을 모르는 선수는 여기서 빠집니다 — 값이 없는 것과 싼 것은 다릅니다.")
+                            .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 
@@ -72,6 +86,9 @@ struct SearchView: View {
                         }
                         Chip(text: "등록 가능만", selected: model.query.onlyRegistrable) {
                             model.query.onlyRegistrable.toggle(); run()
+                        }
+                        Chip(text: "덜 알려진", selected: model.query.onlyLesserKnown) {
+                            model.query.onlyLesserKnown.toggle(); run()
                         }
                     }
                 }
