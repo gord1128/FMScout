@@ -238,6 +238,13 @@ final class ProbeInstaller {
     /// Steam 밖에서 떠도 게임이 자기 앱 ID를 안다.
     func launchGame() {
         guard let game else { return }
+        // 두 벌을 띄우면 FMProbe도 두 벌이 된다. 그런데 명령 파일(`~/fmprobe.cmd`)과
+        // 덤프(`~/fmdump.json`)는 홈에 하나씩뿐이라, 두 REPL이 같은 명령을 집어 같은
+        // 파일에 겹쳐 쓴다 — 41MB짜리 JSON이 그렇게 깨진다.
+        guard !gameIsRunning else {
+            error = "FM26이 이미 켜져 있습니다. 두 벌을 띄우면 읽어 온 덤프가 깨집니다."
+            return
+        }
         let script = game.appendingPathComponent("run_bepinex_arm64.sh")
         guard FileManager.default.fileExists(atPath: script.path) else {
             error = "실행 스크립트가 없습니다. 먼저 설치해 주세요."
