@@ -95,8 +95,11 @@ struct SnapshotsView: View {
                                 Text(String(describing: r.date))
                                     .font(FM.F.mono(13)).foregroundStyle(FM.C.ink)
                                     .frame(width: 150, alignment: .leading)
-                                Text(r.capturedAt.formatted(date: .abbreviated, time: .shortened))
-                                    .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
+                                // 설정창의 같은 표와 한 얼굴로 적는다. 시스템 서식은
+                                // "Aug 12, 2026 at 1:21 AM"이라, 같은 값이 두 화면에서
+                                // 다르게 보였다.
+                                Text(Self.readAt.string(from: r.capturedAt))
+                                    .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 Text("\(r.byteCount / 1024 / 1024)MB")
                                     .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
@@ -121,6 +124,12 @@ struct SnapshotsView: View {
         }
         .background(FM.C.appBG)
     }
+
+    private static let readAt: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f
+    }()
 
     private func figure(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
