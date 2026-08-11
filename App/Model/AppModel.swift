@@ -384,9 +384,68 @@ final class AppModel {
         diff = SnapshotDiff(from: a, to: b)
     }
 
+    // ── 게임이 켜지고 꺼지는 것을 지켜본다 ──────────────────────────────────
+
+    /// 게임이 뜨고 지는 것에 맞춰 연결 표시를 스스로 고친다.
+    ///
+    /// **읽어 오지는 않는다.** 게임이 막 떴을 때는 아직 세이브를 안 불렀을 때라 읽어 봐야
+    /// 나올 것이 없다. 스냅샷은 보스가 누를 때 뜬다.
+    var waitForGame: Bool = UserDefaults.standard.object(forKey: "waitForGame") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(waitForGame, forKey: "waitForGame") }
+    }
+
+    private var launchObserver: (any NSObjectProtocol)?
+    private var quitObserver: (any NSObjectProtocol)?
+
+    /// 폴링하지 않는다. 예전에는 5초마다 덤프 파일의 수정 시각을 봤는데, 그 파일은 임시
+    /// 파일에 쓰고 이름을 바꾸는 방식이 아니라 **15초 동안 제자리에서 조금씩 써진다**.
+    /// 그래서 쓰는 도중에 걸려 잘린 JSON을 파싱하려 들었다. FMProbe의 완료 신호는 로그의
+    /// `done. total` 이고, 그건 `readFromGame()` 이 이미 기다린다.
+    func startWatching() {
+        #if canImport(AppKit)
+        guard launchObserver == nil else { return }
+        let center = NSWorkspace.shared.notificationCenter
+        launchObserver = center.addObserver(
+            forName: NSWorkspace.didLaunchApplicationNotification,
+            object: nil, queue: .main) { [weak self] note in
+                guard Self.isTheGame(note) else { return }
+                Task { @MainActor in self?.gameAppeared(true) }
+            }
+        quitObserver = center.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification,
+            object: nil, queue: .main) { [weak self] note in
+                guard Self.isTheGame(note) else { return }
+                Task { @MainActor in self?.gameAppeared(false) }
+            }
+        #endif
+    }
+
+    #if canImport(AppKit)
+    private nonisolated static func isTheGame(_ note: Notification) -> Bool {
+        let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        return (app?.localizedName ?? "").localizedCaseInsensitiveContains("Football Manager")
+    }
+    #endif
+
+    private func gameAppeared(_ running: Bool) {
+        guard waitForGame, snapshot != nil else { return }
+        connection = running ? .live : .offline(lastRead: snapshots.last?.capturedAt)
+    }
+
+    // ── 스냅샷 관리 ─────────────────────────────────────────────────────────
+
+    /// 보관된 스냅샷 전부의 크기.
+    var snapshotByteCount: Int { snapshots.reduce(0) { $0 + $1.byteCount } }
+
+    /// 보관본을 전부 지운다. 되돌릴 수 없다 — 지나간 인게임 날짜는 다시 읽을 수 없다.
+    func deleteAllSnapshots() {
+        for ref in snapshots { try? store.remove(ref) }
+        refresh()
+    }
+
     /// FM이 돌고 있는지. 프로세스 목록을 직접 보는 대신 실행 중인 앱을 확인한다 —
     /// BepInEx 섀도 번들로 띄우든 Steam으로 띄우든 같은 번들 이름으로 잡힌다.
-    private var gameIsRunning: Bool {
+    var gameIsRunning: Bool {
         let names = ProcessInfo.processInfo.environment["FMSCOUT_FAKE_GAME"] != nil
             ? ["Football Manager 26"] : runningProcessNames()
         return names.contains { $0.localizedCaseInsensitiveContains("Football Manager") }
