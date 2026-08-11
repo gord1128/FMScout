@@ -42,18 +42,19 @@ struct RootView: View {
 
 }
 
-/// 대시보드를 뺀 나머지 구역의 본문.
+/// 구역 열 개의 본문. **대시보드도 여기를 지난다.**
 ///
-/// 두 셸이 같은 것을 그려야 한다. 사이드바 쪽에만 두었다가 **AI 우선 레이아웃에서는 상단 바
-/// 탭이 밑줄만 옮기고 내용은 그대로**인 상태로 한동안 지나갔다 — 1a가 기본일 때는 아무도
-/// 그 화면을 보지 않아서 드러나지 않았다.
+/// 예전에는 대시보드만 셸이 직접 그리는 특례였다. 화면을 그리는 길이 두 벌이 되면 한쪽만
+/// 손보게 되고, 실제로 상단 탭이 밑줄만 옮기고 본문은 그대로인 기간이 있었다.
+/// 특례를 없애 길을 하나로 둔다 — 새 구역을 더할 때 고칠 자리도 여기 하나다.
 struct SectionContent: View {
     let model: AppModel
     let section: Region
+    @Binding var question: String
 
     var body: some View {
         switch section {
-        case .dashboard: DashboardBody(model: model)
+        case .dashboard: DashboardBody(model: model, question: $question)
         case .search: SearchView(model: model)
         case .report: ReportView(model: model)
         case .shortlist: ShortlistView(model: model)
