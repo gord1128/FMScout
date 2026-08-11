@@ -83,6 +83,10 @@ struct SquadRow: View {
         .padding(.horizontal, 20).padding(.vertical, 13)
         .background(hovering ? FM.C.sunken : FM.C.surface)
         .onHover { hovering = $0 }
+        // 행이 강조까지 되면서 아무 데도 가지 않으면 고장으로 읽힌다. 검색·숏리스트와 같이
+        // 상세로 보낸다 — 선수단은 자기 선수를 보는 화면이라 여기가 제일 많이 눌린다.
+        .contentShape(Rectangle())
+        .onTapGesture { model.selectedPlayer = entry.player }
         .help(entry.reasons.joined(separator: "\n"))
     }
 }

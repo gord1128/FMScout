@@ -159,17 +159,20 @@ struct Bar: View {
     }
 }
 
-/// 흰 카드 — 디자인의 기본 표면.
+/// 흰 카드 — 디자인의 기본 표면. 어두운 면(등록 상황 카드)은 `surface`·`border`를 바꿔 쓴다.
+/// 표면은 여기서 불투명하게 칠하므로 **바깥에서 `.background`를 걸면 가려진다.**
 struct Card<Content: View>: View {
     var padding: CGFloat = FM.S.cardPadding
+    var surface: Color = FM.C.surface
+    var border: Color = FM.C.border
     @ViewBuilder var content: Content
 
     var body: some View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(FM.C.surface)
-            .overlay(RoundedRectangle(cornerRadius: FM.R.card).stroke(FM.C.border, lineWidth: 1))
+            .background(surface)
+            .overlay(RoundedRectangle(cornerRadius: FM.R.card).stroke(border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: FM.R.card))
     }
 }

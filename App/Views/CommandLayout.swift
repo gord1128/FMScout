@@ -218,7 +218,7 @@ struct CommandLayout: View {
                     }
                 }
             }
-            Card {
+            Card(surface: FM.C.dark, border: FM.C.darkLine) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("등록 상황").font(FM.F.sans(15, .semibold)).foregroundStyle(.white)
                     if let reg = model.registration {
@@ -234,8 +234,6 @@ struct CommandLayout: View {
                     }
                 }
             }
-            .background(FM.C.dark)
-            .clipShape(RoundedRectangle(cornerRadius: FM.R.card))
         }
         .padding(.horizontal, 28).padding(.top, 24).padding(.bottom, 28)
     }
