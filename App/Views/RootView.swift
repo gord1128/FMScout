@@ -27,6 +27,8 @@ struct RootView: View {
                     Button("닫기") { model.selectedPlayer = nil }
                         .buttonStyle(.plain).font(FM.F.sans(13, .medium))
                         .foregroundStyle(FM.C.accent).padding(14)
+                        // Esc로도 닫힌다.
+                        .keyboardShortcut(.cancelAction)
                 }
                 // 시트도 팝오버와 같다 — 바탕을 직접 칠하지 않으면 시스템 재질이 비쳐서
                 // 밝은 팔레트의 강조색이 어두운 바탕 위에 얹힌다.
@@ -35,10 +37,6 @@ struct RootView: View {
                 PlayerDetailView(model: model, player: box.player)
             }
             .frame(width: 1080, height: 760)
-            // **이 시트는 Esc로 닫히지 않는다.** `.keyboardShortcut(.cancelAction)`,
-            // 이스케이프 키 직접 등록, `.onExitCommand` 셋 다 아무 일도 하지 않았다
-            // (2026-08-11 실측). 그래서 나가는 길은 위의 `닫기` 하나뿐이고,
-            // 그 버튼이 잘 보여야 하는 이유이기도 하다 — 배경을 직접 칠해 둔 것이 그 때문이다.
         }
     }
 
