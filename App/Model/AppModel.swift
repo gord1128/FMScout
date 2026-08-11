@@ -47,7 +47,7 @@ final class AppModel {
         didSet {
             guard tactic != oldValue else { return }
             try? tacticStore.save(tactic)
-            cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil
+            cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil; cachedLesserKnown = nil
         }
     }
 
@@ -238,6 +238,28 @@ final class AppModel {
     private var cachedSuccession: Succession?
     private var cachedSuccessionDate: FMDate??
 
+    /// 약한 자리마다, **이름값 밖에서** 찾은 후보들.
+    ///
+    /// 영입 후보는 개선 폭으로 줄을 세운다. 그러면 맨 위는 늘 아는 이름이고, 이 세이브에서는
+    /// 그 다섯이 전부 이적 예산의 2~4배였다 — 목록은 화려한데 하나도 살 수 없었다.
+    /// 이 목록은 그 반대편을 본다: 세계 명성 상위 10% 밖에서, 오늘 낫거나 몇 해 뒤에 나을 사람.
+    /// 값을 매기는 방식은 같고 보는 곳만 다르므로, 둘을 한 줄에 섞지 않고 따로 낸다.
+    var lesserKnown: [(position: Position, targets: [TransferPlan.Target])] {
+        guard let snapshot else { return [] }
+        if let cached = cachedLesserKnown, cachedLesserKnownDate == snapshot.date { return cached }
+        let cutoff = snapshot.knownReputationCutoff
+        let found = (analysis?.concerns.prefix(3) ?? []).compactMap { report -> (Position, [TransferPlan.Target])? in
+            let targets = snapshot.candidates(for: report.position, limit: 3,
+                                              maxWorldReputation: cutoff, includeFuture: true)
+            return targets.isEmpty ? nil : (report.position, targets)
+        }
+        cachedLesserKnown = found
+        cachedLesserKnownDate = snapshot.date
+        return found
+    }
+    private var cachedLesserKnown: [(position: Position, targets: [TransferPlan.Target])]?
+    private var cachedLesserKnownDate: FMDate??
+
     /// 구단 재정. FMProbe 1.28 이전 덤프에는 없으므로 옵셔널이고, 없을 때 화면은
     /// 0을 그리는 대신 그 칸을 통째로 뺀다.
     var budget: Budget? { snapshot.flatMap(Budget.init(snapshot:)) }
@@ -322,6 +344,7 @@ final class AppModel {
         cachedSuccession = nil
         cachedRenewals = nil
         cachedCurves = nil
+        cachedLesserKnown = nil
         computeDiff()
         loadShortlists()
         tactic = tacticStore.load()

@@ -24,6 +24,8 @@ struct TransferBoardView: View {
                     RenewalCard(renewals: r, model: model)
                 }
                 if let s = model.succession { SuccessionCard(succession: s, model: model) }
+                let unknown = model.lesserKnown
+                if !unknown.isEmpty { LesserKnownCard(groups: unknown, model: model) }
             }
             .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
         }
@@ -232,5 +234,89 @@ struct RenewalCard: View {
                 .padding(.vertical, 3)
             }
         }
+    }
+}
+
+
+/// 덜 알려진 후보 — 이름값 밖에서 찾은 사람들.
+///
+/// 위의 영입 후보는 개선 폭으로 줄을 세우므로 맨 위가 늘 아는 이름이고, 이 세이브에서는
+/// 그 다섯이 전부 이적 예산의 2~4배였다. 살 수 없는 목록만 보여 주는 화면은 스카우팅이 아니다.
+/// 그래서 반대편을 따로 낸다 — 섞으면 "지금 우리보다 나은 사람"이라는 위 목록의 뜻이 흐려진다.
+struct LesserKnownCard: View {
+    let groups: [(position: Position, targets: [TransferPlan.Target])]
+    let model: AppModel
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("덜 알려진 후보").font(FM.F.cardTitle).foregroundStyle(FM.C.ink)
+                    Text("세계 명성 상위 10% 밖에서 찾았습니다. 오늘 우리 최고보다 낫거나, "
+                         + "몇 해 뒤에 나을 사람입니다.")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(groups, id: \.position) { group in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(group.position.koreanName)
+                            .font(FM.F.mono(11)).foregroundStyle(FM.C.inkMuted)
+                        ForEach(group.targets, id: \.player.id) { t in row(t) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ t: TransferPlan.Target) -> some View {
+        Button { model.selectedPlayer = t.player } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text(t.player.displayName)
+                            .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                        Text(t.age.map { "\($0)세" } ?? "")
+                            .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                        StatusPill(text: t.fitness.koreanName,
+                                   tone: t.fitness == .later ? .neutral : .ok)
+                    }
+                    HStack(spacing: 6) {
+                        Text([t.player.club, t.player.league].compactMap { $0 }
+                            .joined(separator: " · "))
+                            .font(FM.F.meta).foregroundStyle(FM.C.inkGhost).lineLimit(1)
+                        // 적합도만 보고 서른다섯을 데려오면 한 시즌짜리다. 짧을 때만 적는다 —
+                        // 여섯 해 이상이면 할 말이 없는 것이고, 없는 말을 적을 이유도 없다.
+                        if let y = t.usefulYears {
+                            Text("쓸 수 있는 기간 \(y)년")
+                                .font(FM.F.meta)
+                                .foregroundStyle(y <= 2 ? FM.C.warn : FM.C.inkFaint)
+                        }
+                    }
+                }
+                Spacer(minLength: 8)
+                // 값이 없는 칸은 0으로 채우지 않고 통째로 뺀다.
+                if let share = share(of: t.player.guideValue) {
+                    Text("예산의 \(share)%")
+                        .font(FM.F.mono(12)).foregroundStyle(share <= 100 ? FM.C.accent : FM.C.warn)
+                        .frame(width: 76, alignment: .trailing)
+                }
+                if let g = t.projected.map({ $0 - t.score }), g > 0 {
+                    Text(String(format: "↗%.1f", g))
+                        .font(FM.F.mono(12)).foregroundStyle(FM.C.accent)
+                        .frame(width: 42, alignment: .trailing)
+                }
+                Text(String(format: "%.1f", t.score))
+                    .font(FM.F.mono(14, .semibold)).foregroundStyle(FM.C.ink)
+                    .frame(width: 44, alignment: .trailing)
+            }
+            .padding(.vertical, 3)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func share(of pounds: Int) -> Int? {
+        guard pounds > 0, let s = model.budget?.share(ofBudget: pounds) else { return nil }
+        return Int(s * 100)
     }
 }
