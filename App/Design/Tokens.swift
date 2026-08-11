@@ -28,6 +28,8 @@ enum FM {
         static let inkFaint = Color(hex: 0x6E7069)
         static let inkGhost = Color(hex: 0x8B8D85)
         static let neutralBar = Color(hex: 0xC9C8C2)
+        /// 뜻이 없는 태그·칩·세그먼트 껍데기의 바탕. 상태색과 달리 아무 의미도 싣지 않는다.
+        static let neutralTag = Color(hex: 0xF1F1EE)
 
         static let accent = Color(hex: 0x14653F)
         static let accentHover = Color(hex: 0x0E4A2D)
@@ -126,7 +128,7 @@ struct StatusPill: View {
         case .ok: (FM.C.accent, FM.C.accentSoft)
         case .warn: (FM.C.warn, FM.C.warnBG)
         case .danger: (FM.C.danger, FM.C.dangerBG)
-        case .neutral: (FM.C.inkGhost, Color(hex: 0xF1F1EE))
+        case .neutral: (FM.C.inkGhost, FM.C.neutralTag)
         }
     }
 

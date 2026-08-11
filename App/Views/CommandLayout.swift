@@ -8,10 +8,8 @@ import FMScoutKit
 /// 키가 없으면 질의창 대신 그 사실을 적는다.
 struct CommandLayout: View {
     let model: AppModel
-    @Binding var section: Sidebar.Section
+    @Binding var section: Region
     @Binding var question: String
-    /// 1a로 돌아가는 토글. 오버레이로 얹으면 우상단 상태 칩과 겹쳐서, 상단 바 안에 둔다.
-    @Binding var commandLayout: Bool
     @State private var showingMore = false
 
     var body: some View {
@@ -41,9 +39,8 @@ struct CommandLayout: View {
 
     private var topBar: some View {
         HStack(spacing: 28) {
-            Text("SCOUT//26")
-                .font(FM.F.mono(15, .semibold)).foregroundStyle(FM.C.accent)
-            ForEach(Sidebar.Section.primary) { s in tab(s) }
+            BrandLockup()
+            ForEach(Region.primary) { s in tab(s) }
             overflow
             Spacer()
             HStack(spacing: 9) {
@@ -57,17 +54,13 @@ struct CommandLayout: View {
             .padding(.horizontal, 11).padding(.vertical, 6)
             .overlay(RoundedRectangle(cornerRadius: FM.R.button)
                 .stroke(FM.C.border, lineWidth: 1))
-
-            Button("사이드바 보기") { commandLayout = false }
-                .buttonStyle(.plain)
-                .font(FM.F.sans(12)).foregroundStyle(FM.C.inkFaint)
         }
         .padding(.horizontal, 28)
         .frame(height: 60)
         .background(FM.C.surface)
     }
 
-    private func tab(_ s: Sidebar.Section) -> some View {
+    private func tab(_ s: Region) -> some View {
         Button { section = s } label: {
             Text(s.rawValue)
                 .font(FM.F.sans(14, section == s ? .semibold : .regular))
@@ -91,7 +84,7 @@ struct CommandLayout: View {
     /// `Menu`도 `Picker`도 이 앱 안에서는 아무것도 그리지 않는다. 원인을 못 찾아서
     /// 버튼과 팝오버로 직접 만든다 — 어차피 선택지가 다섯이라 목록으로 충분하다.
     private var overflow: some View {
-        let rest = Sidebar.Section.allCases.filter { !$0.isPrimary }
+        let rest = Region.allCases.filter { !$0.isPrimary }
         let here = rest.contains(section)
         return Button { showingMore.toggle() } label: {
             HStack(spacing: 5) {

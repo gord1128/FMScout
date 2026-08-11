@@ -58,7 +58,7 @@ struct CompareView: View {
                     ForEach(Array(model.comparing.enumerated()), id: \.element.id) { i, p in
                         VStack(alignment: .leading, spacing: 6) {
                             RoundedRectangle(cornerRadius: FM.R.input)
-                                .fill(i == 0 ? FM.C.accentSoft : Color(hex: 0xF1F1EE))
+                                .fill(i == 0 ? FM.C.accentSoft : FM.C.neutralTag)
                                 .frame(width: 44, height: 44)
                                 .overlay(Text(String(p.displayName.prefix(2)))
                                     .font(FM.F.mono(15, .semibold))

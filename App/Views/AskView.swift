@@ -34,7 +34,7 @@ struct AskField: View {
             }
         }
         .padding(.horizontal, 13).padding(.vertical, 9)
-        .background(Color(hex: 0xF1F1EE), in: RoundedRectangle(cornerRadius: FM.R.input))
+        .background(FM.C.neutralTag, in: RoundedRectangle(cornerRadius: FM.R.input))
         .overlay(RoundedRectangle(cornerRadius: FM.R.input).stroke(FM.C.border, lineWidth: 1))
     }
 

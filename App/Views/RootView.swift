@@ -3,26 +3,18 @@ import FMScoutKit
 
 struct RootView: View {
     @Bindable var model: AppModel
-    @State private var section: Sidebar.Section = .dashboard
+    @State private var section: Region = .dashboard
     @State private var question = ""
-    /// 1a(사이드바)와 1b(AI 우선) 중 무엇으로 볼지.
-    ///
-    /// **기본은 1b.** 표를 안 보고 대화로 스쿼드를 꾸리는 것이 이 앱의 원래 목표이고,
-    /// 조언자가 실제로 답하게 된 지금은 질의창이 첫 화면 한가운데 있는 편이 맞다.
-    /// 둘 다 남겨 두고 토글은 그대로 둔다 — 디자인이 고르라고 남긴 결정이라 되돌릴 수 있어야 한다.
-    @AppStorage("layout") private var commandLayout = true
 
     var body: some View {
+        // 셸은 1b 하나뿐이다. 사이드바 워크스페이스(1a)와 둘 사이 토글, 저장된 셸 선호는
+        // 디자인에서 폐기됐다 — 고를 수 있게 남겨 두면 두 벌을 나란히 유지해야 하고,
+        // 실제로 1a에서만 손보다가 1b의 탭이 한동안 죽어 있던 적이 있다.
         Group {
             if model.snapshot == nil {
                 EmptyStateView(model: model)
-            } else if commandLayout {
-                // 토글은 CommandLayout이 상단 바 안에 그린다. 오버레이로 얹으면
-                // 우상단 클럽 상태 칩 위에 겹쳐 앉는다.
-                CommandLayout(model: model, section: $section, question: $question,
-                              commandLayout: $commandLayout)
             } else {
-                sidebarLayout
+                CommandLayout(model: model, section: $section, question: $question)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -42,66 +34,6 @@ struct RootView: View {
         }
     }
 
-    private var sidebarLayout: some View {
-        HStack(spacing: 0) {
-            Sidebar(model: model, section: $section)
-            VStack(spacing: 0) {
-                header
-                Divider().overlay(FM.C.border)
-                content
-            }
-            .background(FM.C.appBG)
-        }
-    }
-
-    private var layoutToggle: some View {
-        Button(commandLayout ? "사이드바 보기" : "AI 우선 보기") { commandLayout.toggle() }
-            .buttonStyle(.plain)
-            .font(FM.F.sans(12)).foregroundStyle(FM.C.inkFaint)
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(FM.C.surface, in: Capsule())
-            .overlay(Capsule().stroke(FM.C.border, lineWidth: 1))
-    }
-
-    private var header: some View {
-        HStack(spacing: 14) {
-            Text(section.rawValue)
-                .font(FM.F.sectionTitle).foregroundStyle(FM.C.ink).fixedSize()
-            AskField(model: model, text: $question) {
-                let q = question
-                Task { await model.ask(q) }
-            }
-            .frame(maxWidth: 520)
-            Spacer(minLength: 8)
-            if model.isLoading { ProgressView().controlSize(.small) }
-            if let e = model.loadError {
-                Text(e).font(FM.F.meta).foregroundStyle(FM.C.danger).lineLimit(1)
-            }
-            layoutToggle
-            if let s = model.snapshot?.date {
-                Text(String(describing: s))
-                    .font(FM.F.mono(12)).foregroundStyle(FM.C.inkMuted)
-            }
-        }
-        .padding(.horizontal, FM.S.screenH)
-        .frame(height: 64)
-        .background(FM.C.surface)
-    }
-
-    @ViewBuilder private var content: some View {
-        if section == .dashboard {
-            ScrollView {
-                VStack(spacing: FM.S.gap) {
-                    if model.askState != .idle { AnswerPanel(model: model) }
-                    DashboardBody(model: model)
-                }
-                .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
-            }
-            .background(FM.C.appBG)
-        } else {
-            SectionContent(model: model, section: section)
-        }
-    }
 }
 
 /// 대시보드를 뺀 나머지 구역의 본문.
@@ -111,7 +43,7 @@ struct RootView: View {
 /// 그 화면을 보지 않아서 드러나지 않았다.
 struct SectionContent: View {
     let model: AppModel
-    let section: Sidebar.Section
+    let section: Region
 
     var body: some View {
         switch section {

@@ -193,7 +193,7 @@ struct CandidateCard: View {
                         ForEach(tags, id: \.self) { t in
                             Text(t).font(FM.F.sans(12)).foregroundStyle(FM.C.inkMuted)
                                 .padding(.horizontal, 10).padding(.vertical, 4)
-                                .background(Color(hex: 0xF1F1EE),
+                                .background(FM.C.neutralTag,
                                             in: RoundedRectangle(cornerRadius: 5))
                         }
                         Spacer()
