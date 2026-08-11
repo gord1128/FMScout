@@ -110,12 +110,11 @@ private struct ConnectionSettings: View {
                                   selection: Binding(get: { model.currencyCode },
                                                      set: { model.currencyCode = $0 }))
                     }
-                SettingsRow(
-                    label: "셸",
-                    detail: "1a 사이드바는 접었습니다. 셸은 1b 하나이고 전환 설정도 없습니다.") {
-                        Text("1b · AI 우선 (고정)")
-                            .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
-                    }
+                // 사양(2j)은 `셸 · 1b (고정)` 행도 남기라고 하지만 뺐다. 아래 잠재 능력과
+                // 성격이 다르다 — 저쪽은 **앞으로도 안 보여준다는 약속**이라 못 켠다는 사실
+                // 자체가 내용이지만, 셸은 폐기된 설계(1a)의 잔재라 핸드오프를 읽은 사람만
+                // 찾는다. 아무도 찾지 않는 것을 설명하려고 한 줄을 쓰지 않는다.
+                //
                 // 끌 수 없는 설정을 숨기지 않는다. 목록에서 빼면 "설정에 없으니 어딘가
                 // 켜는 데가 있겠지"가 된다 — 꺼져 있고 못 켠다는 사실 자체가 제품의 약속이다.
                 SettingsRow(
