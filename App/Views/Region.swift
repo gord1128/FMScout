@@ -18,9 +18,15 @@ enum Region: String, CaseIterable, Identifiable {
     case snapshots = "게임 연결"
     var id: String { rawValue }
 
-    /// 가로 상단 바에 늘 보이는 다섯. 열 개를 가로로 깔면 넘치므로, 질문에서 곧장
-    /// 이어지는 것만 남기고 나머지는 더보기 팝오버로 내린다.
-    static let primary: [Region] = [.dashboard, .search, .report, .transfers, .tactic]
+    /// 가로 상단 바에 늘 보이는 다섯. 열 개를 가로로 깔면 넘치므로 나머지는 더보기로 내린다.
+    ///
+    /// 고른 기준은 **다시 찾는 빈도**와 **다른 입구가 있는지**다(2026-08-11 확정).
+    /// - 대시보드 → 선수 검색 → AI 리포트 → 숏리스트는 스카우팅이 실제로 흐르는 순서다.
+    /// - 이적 계획은 이 앱의 결과물인데 **다른 데서 들어갈 길이 없다.**
+    /// - 선수 비교는 선수 상세에서 "비교에 추가"로 담은 뒤에야 볼 것이 생기므로 한 단계 늦어도 된다.
+    /// - 전술은 모든 점수를 좌우하지만 세이브당 한 번 정하고 거의 안 들어간다 — 영향이 크다고
+    ///   상단에 두면, 자주 쓰는 것이 밀려난다.
+    static let primary: [Region] = [.dashboard, .search, .report, .shortlist, .transfers]
 
     var isPrimary: Bool { Region.primary.contains(self) }
 }
