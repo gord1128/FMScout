@@ -1,0 +1,252 @@
+import Foundation
+import Observation
+#if canImport(AppKit)
+import AppKit
+#endif
+
+/// FMProbe와 그것이 딛고 서는 것들을 게임 폴더에 넣는다.
+///
+/// 앱 자신은 게임을 읽지 않는다 — 읽는 일은 게임 안에서 도는 BepInEx 플러그인이 하고,
+/// 이 타입은 그 플러그인이 설 자리를 만들 뿐이다.
+///
+/// 지키는 것 둘:
+/// - **남의 것을 건드리지 않는다.** `BepInEx/plugins/` 에는 이미 다른 사람의 플러그인이
+///   있을 수 있다(설치 확인 시점에 `FM26PlayerExport`·`FM26DisplayFix` 가 있었다).
+///   우리 폴더만 지우고 우리 폴더만 쓴다.
+/// - **Steam 설정을 고치지 않는다.** `localconfig.vdf` 는 Steam이 떠 있으면 종료할 때
+///   덮어쓰고, 그 안에서 우리 게임 항목을 찾는 것도 함정이다. 실행 옵션을 심는 대신
+///   `steam_appid.txt` 를 두고 실행 스크립트를 앱이 직접 띄운다.
+@MainActor
+@Observable
+final class ProbeInstaller {
+
+    enum Status: Equatable {
+        /// 게임 폴더를 못 찾았다. 사용자가 직접 골라야 한다.
+        case gameNotFound
+        case notInstalled
+        case installed(version: String)
+        /// 깔려 있지만 앱이 들고 있는 것이 더 새롭다.
+        case outdated(installed: String, bundled: String)
+    }
+
+    private(set) var status: Status = .gameNotFound
+    private(set) var game: URL?
+    private(set) var step: String?
+    private(set) var error: String?
+    private(set) var isWorking = false
+
+    /// 앱 번들이 들고 있는 짐. 없으면 설치 기능 자체를 내지 않는다 —
+    /// 개발 빌드에서는 `Tools/make-probekit.sh` 를 안 돌렸을 수 있다.
+    var payload: URL? {
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent("ProbeKit"),
+              FileManager.default.fileExists(atPath: url.appendingPathComponent("game").path)
+        else { return nil }
+        return url
+    }
+
+    var bundledVersion: String? {
+        payload.flatMap { Self.manifestVersion(at: $0.appendingPathComponent("manifest.json")) }
+    }
+
+    init() { locate() }
+
+    // ── 게임 찾기 ───────────────────────────────────────────────────────────
+
+    private static let overrideKey = "gameFolder"
+
+    /// Steam 라이브러리를 훑어 게임 폴더를 찾는다. 사용자가 직접 고른 적이 있으면 그것이 이긴다.
+    func locate() {
+        if let saved = UserDefaults.standard.string(forKey: Self.overrideKey),
+           FileManager.default.fileExists(atPath: saved) {
+            adopt(URL(fileURLWithPath: saved)); return
+        }
+        for library in Self.steamLibraries() {
+            let candidate = library
+                .appendingPathComponent("steamapps/common/Football Manager 26")
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                adopt(candidate); return
+            }
+        }
+        game = nil
+        status = .gameNotFound
+    }
+
+    func choose(_ folder: URL) {
+        UserDefaults.standard.set(folder.path, forKey: Self.overrideKey)
+        adopt(folder)
+    }
+
+    private func adopt(_ folder: URL) {
+        game = folder
+        error = nil
+        refreshStatus()
+    }
+
+    /// `libraryfolders.vdf` 는 라이브러리마다 `"path"  "…"` 한 줄씩 적어 둔다.
+    /// 정식 파서를 쓸 만큼 복잡한 파일이 아니라 그 줄만 긁는다.
+    private static func steamLibraries() -> [URL] {
+        let root = URL(fileURLWithPath: NSHomeDirectory())
+            .appendingPathComponent("Library/Application Support/Steam")
+        var found = [root]
+        let vdf = root.appendingPathComponent("steamapps/libraryfolders.vdf")
+        if let text = try? String(contentsOf: vdf, encoding: .utf8) {
+            for line in text.split(separator: "\n") where line.contains("\"path\"") {
+                let parts = line.split(separator: "\"").map(String.init)
+                if let path = parts.last(where: { $0.hasPrefix("/") }) {
+                    found.append(URL(fileURLWithPath: path))
+                }
+            }
+        }
+        return found
+    }
+
+    // ── 상태 ────────────────────────────────────────────────────────────────
+
+    func refreshStatus() {
+        guard let game else { status = .gameNotFound; return }
+        let marker = game.appendingPathComponent("BepInEx/plugins/FMProbe/probekit.json")
+        guard let installed = Self.manifestVersion(at: marker) else {
+            status = .notInstalled; return
+        }
+        if let bundled = bundledVersion, bundled > installed {
+            status = .outdated(installed: installed, bundled: bundled)
+        } else {
+            status = .installed(version: installed)
+        }
+    }
+
+    private static func manifestVersion(at url: URL) -> String? {
+        guard let data = try? Data(contentsOf: url),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+        return json["version"] as? String
+    }
+
+    // ── 설치 ────────────────────────────────────────────────────────────────
+
+    /// 게임이 떠 있으면 복사가 실패한다 — 실행 중인 번들 안을 건드리게 되기 때문이다.
+    /// 실패하고 나서 알려 주는 대신 시작 전에 막는다.
+    var gameIsRunning: Bool {
+        #if canImport(AppKit)
+        NSWorkspace.shared.runningApplications
+            .compactMap(\.localizedName)
+            .contains { $0.localizedCaseInsensitiveContains("Football Manager") }
+        #else
+        false
+        #endif
+    }
+
+    func install() async {
+        guard let payload, let game, !isWorking else { return }
+        guard !gameIsRunning else {
+            error = "FM26이 켜져 있습니다. 게임을 끄고 다시 눌러 주세요."
+            return
+        }
+        isWorking = true
+        error = nil
+        defer { isWorking = false; step = nil; refreshStatus() }
+
+        do {
+            // 90MB를 옮긴다. 메인 스레드에서 하면 그동안 창이 멈춘다.
+            for try await progress in Self.copyStream(from: payload, to: game) {
+                step = progress
+            }
+        } catch {
+            self.error = (error as NSError).localizedDescription
+        }
+    }
+
+    /// 옮기는 동안 어디까지 왔는지 흘려보낸다.
+    private nonisolated static func copyStream(from payload: URL,
+                                               to game: URL) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            Task.detached(priority: .userInitiated) {
+                do {
+                    let fm = FileManager.default
+                    let src = payload.appendingPathComponent("game")
+
+                    // 통째로 갈아 끼우는 것들. 우리가 넣은 것이라 우리가 지워도 된다.
+                    let replace = ["BepInEx/core", "BepInEx/unity-libs",
+                                   "BepInEx/plugins/FMProbe", "dotnet_arm64"]
+                    // 있으면 두는 것. `config` 는 사용자가 고쳤을 수 있다.
+                    let keepIfPresent = ["BepInEx/config"]
+                    let files = ["libdoorstop.dylib", "run_bepinex_arm64.sh", "steam_appid.txt"]
+
+                    for path in replace {
+                        continuation.yield("\(path) 옮기는 중…")
+                        let to = game.appendingPathComponent(path)
+                        try? fm.removeItem(at: to)
+                        try fm.createDirectory(at: to.deletingLastPathComponent(),
+                                               withIntermediateDirectories: true)
+                        try fm.copyItem(at: src.appendingPathComponent(path), to: to)
+                    }
+                    for path in keepIfPresent {
+                        let to = game.appendingPathComponent(path)
+                        guard !fm.fileExists(atPath: to.path) else { continue }
+                        try? fm.copyItem(at: src.appendingPathComponent(path), to: to)
+                    }
+                    for name in files {
+                        let from = src.appendingPathComponent(name)
+                        guard fm.fileExists(atPath: from.path) else { continue }
+                        let to = game.appendingPathComponent(name)
+                        try? fm.removeItem(at: to)
+                        try fm.copyItem(at: from, to: to)
+                    }
+
+                    continuation.yield("실행 권한과 격리 딱지 정리…")
+                    try? fm.setAttributes([.posixPermissions: 0o755],
+                                          ofItemAtPath: game
+                                            .appendingPathComponent("run_bepinex_arm64.sh").path)
+                    // 내려받은 파일에는 `com.apple.quarantine` 이 붙는다. 그대로 두면
+                    // 게임이 doorstop dylib을 로드하지 못한다.
+                    for path in replace + files {
+                        Self.run("/usr/bin/xattr",
+                                 ["-dr", "com.apple.quarantine",
+                                  game.appendingPathComponent(path).path])
+                    }
+
+                    // 무엇을 넣었는지 남긴다. 다음에 "설치됨 / 갱신 필요"를 이걸로 가른다.
+                    let marker = game
+                        .appendingPathComponent("BepInEx/plugins/FMProbe/probekit.json")
+                    try? fm.copyItem(at: payload.appendingPathComponent("manifest.json"),
+                                     to: marker)
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+        }
+    }
+
+    @discardableResult
+    private nonisolated static func run(_ tool: String, _ args: [String]) -> Int32 {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: tool)
+        p.arguments = args
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return -1 }
+        p.waitUntilExit()
+        return p.terminationStatus
+    }
+
+    // ── 실행 ────────────────────────────────────────────────────────────────
+
+    /// 게임을 **FMProbe를 물린 채로** 띄운다.
+    ///
+    /// Steam 실행 옵션을 심는 대신 스크립트를 직접 부른다 — `steam_appid.txt` 가 있어서
+    /// Steam 밖에서 떠도 게임이 자기 앱 ID를 안다.
+    func launchGame() {
+        guard let game else { return }
+        let script = game.appendingPathComponent("run_bepinex_arm64.sh")
+        guard FileManager.default.fileExists(atPath: script.path) else {
+            error = "실행 스크립트가 없습니다. 먼저 설치해 주세요."
+            return
+        }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = [script.path]
+        p.currentDirectoryURL = game
+        do { try p.run() } catch { self.error = error.localizedDescription }
+    }
+}

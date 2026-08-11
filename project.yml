@@ -29,6 +29,12 @@ targets:
       # 두께·하이라이트·굴절·그림자는 시스템이 얹는다 — 전경에 구우면 이중 합성으로 탁해진다.
       - path: AppIcon.icon
         buildPhase: resources
+      # ProbeKit — 게임 폴더에 설치할 짐(BepInEx·doorstop·.NET·FMProbe, 약 90MB).
+      # 남의 바이너리라 git에 두지 않는다 — `Tools/make-probekit.sh` 로 만든다.
+      # 없으면 앱이 설치 기능을 아예 내지 않으므로 개발 빌드도 그대로 돈다.
+      - path: Vendor/ProbeKit
+        type: folder
+        optional: true
     dependencies:
       - package: FMScoutKit
         product: FMScoutKit
@@ -38,6 +44,10 @@ targets:
       path: App/Info.plist
       properties:
         ATSApplicationFontsPath: Fonts
+        # 설정창이 버전을 읽는다. 생성 모드가 아니라서 이 키도 직접 넣어야 한다 —
+        # 없으면 `CFBundleShortVersionString`이 비고 화면에 1.0으로 나온다.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.sports
         NSHumanReadableCopyright: ""
         LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"

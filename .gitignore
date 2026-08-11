@@ -2,3 +2,6 @@
 *.xcodeproj/
 DerivedData/
 build/
+
+# ProbeKit — 남의 바이너리 90MB. Tools/make-probekit.sh 로 만든다.
+Vendor/
