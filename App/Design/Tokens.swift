@@ -35,6 +35,16 @@ enum FM {
         static let accentHover = Color(hex: 0x0E4A2D)
         static let accentSoft = Color(hex: 0xE7F2EB)
         static let accentBorder = Color(hex: 0xBDE0CB)
+        /// 더보기 팝오버·설정창의 연한 초록 바탕. `accentSoft`보다 한 단계 옅다 —
+        /// 목록 행처럼 넓은 면을 채우는 자리라 칩과 같은 농도로 칠하면 무거워진다.
+        static let tint = Color(hex: 0xF4F9F6)
+        static let tintHover = Color(hex: 0xEEF5F1)
+
+        /// 팝오버 테두리. 카드의 `border`보다 진하다 — 카드와 달리 창 위에 떠 있어서
+        /// 같은 농도로는 가장자리가 배경에 묻힌다.
+        static let popoverBorder = Color(hex: 0xDAD9D3)
+        /// 꺼진 토글의 트랙.
+        static let switchOff = Color(hex: 0xD9D8D2)
 
         static let dark = Color(hex: 0x14261D)
         static let darkLine = Color(hex: 0x22392C)

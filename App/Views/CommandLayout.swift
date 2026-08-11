@@ -11,6 +11,12 @@ struct CommandLayout: View {
     @Binding var section: Region
     @Binding var question: String
     @State private var showingMore = false
+    /// 더보기 버튼의 왼쪽 모서리. 팝오버가 여기에 맞춰 열린다.
+    @State private var triggerX: CGFloat = 0
+    @Environment(\.controlActiveState) private var windowActive
+    @Environment(\.openSettings) private var openSettings
+
+    private static let shell = "shell"
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,6 +26,37 @@ struct CommandLayout: View {
             // 직접 그리는 특례였고, 그래서 화면을 그리는 길이 두 벌이었다 — 한쪽만 손보다가
             // 상단 탭이 밑줄만 옮기고 본문은 그대로인 기간이 실제로 있었다. 길은 하나여야 한다.
             SectionContent(model: model, section: section, question: $question)
+        }
+        .coordinateSpace(.named(Self.shell))
+        // 팝오버는 오버레이로 얹는다. `ZStack`에 넣으면 본문의 크기 계산에 끼어든다.
+        .overlay(alignment: .topLeading) { morePopover }
+        // 창이 뒤로 물러나면 닫는다.
+        .onChange(of: windowActive) { if windowActive != .key { showingMore = false } }
+    }
+
+    @ViewBuilder
+    private var morePopover: some View {
+        if showingMore {
+            GeometryReader { geo in
+                ZStack(alignment: .topLeading) {
+                    // 바깥 클릭으로 닫는다.
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { showingMore = false }
+                    MoreNavPopover(
+                        model: model,
+                        section: section,
+                        select: { section = $0; showingMore = false },
+                        close: { showingMore = false },
+                        openSettings: { openSettings() })
+                    // 트리거 왼쪽 모서리에 맞추고, 오른쪽으로 넘치면 여백 16px을 확보하도록
+                    // 왼쪽으로 밀어낸다. 위로 뒤집지는 않는다 — 상단 바 아래는 늘 비어 있다.
+                    .offset(x: min(max(16, triggerX), max(16, geo.size.width - 344 - 16)),
+                            y: 60 + 12)
+                }
+                // 창 폭이 바뀌면 닫는다. 트리거가 움직인 뒤의 위치는 다시 재야 한다.
+                .onChange(of: geo.size.width) { showingMore = false }
+            }
         }
     }
 
@@ -61,56 +98,20 @@ struct CommandLayout: View {
         .buttonStyle(.plain)
     }
 
-    /// 상단 바에 자리가 없는 나머지 화면들.
+    /// 상단 바에 자리가 없는 나머지 화면들. 본체는 `MoreNav.swift`.
     ///
     /// 지금 보고 있는 화면이 이 안에 있으면 버튼이 그 이름을 달고 선택된 것으로 보인다 —
-    /// 그러지 않으면 숏리스트를 열어 놓고도 상단 바 어디에도 표시가 없어, 자기가 어디에
+    /// 그러지 않으면 선수단을 열어 놓고도 상단 바 어디에도 표시가 없어, 자기가 어디에
     /// 있는지 알 수 없게 된다.
-    ///
-    /// `Menu`도 `Picker`도 이 앱 안에서는 아무것도 그리지 않는다. 원인을 못 찾아서
-    /// 버튼과 팝오버로 직접 만든다 — 어차피 선택지가 다섯이라 목록으로 충분하다.
     private var overflow: some View {
-        let rest = Region.allCases.filter { !$0.isPrimary }
-        let here = rest.contains(section)
-        return Button { showingMore.toggle() } label: {
-            HStack(spacing: 5) {
-                Text(here ? section.rawValue : "더보기")
-                    .font(FM.F.sans(14, here ? .semibold : .regular))
-                Text("▾").font(FM.F.sans(10))
-            }
-            .foregroundStyle(here ? FM.C.ink : FM.C.inkFaint)
-            .padding(.vertical, 19)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(here ? FM.C.accent : .clear).frame(height: 2)
-            }
-            .contentShape(Rectangle())
+        MoreNavTrigger(here: section.isPrimary ? nil : section,
+                       isOpen: showingMore) {
+            showingMore.toggle()
         }
-        .buttonStyle(.plain)
-        .popover(isPresented: $showingMore, arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(rest) { s in
-                    Button {
-                        section = s
-                        showingMore = false
-                    } label: {
-                        HStack {
-                            Text(s.rawValue)
-                                .font(FM.F.sans(13, section == s ? .semibold : .regular))
-                                .foregroundStyle(section == s ? FM.C.accent : FM.C.ink)
-                            Spacer(minLength: 20)
-                        }
-                        .padding(.horizontal, 14).padding(.vertical, 8)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.vertical, 6)
-            .frame(width: 170)
-            // 팝오버는 시스템 반투명 배경 위에 그려져서, 밝은 테마의 글자색을 그대로 쓰면
-            // 어두운 바탕에 어두운 글씨가 된다. 바탕을 직접 칠한다.
-            .background(FM.C.surface)
-        }
+        // 팝오버를 트리거 왼쪽 모서리에 맞추려면 그 위치를 알아야 한다.
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .named(Self.shell)).minX
+        } action: { triggerX = $0 }
     }
 
 }
