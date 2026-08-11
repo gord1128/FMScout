@@ -99,10 +99,31 @@ struct PlayerDetailView: View {
 
     // ── 능력치 ──────────────────────────────────────────────────────────────
 
+    /// 이 화면이 보여 줄 속성.
+    ///
+    /// 예전에는 마흔일곱 개를 전부 그렸다. 그러면 공격수 상세에 핸들링·공중장악 같은
+    /// 골키핑 속성이 낮은 값으로 붙고, 낮다는 이유로 빨갛게 칠해져 **관련도 없는 항목이
+    /// 약점처럼 읽혔다.** 점수는 이미 역할이 지명한 속성으로만 매기고 있으니, 화면도
+    /// 같은 목록을 본다 — 매기는 근거와 보여 주는 근거가 다르면 둘 다 못 믿는다.
+    ///
+    /// 역할을 못 매긴 선수는 골키핑 선을 기준으로만 가른다. 아무것도 못 고르는 것보다 낫다.
+    private var shownAttributes: [Attribute] {
+        if let role = rating?.role { return role.scoredAttributes }
+        let gk = player.isGoalkeeper
+        return Attribute.allCases.filter { ($0.group == .goalkeeping) == gk }
+    }
+
     private var attributes: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("능력치").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
-            ForEach(Attribute.allCases, id: \.self) { a in
+            VStack(alignment: .leading, spacing: 3) {
+                Text("능력치").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                // 목록이 짧아진 이유를 화면에 적는다. 적지 않으면 속성이 사라진 것으로 읽힌다.
+                if let role = rating?.role {
+                    Text("\(role.koreanName)가 보는 속성")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                }
+            }
+            ForEach(shownAttributes, id: \.self) { a in
                 let v = player.value(a)
                 HStack(spacing: 10) {
                     Text(a.koreanName)
