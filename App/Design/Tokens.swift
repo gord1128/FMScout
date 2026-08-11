@@ -52,17 +52,33 @@ enum FM {
 
     // ── 글꼴 ────────────────────────────────────────────────────────────────
     //
-    // 디자인은 Instrument Sans + IBM Plex Mono를 지정한다. 번들에 넣기 전까지는
-    // 시스템 글꼴로 대체하되, **모노를 써야 하는 자리는 지금부터 지킨다** —
-    // 숫자가 열에서 정렬되는 것이 이 디자인의 핵심 규칙이고, 나중에 실제 글꼴을
-    // 끼워 넣을 때 자리만 바꾸면 되도록 해 둔다.
+    // 핸드오프가 정한 세 벌을 번들에 넣었다(`App/Resources/Fonts`, `ATSApplicationFontsPath`).
+    // v1 명세의 Instrument Sans는 한글 글리프가 없어서 폐기됐다 — 화면이 거의 한글인 앱이라
+    // 한글 얼굴이 본문을 맡는 편이 맞다.
+    //
+    // - **Pretendard Variable** — 본문. 라틴까지 맡긴다. 라틴만 Archivo로 떼면
+    //   한 줄 안에서 두 얼굴이 섞여 글자 높이가 튄다.
+    // - **JetBrains Mono** — 숫자·포지션 약어·클럽 코드·날짜·파일 크기.
+    // - **Archivo** — 워드마크 전용(`Brand.swift`). 본문에는 쓰지 않는다.
+    //
+    // 셋 다 가변 폰트라 굵기는 축으로 따라온다.
     enum F {
+        private static let sansFamily = "Pretendard Variable"
+        private static let monoFamily = "JetBrains Mono"
+        /// 워드마크 전용 라틴 얼굴.
+        static let displayFamily = "Archivo"
+
         static func sans(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-            .system(size: size, weight: weight)
+            // 숫자를 표에서 열로 세우는 것이 이 디자인의 핵심 규칙이라, 본문에도 tnum을 건다.
+            .custom(sansFamily, fixedSize: size).weight(weight).monospacedDigit()
         }
         /// 숫자·코드·포지션 약어·파일명 — 디자인이 모노를 요구하는 모든 자리.
         static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-            .system(size: size, weight: weight, design: .monospaced)
+            .custom(monoFamily, fixedSize: size).weight(weight)
+        }
+        /// 워드마크. 본문 얼굴과 섞지 않으려고 따로 낸다.
+        static func display(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+            .custom(displayFamily, fixedSize: size).weight(weight)
         }
 
         static let screenTitle = sans(26, .semibold)

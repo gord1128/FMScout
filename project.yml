@@ -19,18 +19,33 @@ targets:
     platform: macOS
     sources:
       - path: App
+        excludes:
+          - Resources/Fonts
+      # 폴더 참조로 넣어야 번들 안에서도 Fonts/ 라는 폴더로 남는다 —
+      # ATSApplicationFontsPath가 그 폴더 이름을 가리킨다.
+      - path: App/Resources/Fonts
+        type: folder
     dependencies:
       - package: FMScoutKit
         product: FMScoutKit
+    # Info.plist를 직접 만든다. 생성 모드로는 `ATSApplicationFontsPath`를 넣을 수 없다 —
+    # `INFOPLIST_KEY_`는 Xcode가 아는 키만 받고, 이 키는 그 목록에 없어서 조용히 버려진다.
+    info:
+      path: App/Info.plist
+      properties:
+        ATSApplicationFontsPath: Fonts
+        LSApplicationCategoryType: public.app-category.sports
+        NSHumanReadableCopyright: ""
+        LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
+        NSMainNibFile: ""
+        NSPrincipalClass: NSApplication
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hyeonm9.FMScout
         PRODUCT_NAME: FMScout
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_NSHumanReadableCopyright: ""
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.sports
+        GENERATE_INFOPLIST_FILE: NO
         SWIFT_VERSION: "6.0"
         DEVELOPMENT_TEAM: 8MC7H99NUM
         CODE_SIGN_STYLE: Automatic

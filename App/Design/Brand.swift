@@ -66,7 +66,7 @@ struct BrandLockup: View {
         HStack(spacing: mark.barHeight) {
             mark
             Text("scout")
-                .font(FM.F.sans(wordSize, .semibold))
+                .font(FM.F.display(wordSize, .semibold))
                 .tracking(-0.045 * wordSize)
                 .foregroundStyle(rest)
         }
