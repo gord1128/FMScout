@@ -58,6 +58,38 @@ enum FM {
         static let warnBG = Color(hex: 0xFDF2E2)
         static let danger = Color(hex: 0xB4432F)
         static let dangerBG = Color(hex: 0xFBEAE6)
+
+        /// 전술 화면의 잔디 위에서만 쓰는 색.
+        ///
+        /// 밝은 표면의 상태색을 그대로 얹으면 초록(`accent`)이 잔디에 묻히고 주황이
+        /// 탁해진다. 그래서 같은 뜻(좋음·보통·나쁨)을 어두운 면에서 읽히는 다른 값으로
+        /// 한 벌 더 둔다 — 색을 지어낸 것이 아니라 디자인이 표로 두 벌을 준 것이다.
+        enum Pitch {
+            static let top = Color(hex: 0x153021)
+            static let bottom = Color(hex: 0x10241A)
+            static let edge = Color(hex: 0x0B1811)
+            static let marking = Color.white.opacity(0.22)
+            static let goalFill = Color.white.opacity(0.05)
+            static let goalLine = Color.white.opacity(0.30)
+            static let centreSpot = Color.white.opacity(0.40)
+
+            static let good = Color(hex: 0x67D19A)
+            static let fair = Color(hex: 0xE7B25E)
+            static let poor = Color(hex: 0xE8806E)
+            /// 미배정. 뜻이 없는 회색이어야 한다 — 나쁨으로 읽히면 안 된다.
+            static let idle = Color(hex: 0x93A29A)
+
+            static let badge = Color(hex: 0xF4F7F5)
+            static let badgeSelected = Color(hex: 0xEAF3ED)
+            static let badgeInk = Color(hex: 0x12271C)
+            static let emptyBadge = Color.white.opacity(0.08)
+            static let emptyBadgeInk = Color(hex: 0xB7C4BC)
+            static let ring = Color.white.opacity(0.35)
+
+            static let name = Color(hex: 0xEAF0EC)
+            static let nameIdle = Color(hex: 0xA9B6AE)
+            static let zoneLabel = Color(hex: 0xF0B3A7)
+        }
     }
 
     // ── 글꼴 ────────────────────────────────────────────────────────────────
@@ -140,6 +172,48 @@ struct UppercaseLabel: View {
             .font(FM.F.label)
             .tracking(0.66)
             .foregroundStyle(color)
+    }
+}
+
+/// 칩을 줄 끝에서 접어 흘려 놓는다.
+///
+/// `LazyVGrid(.adaptive:)`로는 안 된다 — 격자는 모든 칸을 같은 폭으로 만들어서, 글자
+/// 길이가 제각각인 역할 이름("앵커"와 "딥라잉 플레이메이커")을 넣으면 짧은 칩 옆에
+/// 빈 공간이 길게 남는다.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+    var lineSpacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let limit = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > limit {
+                x = 0
+                y += line + lineSpacing
+                line = 0
+            }
+            x += size.width + spacing
+            line = max(line, size.height)
+        }
+        return CGSize(width: limit.isFinite ? limit : x, height: y + line)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize,
+                       subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, line: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += line + lineSpacing
+                line = 0
+            }
+            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            line = max(line, size.height)
+        }
     }
 }
 

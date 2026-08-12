@@ -46,8 +46,27 @@ final class AppModel {
     var tactic: Tactic? {
         didSet {
             guard tactic != oldValue else { return }
-            try? tacticStore.save(tactic)
-            cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil; cachedLesserKnown = nil; cachedExpiring = nil
+            // 피치에서 토큰을 끄는 동안 이 setter는 초당 예순 번 불린다. 그때마다 스쿼드
+            // 전체를 다시 재고 41MB짜리 세이브에서 파생한 계획을 버리면 드래그가 끊긴다.
+            // 좌표는 형태를 보기 위한 것이지 평가에 들어가지 않으므로, 평가에 실제로
+            // 관여하는 부분이 바뀌었을 때만 버린다.
+            if tactic?.scoringKey != oldValue?.scoringKey {
+                cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil; cachedLesserKnown = nil; cachedExpiring = nil
+            }
+            scheduleTacticSave()
+        }
+    }
+
+    private var tacticSave: Task<Void, Never>?
+
+    /// 같은 이유로 저장도 모아서 한다. 드래그 한 번에 JSON을 수백 번 쓸 일이 아니다.
+    /// 앱이 그 사이에 죽으면 마지막 몇 밀리초의 자리 이동을 잃지만, 그건 다시 끌면 된다.
+    private func scheduleTacticSave() {
+        tacticSave?.cancel()
+        tacticSave = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled, let self else { return }
+            try? self.tacticStore.save(self.tactic)
         }
     }
 
