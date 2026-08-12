@@ -16,6 +16,7 @@ struct SettingsView: View {
 
     enum Tab: String, CaseIterable, Identifiable {
         case connection = "게임 연결"
+        case advisor = "AI 조언"
         case about = "정보"
         var id: String { rawValue }
     }
@@ -28,6 +29,7 @@ struct SettingsView: View {
                 Group {
                     switch tab {
                     case .connection: ConnectionSettings(model: model, installer: installer)
+                    case .advisor: AdvisorSettings(model: model)
                     case .about: AboutSettings(model: model)
                     }
                 }
@@ -375,6 +377,280 @@ private struct ConnectionSettings: View {
     private func size(_ bytes: Int) -> String {
         let mb = Double(bytes) / 1024 / 1024
         return mb >= 10 ? "\(Int(mb.rounded()))MB" : String(format: "%.1fMB", mb)
+    }
+}
+
+// ── AI 조언 ─────────────────────────────────────────────────────────────────
+
+/// Gemini API 키를 넣는 곳.
+///
+/// 이 탭이 생기기 전에는 `~/.config/fmscout/gemini.key`를 손으로 만들어야 했다. 그건
+/// 만든 사람만 아는 방법이고, 설정에 없으면 **기능이 없는 것과 구분되지 않는다.**
+///
+/// 넣고 나서 되는지 안 되는지는 리포트를 뽑아 봐야 알았다. 그래서 저장과 확인을 한
+/// 버튼에 묶었다 — 다만 확인은 구글로 요청을 한 번 보내는 일이므로 버튼에 그렇게 적는다.
+private struct AdvisorSettings: View {
+    let model: AppModel
+
+    @State private var draft = ""
+    @State private var stored = GeminiKey.stored()
+    @State private var editing = false
+    @State private var checking = false
+    @State private var result: CheckResult?
+    @State private var confirmingRemove = false
+    @FocusState private var fieldFocused: Bool
+
+    /// `Swift.Result`를 가리지 않게 이름을 따로 둔다.
+    private enum CheckResult: Equatable {
+        case ok
+        case quota
+        case failed(String)
+    }
+
+    /// 환경변수는 앱이 고칠 수 없다. 잡혀 있으면 **파일에 무엇을 넣든 그쪽이 이긴다** —
+    /// 저장은 받되 지금 쓰이는 것이 이 화면의 값이 아니라는 사실을 숨기지 않는다.
+    private var environmentKey: String? {
+        if case (let key, .environment)? = GeminiKey.current() { return key }
+        return nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("AI 조언").font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
+                Text("""
+                AI 리포트와 헤더의 질문창만 Google Gemini를 씁니다. \
+                적합도·성장·재정을 비롯한 나머지 화면은 전부 이 기계 안에서 셉니다.
+                """)
+                    .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 8) {
+                    Text("API 키").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
+                    Text(statusNote).font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                }
+                SettingsBlock {
+                    keyRow
+                    if let environmentKey { environmentRow(environmentKey) }
+                    SettingsRow(
+                        label: "보관 위치",
+                        detail: GeminiKey.fileURL.path,
+                        detailIsPath: true) {
+                            Text("본인만 읽음 · 0600")
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                        }
+                    SettingsRow(
+                        label: "키 발급",
+                        detail: "Google AI Studio에서 무료로 받습니다. 결제 수단 없이도 하루 한도만큼 씁니다.",
+                        last: true) {
+                            Link(destination: URL(string: "https://aistudio.google.com/apikey")!) {
+                                Text("aistudio.google.com")
+                                    .font(FM.F.sans(13, .semibold))
+                                    .foregroundStyle(FM.C.accent)
+                                    .padding(.horizontal, 14).padding(.vertical, 7)
+                                    .background(FM.C.surface,
+                                                in: RoundedRectangle(cornerRadius: FM.R.button))
+                                    .overlay(RoundedRectangle(cornerRadius: FM.R.button)
+                                        .stroke(FM.C.accentBorder, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                }
+                if let result { resultLine(result) }
+            }
+
+            // 키를 넣는 화면에서 무엇이 밖으로 나가는지 적는다. 정보 탭에도 있지만,
+            // 사람이 그 사실을 알아야 할 때는 켜기 전이지 다 쓰고 난 뒤가 아니다.
+            VStack(alignment: .leading, spacing: 6) {
+                Text("무엇이 나가는가").font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.ink)
+                Text("""
+                질문 문장과, 답하는 데 쓰이는 스쿼드 요약(선수 이름·나이·적합도·계약·가치)이 \
+                구글 서버로 갑니다. 잠재 능력은 나가지 않습니다 — 요약을 만드는 단계에서 \
+                아예 담기지 않습니다. 키를 넣지 않으면 이 요청 자체가 없습니다.
+                """)
+                    .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .confirmationDialog("저장된 키를 지울까요?",
+                            isPresented: $confirmingRemove, titleVisibility: .visible) {
+            Button("지우기", role: .destructive) { remove() }
+            Button("취소", role: .cancel) {}
+        } message: {
+            Text("AI 리포트와 질문창이 꺼집니다. 나머지 화면은 그대로 동작합니다.")
+        }
+    }
+
+    private var statusNote: String {
+        if environmentKey != nil { return "환경변수가 잡혀 있습니다" }
+        return stored == nil ? "아직 없습니다 — AI 기능이 꺼져 있습니다" : "저장되어 있습니다"
+    }
+
+    @ViewBuilder
+    private var keyRow: some View {
+        if let stored, !editing {
+            SettingsRow(label: "저장된 키",
+                        detail: GeminiKey.redacted(stored),
+                        detailIsPath: true) {
+                HStack(spacing: 10) {
+                    if checking {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        GhostButton(title: "확인") { check() }
+                    }
+                    GhostButton(title: "바꾸기") {
+                        draft = ""
+                        result = nil
+                        editing = true
+                        fieldFocused = true
+                    }
+                    Button("지우기") { confirmingRemove = true }
+                        .buttonStyle(.plain)
+                        .font(FM.F.sans(13, .medium))
+                        .foregroundStyle(FM.C.danger)
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                // 안내를 입력칸 **위**에 둔다. macOS는 `SecureField`의 커서 아래에 보안
+                // 입력 표시(파란 배지)를 칸 밖으로 띄우는데, 밑에 글을 두면 그게 글자를 덮는다.
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(stored == nil ? "키 붙여넣기" : "새 키 붙여넣기")
+                        .font(FM.F.body).foregroundStyle(FM.C.ink)
+                    Text("확인은 구글로 짧은 요청을 한 번 보냅니다. 무료 한도에서 한 번 빠집니다.")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                }
+                HStack(spacing: 10) {
+                    // `SecureField`다. 붙여넣은 뒤에도 화면에 남아 있으면 창을 띄운 채
+                    // 자리를 비우거나 화면을 찍는 순간 그대로 나간다.
+                    //
+                    // 자리 표시는 형식을 흉내 내지 않는다. 구글이 내주는 키는 `AIza`로
+                    // 시작하는 것도 `AQ.`로 시작하는 것도 있어서, 한쪽만 적어 두면 다른
+                    // 쪽을 받은 사람이 자기 키가 잘못된 줄 안다.
+                    SecureField("여기에 붙여넣으세요", text: $draft)
+                        .textFieldStyle(.plain)
+                        .font(FM.F.mono(13))
+                        .foregroundStyle(FM.C.ink)
+                        .focused($fieldFocused)
+                        .onSubmit(save)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(FM.C.neutralTag,
+                                    in: RoundedRectangle(cornerRadius: FM.R.input))
+                        .overlay(RoundedRectangle(cornerRadius: FM.R.input)
+                            .stroke(FM.C.border, lineWidth: 1))
+                    if checking {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        GhostButton(title: "저장하고 확인") { save() }
+                            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    if stored != nil {
+                        Button("취소") { editing = false; draft = "" }
+                            .buttonStyle(.plain)
+                            .font(FM.F.sans(13, .medium))
+                            .foregroundStyle(FM.C.inkFaint)
+                    }
+                }
+            }
+            .padding(.horizontal, 18).padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(FM.C.surface)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(FM.C.divider).frame(height: 1)
+            }
+        }
+    }
+
+    private func environmentRow(_ key: String) -> some View {
+        SettingsRow(
+            label: "환경변수가 이 키를 가립니다",
+            detail: """
+            \(GeminiKey.environmentVariable)에 \(GeminiKey.redacted(key))이(가) 잡혀 있어 \
+            앱은 그쪽을 씁니다. 저장된 파일을 쓰려면 환경변수를 지우고 앱을 다시 켜세요.
+            """) {
+                Text("우선")
+                    .font(FM.F.sans(12, .semibold)).foregroundStyle(FM.C.warn)
+                    .padding(.horizontal, 9).padding(.vertical, 4)
+                    .background(FM.C.warnBG, in: RoundedRectangle(cornerRadius: FM.R.pill))
+            }
+    }
+
+    private func resultLine(_ result: CheckResult) -> some View {
+        let line: (text: String, color: Color) = switch result {
+        case .ok:
+            ("키가 동작합니다. AI 리포트와 질문창이 켜졌습니다.", FM.C.accent)
+        case .quota:
+            ("키는 살아 있지만 오늘 무료 한도를 다 썼습니다. 키는 그대로 저장해 두었습니다.",
+             FM.C.warn)
+        case .failed(let message):
+            (message, FM.C.danger)
+        }
+        return Text(line.text)
+            .font(FM.F.caption).foregroundStyle(line.color)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // ── 동작 ────────────────────────────────────────────────────────────────
+
+    private func save() {
+        let key = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return }
+        do {
+            try GeminiKey.save(key)
+        } catch {
+            result = .failed("저장하지 못했습니다: \(error.localizedDescription)")
+            return
+        }
+        draft = ""
+        editing = false
+        stored = GeminiKey.stored()
+        model.refreshAdvisorKey()
+        check()
+    }
+
+    private func remove() {
+        do {
+            try GeminiKey.remove()
+        } catch {
+            result = .failed("지우지 못했습니다: \(error.localizedDescription)")
+            return
+        }
+        stored = nil
+        draft = ""
+        editing = false
+        result = nil
+        model.refreshAdvisorKey()
+    }
+
+    private func check() {
+        checking = true
+        result = nil
+        Task {
+            do {
+                let outcome = try await GeminiAdvisor().check()
+                result = outcome == .ok ? .ok : .quota
+            } catch {
+                // 오류 본문은 그대로 싣지 않는다. 무엇이 잘못됐는지만 말한다.
+                result = .failed(reason(for: error))
+            }
+            checking = false
+        }
+    }
+
+    private func reason(for error: Error) -> String {
+        guard case AdvisorError.http(let status, _) = error else {
+            return "확인하지 못했습니다: \(error.localizedDescription)"
+        }
+        return switch status {
+        case 400, 401, 403:
+            "키가 거부됐습니다 (HTTP \(status)). 붙여넣을 때 앞뒤가 잘리지 않았는지 확인해 주세요."
+        case 404:
+            "이 키로는 \(GeminiAdvisor.defaultModels[0]) 모델을 쓸 수 없습니다 (HTTP 404)."
+        default:
+            "확인 요청이 실패했습니다 (HTTP \(status))."
+        }
     }
 }
 

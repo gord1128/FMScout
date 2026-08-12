@@ -154,7 +154,14 @@ final class AppModel {
     private(set) var resolved: [(name: String, players: [Player])] = []
 
     private let advisor: any Advisor = GeminiAdvisor()
-    var advisorAvailable: Bool { advisor.isAvailable }
+
+    /// 키가 있는가. **저장된 값이지 매번 세는 값이 아니다.** 헤더와 대시보드 본문에서
+    /// 읽는 것이라 계산 프로퍼티로 두면 그릴 때마다 파일을 열게 되고, 그러고도 설정에서
+    /// 키가 바뀐 것을 관찰이 알아채지 못해 화면이 그대로 남는다.
+    private(set) var advisorAvailable = GeminiKey.find() != nil
+
+    /// 설정에서 키를 넣거나 지운 뒤에 부른다.
+    func refreshAdvisorKey() { advisorAvailable = advisor.isAvailable }
 
     func ask(_ question: String) async {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
