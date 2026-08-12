@@ -169,14 +169,14 @@ struct TacticView: View {
                         }
                         .buttonStyle(.plain)
                         .font(FM.F.sans(12)).foregroundStyle(FM.C.accent)
-                        .help("옮긴 자리만 되돌립니다. 골라 둔 역할은 그대로입니다")
+                        .help("자리와 좌표를 프리셋 형태로 되돌립니다")
                     }
                     Text(meta(tactic, xi: xi))
                         .font(FM.F.mono(12)).foregroundStyle(FM.C.inkGhost)
                 }
                 Text(phase == .inPossession
-                     ? "볼을 가졌을 때의 형태입니다. 아래 점수는 공격 시 역할 기준입니다."
-                     : "볼을 잃었을 때 내려서는 형태입니다. 아래 점수는 수비 시 역할 기준입니다.")
+                     ? "볼을 가졌을 때의 형태입니다. 아래 점수는 공격 시 역할 기준이고, 토큰을 끌면 선 곳에 따라 자리 이름이 바뀝니다."
+                     : "볼을 잃었을 때 내려서는 형태입니다. 아래 점수는 수비 시 역할 기준이고, 여기서 끈 것은 수비 형태에만 남습니다.")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -190,7 +190,7 @@ struct TacticView: View {
     private func meta(_ tactic: Tactic, xi: StartingXI) -> String {
         var parts = ["자리 \(tactic.slots.count)"]
         if xi.unassignedCount > 0 { parts.append("미배정 \(xi.unassignedCount)") }
-        parts.append("끌어서 이동")
+        parts.append("끌어서 자리 바꾸기")
         return parts.joined(separator: " · ")
     }
 
@@ -373,7 +373,11 @@ struct TacticView: View {
                     }
                     move(fill, by: value.translation, in: size)
                 }
-                .onEnded { _ in dragging = nil; grabbed = nil }
+                .onEnded { _ in
+                    settle(fill)
+                    dragging = nil
+                    grabbed = nil
+                }
         )
         .focusable()
         .focusEffectDisabled()
@@ -388,7 +392,7 @@ struct TacticView: View {
             + (fill.player?.displayName ?? "미배정")
             + ", 공격 시 \(number(fill.score(in: .inPossession)))"
             + ", 수비 시 \(number(fill.score(in: .outOfPossession)))"))
-        .accessibilityHint("방향키로 자리를 옮깁니다")
+        .accessibilityHint("방향키로 옮깁니다. 옮긴 곳에 따라 자리 이름이 바뀝니다")
         .position(x: size.width * spot.x / 100, y: size.height * spot.y / 100)
         // 끄는 동안에는 애니메이션을 끈다. 포인터를 620ms 뒤에서 따라오면 놓을 자리를
         // 겨눌 수 없다.
@@ -423,12 +427,24 @@ struct TacticView: View {
     private func nudge(_ fill: StartingXI.Fill, from spot: Tactic.Spot, dx: Double, dy: Double) {
         selected = fill.id
         write(fill, Tactic.Spot(x: spot.x + dx, y: spot.y + dy))
+        // 방향키는 한 번 누르는 것이 곧 손을 떼는 것이다.
+        settle(fill)
     }
 
-    /// 옮긴 자리는 **지금 보고 있는 국면에만** 쓴다.
+    /// 옮긴 자리는 **지금 보고 있는 국면에만** 쓴다. 자리 이름도 따라 바뀐다 —
+    /// 왼쪽 윙어를 중앙으로 끌어다 놓았는데 앱이 계속 그를 왼쪽 윙어로 재고 있으면
+    /// 보이는 것과 계산되는 것이 갈라진다.
     private func write(_ fill: StartingXI.Fill, _ spot: Tactic.Spot) {
         guard var t = model.tactic, t.slots.indices.contains(fill.index) else { return }
-        t.slots[fill.index].setSpot(spot.clamped, in: phase)
+        t.place(fill.index, at: spot, in: phase)
+        model.tactic = t
+    }
+
+    /// 손을 뗀 뒤에 역할이 새 자리에 맞는지 본다. 끄는 도중에 하면 피치를 가로지르는 동안
+    /// 골라 둔 역할이 밴드를 지날 때마다 몇 번이고 덮인다.
+    private func settle(_ fill: StartingXI.Fill) {
+        guard var t = model.tactic, t.slots.indices.contains(fill.index) else { return }
+        t.settleRole(fill.index, in: phase)
         model.tactic = t
     }
 
@@ -482,8 +498,18 @@ struct TacticView: View {
                     Text("\(fill.slot.position(in: phase).koreanName) · "
                          + (fill.player?.displayName ?? "미배정"))
                         .font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
-                    Text("피치에서 눌러 고릅니다")
-                        .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                    HStack(spacing: 8) {
+                        Text(fill.slot.playerID == nil
+                             ? "피치에서 눌러 고르고, 끌어서 자리를 옮깁니다"
+                             : "직접 세운 선수입니다")
+                            .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                        if fill.slot.playerID != nil {
+                            Button("앱에 맡기기") { assign(nil, to: fill) }
+                                .buttonStyle(.plain)
+                                .font(FM.F.sans(12)).foregroundStyle(FM.C.accent)
+                                .help("이 자리를 다시 자동으로 채웁니다")
+                        }
+                    }
                 }
 
                 HStack(spacing: 10) {
@@ -588,27 +614,36 @@ struct TacticView: View {
         let rows = xi.candidates(for: fill, from: squad, phase: phase)
         return VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("이 역할에 우리 최적 선수")
+                Text("이 자리에 세울 선수")
                     .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink)
                 Text("1군 전체 기준").font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
             }
             if rows.isEmpty {
-                Text("이 자리를 볼 수 있는 선수가 1군에 없습니다.")
+                Text("1군에 선수가 없습니다.")
                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
             }
             ForEach(Array(rows.enumerated()), id: \.element.id) { i, candidate in
+                let here = candidate.player.id == fill.player?.id
                 HStack(spacing: 12) {
                     Text("\(i + 1)")
                         .font(FM.F.mono(12)).foregroundStyle(FM.C.inkGhost)
                         .frame(width: 14, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(candidate.player.displayName)
-                            .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
-                            .lineLimit(1)
-                        Text(describe(candidate, in: fill))
-                            .font(FM.F.meta).foregroundStyle(FM.C.inkFaint).lineLimit(1)
+                    // 이름은 선수 상세로 가는 문이다. 세우는 것과 들여다보는 것은 다른
+                    // 일이라 한 줄 안에서도 누르는 곳을 나눠 둔다.
+                    Button {
+                        model.selectedPlayer = candidate.player
+                    } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(candidate.player.displayName)
+                                .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                                .lineLimit(1)
+                            Text(describe(candidate, in: fill))
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkFaint).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .buttonStyle(.plain)
                     Bar(value: candidate.score / 100, height: 4,
                         fill: bandLight(candidate.score))
                         .frame(width: 60)
@@ -616,10 +651,23 @@ struct TacticView: View {
                         .font(FM.F.mono(14, .semibold))
                         .foregroundStyle(bandLight(candidate.score))
                         .frame(width: 44, alignment: .trailing)
+                    if here {
+                        Text("서 있음")
+                            .font(FM.F.mono(11)).foregroundStyle(FM.C.accent)
+                            .padding(.horizontal, 7).padding(.vertical, 3)
+                            .background(FM.C.accentSoft, in: RoundedRectangle(cornerRadius: 4))
+                            .frame(width: 56, alignment: .trailing)
+                    } else {
+                        Button("세우기") { assign(candidate.player.id, to: fill) }
+                            .buttonStyle(.plain)
+                            .font(FM.F.sans(12, .medium)).foregroundStyle(FM.C.accent)
+                            .frame(width: 56, alignment: .trailing)
+                            .help(candidate.holds == nil
+                                  ? "이 자리에 세웁니다"
+                                  : "\(candidate.holds!.koreanName)에서 데려옵니다")
+                    }
                 }
                 .padding(.bottom, 11)
-                .contentShape(Rectangle())
-                .onTapGesture { model.selectedPlayer = candidate.player }
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(FM.C.divider).frame(height: 1)
                 }
@@ -636,10 +684,17 @@ struct TacticView: View {
         }
     }
 
+    /// 이 자리에 이 선수를 세운다. `nil`이면 앱에게 다시 맡긴다.
+    private func assign(_ playerID: UInt32?, to fill: StartingXI.Fill) {
+        guard var t = model.tactic, t.slots.indices.contains(fill.index) else { return }
+        t.assign(playerID, to: fill.index)
+        model.tactic = t
+    }
+
     private func describe(_ candidate: StartingXI.Candidate, in fill: StartingXI.Fill) -> String {
         var parts = [String]()
         if candidate.player.id == fill.player?.id {
-            parts.append("현재 배정")
+            parts.append(fill.slot.playerID == nil ? "앱이 앉힘" : "직접 세움")
         } else if let holds = candidate.holds {
             parts.append("\(holds.koreanName)에서 이동")
         } else if let today = model.snapshot?.date,
