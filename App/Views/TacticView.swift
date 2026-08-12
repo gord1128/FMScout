@@ -46,9 +46,9 @@ struct TacticView: View {
             .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
         }
         .background(FM.C.appBG)
-        // "4-3-3로"가 아니라 "4-3-3 형태로"라고 적는다. 조사는 앞말의 소리를 따라가는데
-        // 프리셋 이름은 숫자로 끝나서 3(삼)이면 "으로", 2(이)면 "로"가 된다.
-        .confirmationDialog(Text("\(pendingPreset?.name ?? "") 형태로 바꿀까요?"),
+        // "4-3-3로"가 아니라 "4-3-3 포메이션으로"라고 적는다. 조사는 앞말의 소리를
+        // 따라가는데 프리셋 이름은 숫자로 끝나서 3(삼)이면 "으로", 2(이)면 "로"가 된다.
+        .confirmationDialog(Text("\(pendingPreset?.name ?? "") 포메이션으로 바꿀까요?"),
                             isPresented: Binding(get: { pendingPreset != nil },
                                                  set: { if !$0 { pendingPreset = nil } })) {
             Button("바꾸기", role: .destructive) {
@@ -94,8 +94,8 @@ struct TacticView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("전술").font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
                 Text(tactic == nil
-                     ? "형태를 고르면 그 자리에 실제로 시킬 역할로 선수를 평가합니다."
-                     : "같은 열한 명을 두 국면에서 각각 확인합니다. 점수는 보고 있는 국면 기준입니다.")
+                     ? "포메이션을 고르면 그 자리에 실제로 시킬 역할로 선수를 평가합니다."
+                     : "같은 열한 명을 공 소유 시와 비소유 시로 나눠 확인합니다. 점수는 보고 있는 쪽 기준입니다.")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
             }
             Spacer(minLength: 12)
@@ -139,7 +139,7 @@ struct TacticView: View {
                     .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
                     pitchSurface { _ in
-                        Text("위에서 형태를 고르세요")
+                        Text("위에서 포메이션을 고르세요")
                             .font(FM.F.sans(14)).foregroundStyle(FM.C.Pitch.nameIdle)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -162,21 +162,21 @@ struct TacticView: View {
                     // 옮긴 적이 있을 때만 나온다. 되돌릴 것이 없는데 되돌리기를 두면
                     // 무엇이 사라지는지 모르는 채로 누르게 된다.
                     if tactic.hasMovedSlots() {
-                        Button("형태 초기화") {
+                        Button("포메이션 초기화") {
                             var t = tactic
                             t.resetLayout()
                             model.tactic = t
                         }
                         .buttonStyle(.plain)
                         .font(FM.F.sans(12)).foregroundStyle(FM.C.accent)
-                        .help("자리와 좌표를 프리셋 형태로 되돌립니다")
+                        .help("자리와 좌표를 기본 포메이션으로 되돌립니다")
                     }
                     Text(meta(tactic, xi: xi))
                         .font(FM.F.mono(12)).foregroundStyle(FM.C.inkGhost)
                 }
                 Text(phase == .inPossession
-                     ? "볼을 가졌을 때의 형태입니다. 아래 점수는 공격 시 역할 기준이고, 토큰을 끌면 선 곳에 따라 자리 이름이 바뀝니다."
-                     : "볼을 잃었을 때 내려서는 형태입니다. 아래 점수는 수비 시 역할 기준이고, 여기서 끈 것은 수비 형태에만 남습니다.")
+                     ? "볼을 가졌을 때의 포메이션입니다. 아래 점수는 공 소유 시 역할 기준이고, 선수를 끌면 선 곳에 따라 자리 이름이 바뀝니다."
+                     : "볼을 잃었을 때 내려서는 포메이션입니다. 아래 점수는 공 비소유 시 역할 기준이고, 여기서 끈 것은 이쪽에만 남습니다.")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -390,8 +390,8 @@ struct TacticView: View {
         .accessibilityLabel(Text(
             "\(fill.slot.position(in: phase).koreanName), "
             + (fill.player?.displayName ?? "미배정")
-            + ", 공격 시 \(number(fill.score(in: .inPossession)))"
-            + ", 수비 시 \(number(fill.score(in: .outOfPossession)))"))
+            + ", 공 소유 시 \(number(fill.score(in: .inPossession)))"
+            + ", 공 비소유 시 \(number(fill.score(in: .outOfPossession)))"))
         .accessibilityHint("방향키로 옮깁니다. 옮긴 곳에 따라 자리 이름이 바뀝니다")
         .position(x: size.width * spot.x / 100, y: size.height * spot.y / 100)
         // 끄는 동안에는 애니메이션을 끈다. 포인터를 620ms 뒤에서 따라오면 놓을 자리를
@@ -452,11 +452,11 @@ struct TacticView: View {
 
     private func swings(_ xi: StartingXI) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("국면 전환에서 가장 크게 흔들리는 선수")
+            Text("소유·비소유가 바뀔 때 가장 크게 흔들리는 선수")
                 .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink)
             let rows = xi.swings()
             if rows.isEmpty {
-                Text("두 국면 점수를 모두 가진 자리가 아직 없습니다.")
+                Text("두 쪽 점수를 모두 가진 자리가 아직 없습니다.")
                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
             }
             ForEach(rows, id: \.fill.id) { row in
@@ -472,7 +472,7 @@ struct TacticView: View {
                         .font(FM.F.mono(14, .semibold))
                         .foregroundStyle(row.delta >= 0 ? FM.C.accent : FM.C.danger)
                         .frame(width: 56, alignment: .leading)
-                    Text(row.delta >= 0 ? "공격 국면에서 더 좋습니다" : "수비 국면에서 떨어집니다")
+                    Text(row.delta >= 0 ? "공 소유 시에 더 좋습니다" : "공 비소유 시에 떨어집니다")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                     Spacer(minLength: 0)
                 }
@@ -483,7 +483,7 @@ struct TacticView: View {
             }
             // 이 목록의 부호는 언제나 공격 기준이다. 국면을 바꿔도 그대로여야 한다 —
             // 토글을 따라 부호가 뒤집히면 읽는 사람이 매번 다시 계산해야 한다.
-            Text("부호는 언제나 공격 시 기준입니다. 국면을 바꿔도 이 목록은 그대로입니다.")
+            Text("부호는 언제나 공 소유 시 기준입니다. 보는 쪽을 바꿔도 이 목록은 그대로입니다.")
                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
         }
     }
@@ -513,8 +513,8 @@ struct TacticView: View {
                 }
 
                 HStack(spacing: 10) {
-                    scoreCard("공격 국면 점수", fill.score(in: .inPossession), warn: false)
-                    scoreCard("수비 국면 점수", fill.score(in: .outOfPossession),
+                    scoreCard("공 소유 시 점수", fill.score(in: .inPossession), warn: false)
+                    scoreCard("공 비소유 시 점수", fill.score(in: .outOfPossession),
                               warn: dropsSharply(fill))
                 }
 
@@ -557,8 +557,8 @@ struct TacticView: View {
     private func deltaSentence(_ fill: StartingXI.Fill) -> String {
         guard let d = fill.swing else { return "이 자리를 볼 수 있는 선수가 없습니다." }
         return d >= 0
-            ? "\(signed(d)) · 공격 국면이 더 강합니다"
-            : "\(signed(d)) · 수비 국면에서 떨어집니다"
+            ? "\(signed(d)) · 공 소유 시가 더 강합니다"
+            : "\(signed(d)) · 공 비소유 시에 떨어집니다"
     }
 
     /// 역할 고르개는 드롭다운이 아니라 칩이다. `Menu`/`Picker`는 이 앱 안에서 아무것도
@@ -708,8 +708,8 @@ struct TacticView: View {
     private func note(for fill: StartingXI.Fill) -> String {
         let weak = fill.isWeak(in: .inPossession) || fill.isWeak(in: .outOfPossession)
         let head = weak
-            ? "이 자리는 두 국면 중 하나에서 \(Int(StartingXI.weakThreshold))점을 넘지 못합니다."
-            : "이 자리는 두 국면 모두 \(Int(StartingXI.weakThreshold))점을 넘습니다."
+            ? "이 자리는 두 쪽 중 하나에서 \(Int(StartingXI.weakThreshold))점을 넘지 못합니다."
+            : "이 자리는 두 쪽 모두 \(Int(StartingXI.weakThreshold))점을 넘습니다."
         return head + " 점수는 역할 적합도에 자리 숙련도를 반영한 값이라, "
             + "잘 맞는 선수라도 낯선 자리에 세우면 내려갑니다."
     }

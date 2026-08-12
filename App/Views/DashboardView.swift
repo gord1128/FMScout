@@ -115,7 +115,7 @@ struct DashboardBody: View {
                             Spacer(minLength: 6)
                             // 이 자리에서 가장 중요한 사실은 점수가 아니라 **살 수 있느냐**다.
                             // 화면이 그 말을 하지 않는 동안 목록은 실현 가능한 계획처럼 보였다 —
-                            // 가격을 모르는 선수와 예산을 넘는 선수가 같은 얼굴로 섞여 있었다.
+                            // 이적 가치를 모르는 선수와 예산을 넘는 선수가 같은 얼굴로 섞여 있었다.
                             if let b = model.budget {
                                 let r = b.reach(for: t.player)
                                 Text(r.koreanName)

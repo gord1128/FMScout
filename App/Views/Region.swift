@@ -9,7 +9,7 @@ enum Region: String, CaseIterable, Identifiable {
     case dashboard = "대시보드"
     case search = "선수 검색"
     case report = "AI 리포트"
-    case shortlist = "숏리스트"
+    case shortlist = "관심 선수"
     case compare = "선수 비교"
     case tactic = "전술"
     case squad = "선수단"

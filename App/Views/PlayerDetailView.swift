@@ -53,7 +53,7 @@ struct PlayerDetailView: View {
                 // 이 앱이 메모리를 읽는 어려운 길을 택한 이유가 애초에 그 숫자를 안 보는 것이었다.
                 // 사용자가 알아야 하는 것은 원값이 아니라 역할 안에서의 적합도다.
                 stat("적합도", rating.map { String(format: "%.1f", $0.score) } ?? "—", accent: true)
-                stat("가이드가", player.guideValue > 0
+                stat("이적 가치", player.guideValue > 0
                      ? model.money(player.guideValue) : "—")
                 stat("주급", player.weeklyWage > 0 ? model.wage(player.weeklyWage) : "—")
                 if let share = budgetShare {
@@ -63,7 +63,7 @@ struct PlayerDetailView: View {
             .fixedSize()
             .layoutPriority(1)
             VStack(spacing: 8) {
-                Button(model.isShortlisted(player) ? "숏리스트에서 빼기" : "숏리스트 추가") {
+                Button(model.isShortlisted(player) ? "관심 선수에서 빼기" : "관심 선수 추가") {
                     model.toggleShortlist(player)
                 }
                 .buttonStyle(.borderedProminent).tint(FM.C.accent)

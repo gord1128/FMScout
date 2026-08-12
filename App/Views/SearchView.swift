@@ -54,7 +54,7 @@ struct SearchView: View {
                     }
                 }
 
-                group("가이드가") {
+                group("이적 가치") {
                     VStack(alignment: .leading, spacing: 6) {
                         FlowChips(items: [10, 25, 50, 100]) { m in
                             Chip(text: "\(model.money(m * 1_000_000)) 이하",
@@ -73,7 +73,7 @@ struct SearchView: View {
                                 run()
                             }
                         }
-                        Text("가격을 모르는 선수는 여기서 빠집니다 — 값이 없는 것과 싼 것은 다릅니다.")
+                        Text("이적 가치를 모르는 선수는 여기서 빠집니다 — 값이 없는 것과 싼 것은 다릅니다.")
                             .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -221,7 +221,7 @@ struct HitRow: View {
                         .foregroundStyle(model.isShortlisted(hit.player)
                                          ? FM.C.accent : FM.C.neutralBar)
                 }
-                .buttonStyle(.plain).help("숏리스트")
+                .buttonStyle(.plain).help("관심 선수")
                 Button {
                     model.toggleCompare(hit.player)
                 } label: {

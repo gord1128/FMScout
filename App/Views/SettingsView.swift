@@ -107,7 +107,7 @@ private struct ConnectionSettings: View {
                     }
                 SettingsRow(
                     label: "통화",
-                    detail: "구단 재정과 가이드 가치에 함께 적용됩니다. 표시만 바꾸며 원본 값은 그대로입니다.") {
+                    detail: "구단 재정과 선수 이적 가치에 함께 적용됩니다. 표시만 바뀌고 원래 값은 그대로입니다.") {
                         FMSegment(options: Currency.all.map { ($0.code, $0.symbol) },
                                   selection: Binding(get: { model.currencyCode },
                                                      set: { model.currencyCode = $0 }))
