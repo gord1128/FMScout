@@ -79,6 +79,35 @@ final class AppModel {
     /// 검색 조건. 필터 칩과 자연어 조건이 같은 객체를 쓴다.
     var query = PlayerQuery()
 
+    // ── 검색 결과 ────────────────────────────────────────────────────────────
+    // 결과를 화면이 아니라 모델이 들고 있다. 화면이 들고 있으면 탭을 옮길 때마다 상태가
+    // 버려지고, 검색 화면으로 돌아올 때마다 6만 8천 명을 처음부터 다시 재게 된다.
+
+    private(set) var searchHits: [PlayerHit] = []
+    private(set) var isSearching = false
+    private var searchTask: Task<Void, Never>?
+    /// 지금 답하고 있거나 답한 질문. 같은 질문이면 다시 묻지 않는다 — 화면을 떠났다
+    /// 돌아오는 것은 새 질문이 아니다.
+    private var searched: (query: PlayerQuery, date: FMDate?)?
+
+    /// 조건이 바뀌었으면 다시 찾는다. 안 바뀌었으면 아무 일도 하지 않는다.
+    func search() {
+        guard let snapshot else { searchHits = []; return }
+        if let searched, searched.query == query, searched.date == snapshot.date { return }
+        let query = self.query
+        searched = (query, snapshot.date)
+        searchTask?.cancel()
+        isSearching = true
+        searchTask = Task { [weak self] in
+            let hits = await Task.detached(priority: .userInitiated) {
+                snapshot.search(query)
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            self.searchHits = hits
+            self.isSearching = false
+        }
+    }
+
     var shortlists: [Shortlist] = []
     var activeShortlistID: UUID?
 
@@ -349,7 +378,9 @@ final class AppModel {
         defer { isReadingFromGame = false }
         do {
             _ = try await probe.requestDump(isGameRunning: { [gameIsRunning] in gameIsRunning })
-            refresh()
+            // 다 읽을 때까지 기다린다 — 여기서 놓아 버리면 버튼이 먼저 살아나고,
+            // 사용자는 아직 옛 스냅샷인 화면을 새것으로 읽는다.
+            await reload()
         } catch {
             loadError = (error as? ProbeBridge.Failure)?.description ?? error.localizedDescription
         }
@@ -357,37 +388,70 @@ final class AppModel {
 
     private(set) var isReadingFromGame = false
 
-    func refresh() {
+    /// 보관본을 다시 읽는다. **읽기는 메인 스레드에서 하지 않는다.**
+    ///
+    /// 40MB짜리 JSON 하나를 푸는 데 7초가 걸린다. 예전에는 그 일을 메인 스레드에서 했고,
+    /// 그동안 창은 통째로 멎어 있었다 — 앱을 켜면 몇 초 동안 아무것도 눌리지 않았다.
+    func refresh() { Task { await reload() } }
+
+    private var reloading: Task<Void, Never>?
+
+    func reload() async {
+        reloading?.cancel()
+        let task = Task { @MainActor in await self.performReload() }
+        reloading = task
+        await task.value
+    }
+
+    private func performReload() async {
         isLoading = true
-        defer { isLoading = false }
+        // `defer` 로 끄지 않는다. 읽는 도중에 다시 읽기를 시작하면 이쪽은 취소되는데,
+        // 그때 끄면 아직 읽고 있는 새 작업의 표시까지 같이 꺼진다.
+        defer { if !Task.isCancelled { isLoading = false } }
         loadError = nil
 
-        // 덤프가 있으면 먼저 보관한다 — 지나간 인게임 날짜는 다시 읽을 수 없다.
-        let dump = DumpLoader.defaultURL
-        if FileManager.default.fileExists(atPath: dump.path) {
-            _ = try? store.archive(dumpAt: dump)
-        }
-        snapshots = store.all()
+        let store = self.store
+        // 보관·목록·해제·디코드는 전부 디스크와 CPU 일이고 앱 상태를 건드리지 않는다.
+        let read = await Task.detached(priority: .userInitiated) { () -> Read in
+            // 덤프가 있으면 먼저 보관한다 — 지나간 인게임 날짜는 다시 읽을 수 없다.
+            let dump = DumpLoader.defaultURL
+            if FileManager.default.fileExists(atPath: dump.path) {
+                _ = try? store.archive(dumpAt: dump)
+            }
+            let refs = store.all()
 
-        // 최신 보관본을 본다. 덤프 파일 자체보다 이쪽이 낫다 — 게임이 꺼져 있어도
-        // 마지막으로 본 상태를 그대로 이어서 볼 수 있기 때문이다.
-        if let latest = snapshots.last {
-            do {
-                snapshot = try store.load(latest)
-                connection = gameIsRunning ? .live : .offline(lastRead: latest.capturedAt)
-            } catch {
-                loadError = "스냅샷을 읽지 못했습니다: \(error.localizedDescription)"
+            // 최신 보관본을 본다. 덤프 파일 자체보다 이쪽이 낫다 — 게임이 꺼져 있어도
+            // 마지막으로 본 상태를 그대로 이어서 볼 수 있기 때문이다.
+            if let latest = refs.last {
+                do {
+                    return Read(refs: refs, snapshot: try store.load(latest),
+                                lastRead: latest.capturedAt, error: nil)
+                } catch {
+                    return Read(refs: refs, snapshot: nil, lastRead: nil,
+                                error: "스냅샷을 읽지 못했습니다: \(error.localizedDescription)")
+                }
             }
-        } else if FileManager.default.fileExists(atPath: dump.path) {
-            do {
-                snapshot = try DumpLoader.load(from: dump)
-                connection = gameIsRunning ? .live : .offline(lastRead: nil)
-            } catch {
-                loadError = "덤프를 읽지 못했습니다: \(error.localizedDescription)"
+            if FileManager.default.fileExists(atPath: dump.path) {
+                do {
+                    return Read(refs: refs, snapshot: try DumpLoader.load(from: dump),
+                                lastRead: nil, error: nil)
+                } catch {
+                    return Read(refs: refs, snapshot: nil, lastRead: nil,
+                                error: "덤프를 읽지 못했습니다: \(error.localizedDescription)")
+                }
             }
-        } else {
+            return Read(refs: refs, snapshot: nil, lastRead: nil,
+                        error: "읽어 온 데이터가 없습니다. 게임을 켜고 FMProbe로 덤프를 뜨세요.")
+        }.value
+        guard !Task.isCancelled else { return }
+
+        snapshots = read.refs
+        loadError = read.error
+        if let fresh = read.snapshot {
+            snapshot = fresh
+            connection = gameIsRunning ? .live : .offline(lastRead: read.lastRead)
+        } else if read.refs.isEmpty {
             connection = .none
-            loadError = "읽어 온 데이터가 없습니다. 게임을 켜고 FMProbe로 덤프를 뜨세요."
         }
 
         cachedPlan = nil
@@ -397,17 +461,60 @@ final class AppModel {
         cachedCurves = nil
         cachedLesserKnown = nil
         cachedExpiring = nil
-        computeDiff()
+        searched = nil
+        searchHits = []
         loadShortlists()
         tactic = tacticStore.load()
+        computeDiff()
+        warmUp()
     }
 
+    /// 한 번 읽은 결과. 백그라운드에서 만들어 메인 스레드로 통째로 건넨다.
+    private struct Read: Sendable {
+        let refs: [SnapshotStore.Ref]
+        let snapshot: Snapshot?
+        let lastRead: Date?
+        let error: String?
+    }
+
+    /// 직전 보관본과의 변화.
+    ///
+    /// 지금 보고 있는 스냅샷은 **다시 읽지 않는다.** 예전에는 최근 두 벌을 둘 다 디스크에서
+    /// 새로 풀었는데, 그중 하나는 방금 읽은 바로 그것이라 7초를 그냥 버리는 일이었다.
     private func computeDiff() {
         diff = nil
-        guard snapshots.count >= 2,
-              let a = try? store.load(snapshots[snapshots.count - 2]),
-              let b = try? store.load(snapshots[snapshots.count - 1]) else { return }
-        diff = SnapshotDiff(from: a, to: b)
+        guard snapshots.count >= 2, let to = snapshot else { return }
+        let store = self.store
+        let previous = snapshots[snapshots.count - 2]
+        Task { [weak self] in
+            let made = await Task.detached(priority: .utility) { () -> SnapshotDiff? in
+                guard let from = try? store.load(previous) else { return nil }
+                return SnapshotDiff(from: from, to: to)
+            }.value
+            guard let self, self.snapshot?.date == to.date else { return }
+            self.diff = made
+        }
+    }
+
+    /// 화면을 열기 전에 무거운 파생값을 미리 만들어 둔다.
+    ///
+    /// 이적 계획·자리 진단·기준선은 스냅샷만 있으면 계산할 수 있고, 한 번 만들면 스냅샷이
+    /// 바뀔 때까지 그대로다. 사용자가 탭을 누른 **뒤에** 만들면 그 시간만큼 화면이 멎으므로,
+    /// 읽어 오자마자 뒤에서 만들어 둔다. 이 계산은 스냅샷 안의 공용 보관함도 함께 채워서,
+    /// 뒤이어 오는 다른 화면들도 같이 빨라진다.
+    private func warmUp() {
+        guard let snapshot else { return }
+        let tactic = self.tactic
+        let key = tactic?.scoringKey
+        Task { [weak self] in
+            let plan = await Task.detached(priority: .utility) {
+                TransferPlan(snapshot: snapshot, tactic: tactic)
+            }.value
+            guard let self, self.snapshot?.date == snapshot.date,
+                  self.tactic?.scoringKey == key, self.cachedPlan == nil else { return }
+            self.cachedPlan = plan
+            self.cachedPlanDate = snapshot.date
+        }
     }
 
     // ── 게임이 켜지고 꺼지는 것을 지켜본다 ──────────────────────────────────

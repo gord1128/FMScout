@@ -77,24 +77,35 @@ struct PlayerBox: Identifiable {
 }
 
 /// 데이터가 없을 때. 빈 화면 대신 다음에 할 일을 말한다.
+///
+/// 보관본을 읽는 동안에도 여기가 뜬다. 그때 "데이터가 없다"고 적으면 거짓말이 되므로 —
+/// 있는데 아직 못 읽었을 뿐이다 — 읽는 중에는 읽는 중이라고 말한다.
 struct EmptyStateView: View {
     let model: AppModel
     var body: some View {
         VStack(spacing: 14) {
-            Text("아직 읽어 온 데이터가 없습니다").font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
-            Text("""
-            FM26에서 세이브를 불러온 뒤 아래를 누르면 읽어 옵니다.
-            한 번 읽어 두면 게임을 꺼도 계속 볼 수 있습니다.
-            """)
-            .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
-            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            Button("게임에서 새로 읽기") { Task { await model.readFromGame() } }
-                .buttonStyle(.borderedProminent).tint(FM.C.accent)
-                .disabled(model.isReadingFromGame)
-            if let e = model.loadError {
-                Text(e).font(FM.F.caption).foregroundStyle(FM.C.danger)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+            if model.isLoading {
+                ProgressView().controlSize(.small)
+                Text("보관본을 읽는 중…").font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
+                Text("선수 6만 명이 넘는 세이브라 몇 초 걸립니다.")
+                    .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+            } else {
+                Text("아직 읽어 온 데이터가 없습니다")
+                    .font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
+                Text("""
+                FM26에서 세이브를 불러온 뒤 아래를 누르면 읽어 옵니다.
+                한 번 읽어 두면 게임을 꺼도 계속 볼 수 있습니다.
+                """)
+                .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Button("게임에서 새로 읽기") { Task { await model.readFromGame() } }
+                    .buttonStyle(.borderedProminent).tint(FM.C.accent)
+                    .disabled(model.isReadingFromGame)
+                if let e = model.loadError {
+                    Text(e).font(FM.F.caption).foregroundStyle(FM.C.danger)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .padding(40).frame(maxWidth: 520)

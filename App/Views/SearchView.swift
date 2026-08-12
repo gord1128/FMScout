@@ -8,7 +8,9 @@ import FMScoutKit
 /// 찾고 있는지 알 수 없게 된다.
 struct SearchView: View {
     @Bindable var model: AppModel
-    @State private var hits: [PlayerHit] = []
+
+    /// 결과는 모델이 들고 있다. 탭을 옮겼다 돌아와도 조건이 그대로면 다시 찾지 않는다.
+    private var hits: [PlayerHit] { model.searchHits }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -16,13 +18,11 @@ struct SearchView: View {
             results
         }
         .background(FM.C.appBG)
-        .task { run() }
+        // 스냅샷이 바뀌면 다시 찾는다 — 새로 읽어 온 뒤에도 옛 결과가 남아 있으면 안 된다.
+        .task(id: model.snapshot?.date) { run() }
     }
 
-    private func run() {
-        guard let snapshot = model.snapshot else { return }
-        hits = snapshot.search(model.query)
-    }
+    private func run() { model.search() }
 
     // ── 필터 ────────────────────────────────────────────────────────────────
 
@@ -136,8 +136,12 @@ struct SearchView: View {
                         .background(FM.C.appBG, in: RoundedRectangle(cornerRadius: FM.R.input))
                         .overlay(RoundedRectangle(cornerRadius: FM.R.input)
                             .stroke(FM.C.border, lineWidth: 1))
-                    Text("\(hits.count)명")
-                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    if model.isSearching {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text("\(hits.count)명")
+                            .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    }
                 }
                 if !model.query.tokens.isEmpty {
                     HStack(spacing: 6) {
@@ -159,9 +163,16 @@ struct SearchView: View {
 
             if hits.isEmpty {
                 VStack(spacing: 8) {
-                    Text("조건에 맞는 선수가 없습니다").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
-                    Text("가장 좁은 조건을 하나 풀어 보세요.")
-                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    // 아직 찾는 중인데 "없습니다"라고 적으면 안 된다.
+                    if model.isSearching {
+                        ProgressView().controlSize(.small)
+                        Text("찾는 중…").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+                    } else {
+                        Text("조건에 맞는 선수가 없습니다")
+                            .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+                        Text("가장 좁은 조건을 하나 풀어 보세요.")
+                            .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
