@@ -51,7 +51,7 @@ final class AppModel {
             // 좌표는 형태를 보기 위한 것이지 평가에 들어가지 않으므로, 평가에 실제로
             // 관여하는 부분이 바뀌었을 때만 버린다.
             if tactic?.scoringKey != oldValue?.scoringKey {
-                cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil; cachedLesserKnown = nil; cachedExpiring = nil
+                cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil; cachedLesserKnown = nil; cachedExpiring = nil; cachedListed = nil
             }
             scheduleTacticSave()
         }
@@ -368,6 +368,25 @@ final class AppModel {
     private var cachedExpiring: [(position: Position, targets: [TransferPlan.Target])]?
     private var cachedExpiringDate: FMDate??
 
+    /// 약한 자리마다, **보유 구단이 이적·임대 명단에 올려 둔** 후보들.
+    ///
+    /// 명단에 오른 선수는 이 세이브에 3,318명이라 그대로는 소음이다. 반대로 우리가 이미
+    /// 추려 둔 영입 후보 안에서 찾으면 거의 걸리지 않는다 — 후보가 예순 명인데 명단에
+    /// 오른 선수는 전체의 0.6%다. 그래서 **자리에서 출발해** 명단에 오른 선수만 다시 판다.
+    /// 값이 내려가 있고 대화가 시작돼 있는 선수들이라, 같은 점수여도 실제로 살 수 있다.
+    var listedUpgrades: [TransferPlan.Target] {
+        guard let snapshot else { return [] }
+        if let cached = cachedListed, cachedListedDate == snapshot.date { return cached }
+        let found = (analysis?.concerns.prefix(3) ?? []).flatMap {
+            snapshot.candidates(for: $0.position, limit: 3, listedOnly: true)
+        }
+        cachedListed = found
+        cachedListedDate = snapshot.date
+        return found
+    }
+    private var cachedListed: [TransferPlan.Target]?
+    private var cachedListedDate: FMDate??
+
     /// 구단 재정. FMProbe 1.28 이전 덤프에는 없으므로 옵셔널이고, 없을 때 화면은
     /// 0을 그리는 대신 그 칸을 통째로 뺀다.
     var budget: Budget? { snapshot.flatMap(Budget.init(snapshot:)) }
@@ -489,6 +508,7 @@ final class AppModel {
         cachedCurves = nil
         cachedLesserKnown = nil
         cachedExpiring = nil
+        cachedListed = nil
         searched = nil
         searchHits = []
         loadShortlists()

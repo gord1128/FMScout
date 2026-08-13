@@ -19,6 +19,8 @@ struct DashboardBody: View {
                     AnswerPanel(model: model)
                         .padding(.horizontal, 28).padding(.top, 24)
                 }
+                BriefingCard(model: model)
+                    .padding(.horizontal, 28).padding(.top, 24)
                 cards
             }
         }
@@ -146,5 +148,58 @@ struct DashboardBody: View {
             }
         }
         .padding(.horizontal, 28).padding(.top, 24).padding(.bottom, 28)
+    }
+}
+
+/// AI 브리핑 — 대시보드 맨 위의 어두운 카드.
+///
+/// **이름과 달리 AI가 쓰지 않는다.** 여기 적히는 것은 전부 앱이 이미 계산해 둔 값이라
+/// 모델에게 다시 말하게 하면 틀릴 여지만 생기고, 키가 없는 사람에게는 빈 카드가 된다.
+/// 문장은 `Briefing`이 만든다.
+///
+/// 어두운 팔레트는 전술 화면 잔디와 같은 것을 쓴다. 이 카드는 대시보드에서 유일하게
+/// "지금 이것부터 보라"고 말하는 자리라, 흰 카드 사이에서 한 장만 색이 다르다.
+struct BriefingCard: View {
+    let model: AppModel
+
+    private var briefing: Briefing {
+        Briefing(renewals: model.renewals, succession: model.succession,
+                 diff: model.diff,
+                 targets: (model.plan?.incoming ?? []) + model.listedUpgrades)
+    }
+
+    var body: some View {
+        // 할 말이 없으면 카드를 그리지 않는다. 빈 카드는 고장으로 읽힌다.
+        if !briefing.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("AI 브리핑")
+                    .font(FM.F.sans(19, .semibold)).foregroundStyle(FM.C.darkText)
+                    .padding(.bottom, 18)
+
+                ForEach(Array(briefing.items.enumerated()), id: \.element.id) { i, item in
+                    if i > 0 {
+                        Rectangle().fill(FM.C.darkLine).frame(height: 1)
+                            .padding(.vertical, 14)
+                    }
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text(item.kind.koreanName)
+                            .font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.lime)
+                        Text(item.text)
+                            .font(FM.F.sans(14)).foregroundStyle(FM.C.darkText)
+                            .lineSpacing(6)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    // 이름이 적혀 있으면 눌러서 그 선수로 간다. 읽고 나서 할 일이
+                    // 그것뿐인데 다시 찾아 들어가게 두지 않는다.
+                    .onTapGesture { if let p = item.player { model.selectedPlayer = p } }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(FM.C.dark)
+            .clipShape(RoundedRectangle(cornerRadius: FM.R.card))
+        }
     }
 }
