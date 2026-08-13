@@ -92,7 +92,7 @@ xcodebuild -project FMScout.xcodeproj -scheme FMScout -configuration Release \
 코드는 MIT다([`LICENSE`](LICENSE)). 두 가지는 예외다.
 
 - `App/Resources/Fonts/`의 글꼴 세 벌(Pretendard Variable, JetBrains Mono, Archivo)은 SIL Open Font License 1.1이다. 전문은 `App/Resources/Licenses/OFL-1.1.txt`에 있다.
-- `Tools/fm26_roles.csv`는 게임의 역할표를 옮겨 적은 것이라 저작권이 Sports Interactive에 있다. 속성 가중치의 근거인 FM-Arena 실측도 남이 잰 값이다.
+- 역할 점수의 바탕이 되는 FM26 역할표는 게임에서 옮겨 적은 것이라 저작권이 Sports Interactive에 있다. 속성 가중치의 근거인 FM-Arena 실측도 남이 잰 값이다. 원본 표는 이 저장소가 아니라 [FMScoutKit](https://github.com/gord1128/FMScoutKit)에 있다.
 
 앱이 게임 폴더에 설치하는 제3자 소프트웨어(BepInEx, UnityDoorstop, Harmony, Cpp2IL, AsmResolver, Dobby, .NET 런타임)는 저장소에 없고 배포본에만 들어간다. 저작권 표시와 라이선스 전문은 `App/Resources/Licenses/THIRD-PARTY.txt`에 담겨 함께 배포되며 앱 안 설정 › 정보에서도 읽을 수 있다. LGPL 구성요소는 고치지 않은 배포본 그대로이고, 유일하게 고친 `run_bepinex_arm64.sh`는 셸 스크립트라 배포본이 곧 소스다.
 
