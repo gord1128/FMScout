@@ -239,7 +239,7 @@ struct HitRow: View {
                         .foregroundStyle(model.comparing.contains { $0.id == hit.player.id }
                                          ? FM.C.accent : FM.C.neutralBar)
                 }
-                .buttonStyle(.plain).help("비교에 추가 (최대 4명)")
+                .buttonStyle(.plain).fmTooltip("비교에 추가")
             }
             .frame(width: 56, alignment: .trailing)
         }

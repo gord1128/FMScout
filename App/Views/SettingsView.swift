@@ -44,6 +44,8 @@ struct SettingsView: View {
         // 설정창도 팝오버·시트와 같다. 바탕을 직접 칠하지 않으면 시스템 재질이 비쳐
         // 밝은 팔레트의 글자가 어두운 바탕에 얹힌다.
         .background(FM.C.surface)
+        // 별도 창이므로 확인창 자리도 따로 둔다 — 메인 창의 것은 여기를 덮지 못한다.
+        .fmFloatingHost()
     }
 
     private var sidebar: some View {
@@ -82,6 +84,7 @@ private struct ConnectionSettings: View {
     let model: AppModel
     let installer: ProbeInstaller
     @State private var confirmingDelete = false
+    @Environment(\.confirm) private var confirm
 
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
@@ -341,15 +344,17 @@ private struct ConnectionSettings: View {
                 .background(FM.C.sunken)
             }
         }
-        .confirmationDialog("보관된 스냅샷을 전부 지울까요?",
-                            isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("전부 삭제", role: .destructive) { model.deleteAllSnapshots() }
-            Button("취소", role: .cancel) {}
-        } message: {
-            Text("""
-            \(model.snapshots.count)벌을 모두 지웁니다. 되돌릴 수 없고, 지나간 인게임 날짜는 \
-            다시 읽을 수 없습니다 — 변화 화면의 비교 기준도 함께 사라집니다.
-            """)
+        .onChange(of: confirmingDelete) {
+            guard confirmingDelete else { return }
+            confirmingDelete = false
+            confirm(FMConfirm(
+                title: "보관된 스냅샷을 전부 지울까요?",
+                message: FMConfirm.message(
+                    "\(model.snapshots.count)벌을 모두 지웁니다.",
+                    "지나간 인게임 날짜는 다시 읽을 수 없고, 변화 화면의 비교 기준도 함께 사라집니다."),
+                verb: "지우기",
+                accessibilityVerb: "보관된 스냅샷 전부 지우기",
+                action: { model.deleteAllSnapshots() }))
         }
     }
 
@@ -398,6 +403,7 @@ private struct AdvisorSettings: View {
     @State private var checking = false
     @State private var result: CheckResult?
     @State private var confirmingRemove = false
+    @Environment(\.confirm) private var confirm
     @FocusState private var fieldFocused: Bool
 
     /// `Swift.Result`를 가리지 않게 이름을 따로 둔다.
@@ -474,12 +480,17 @@ private struct AdvisorSettings: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .confirmationDialog("저장된 키를 지울까요?",
-                            isPresented: $confirmingRemove, titleVisibility: .visible) {
-            Button("지우기", role: .destructive) { remove() }
-            Button("취소", role: .cancel) {}
-        } message: {
-            Text("AI 리포트와 질문창이 꺼집니다. 나머지 화면은 그대로 동작합니다.")
+        .onChange(of: confirmingRemove) {
+            guard confirmingRemove else { return }
+            confirmingRemove = false
+            confirm(FMConfirm(
+                title: "저장된 키를 지울까요?",
+                message: FMConfirm.message(
+                    "AI 리포트와 질문창이 꺼집니다.",
+                    "나머지 화면은 그대로 동작하고, 키는 다시 넣을 수 있습니다."),
+                verb: "지우기",
+                accessibilityVerb: "저장된 키 지우기",
+                action: remove))
         }
     }
 

@@ -22,6 +22,7 @@ struct TacticView: View {
     /// 끌기 시작한 순간 그 토큰이 있던 자리. 움직인 만큼만 더하려면 기준이 필요하다.
     @State private var grabbed: Tactic.Spot?
     @State private var pendingPreset: Tactic?
+    @Environment(\.confirm) private var confirm
     @FocusState private var focused: UUID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -48,21 +49,20 @@ struct TacticView: View {
         .background(FM.C.appBG)
         // "4-3-3로"가 아니라 "4-3-3 포메이션으로"라고 적는다. 조사는 앞말의 소리를
         // 따라가는데 프리셋 이름은 숫자로 끝나서 3(삼)이면 "으로", 2(이)면 "로"가 된다.
-        .confirmationDialog(Text("\(pendingPreset?.name ?? "") 포메이션으로 바꿀까요?"),
-                            isPresented: Binding(get: { pendingPreset != nil },
-                                                 set: { if !$0 { pendingPreset = nil } })) {
-            Button("바꾸기", role: .destructive) {
-                if let p = pendingPreset {
+        .onChange(of: pendingPreset?.id) {
+            guard let p = pendingPreset else { return }
+            pendingPreset = nil
+            confirm(FMConfirm(
+                title: "'\(p.name)' 포메이션으로 바꿀까요?",
+                message: FMConfirm.message("지금 골라 둔 역할과 옮겨 둔 자리가 사라집니다."),
+                verb: "바꾸기",
+                accessibilityVerb: "\(p.name) 포메이션으로 바꾸기",
+                action: {
                     // 프리셋을 그대로 쓰지 않고 새 id로 복사한다 — 사용자의 전술이지
                     // 프리셋 자체가 아니다.
                     model.tactic = Tactic(name: p.name, slots: p.slots)
                     selected = nil
-                }
-                pendingPreset = nil
-            }
-            Button("그대로 두기", role: .cancel) { pendingPreset = nil }
-        } message: {
-            Text("지금 골라 둔 역할과 옮겨 둔 자리가 사라집니다.")
+                }))
         }
     }
 
