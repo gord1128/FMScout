@@ -158,13 +158,25 @@ AppIcon.icon    Icon Composer 문서 (2레이어)
 
 ---
 
-## 라이선스와 출처
+## 라이선스
 
-앱이 함께 설치하는 제3자 소프트웨어(BepInEx · UnityDoorstop LGPL-2.1, Harmony · Cpp2IL ·
-AsmResolver · .NET 런타임 MIT, Dobby Apache-2.0)의 저작권 표시와 라이선스 전문은
-`App/Resources/Licenses/THIRD-PARTY.txt`에 있고, 앱 안 **설정 › 정보**에서 읽을 수 있다.
-본문 글꼴 Pretendard · JetBrains Mono · Archivo는 SIL Open Font License 1.1이며
-같은 자리에 전문이 있다.
+이 저장소와 [FMScoutKit](https://github.com/gord1128/FMScoutKit)의 코드는 **MIT**다
+([`LICENSE`](LICENSE)). 옮겨 온 남의 소스는 없다.
+
+**두 가지는 예외라 따로 적어 둔다.**
+
+- `App/Resources/Fonts/`의 글꼴 세 벌(Pretendard Variable · JetBrains Mono · Archivo)은
+  MIT가 아니라 **SIL Open Font License 1.1**이다. 전문은
+  `App/Resources/Licenses/OFL-1.1.txt`에 있고 앱 안 설정 › 정보에서도 읽을 수 있다.
+- `Tools/fm26_roles.csv`는 게임의 역할표를 옮겨 적은 것이다. 사실을 모은 표지 우리가 쓴
+  코드가 아니며, 저작권은 Sports Interactive에 있다. 속성 가중치의 근거인 FM-Arena 실측도
+  마찬가지로 남이 잰 값이다.
+
+앱이 **게임 폴더에 설치하는** 제3자 소프트웨어(BepInEx · UnityDoorstop LGPL-2.1,
+Harmony · Cpp2IL · AsmResolver · .NET 런타임 MIT, Dobby Apache-2.0)는 이 저장소에 없고
+배포본에만 들어간다. 저작권 표시와 라이선스 전문은 `App/Resources/Licenses/THIRD-PARTY.txt`에
+담겨 배포되며, 앱 안 설정 › 정보에서 읽을 수 있다. LGPL 구성요소는 고치지 않은 upstream
+배포본 그대로이고, 유일하게 고친 `run_bepinex_arm64.sh`는 셸 스크립트라 배포본이 곧 소스다.
 
 메모리 오프셋 일부는 공개된 기록에서 왔다. **오프셋은 사실이지 코드가 아니고, 옮겨 온 코드는 없다.**
 출처는 설정 › 정보에 밝혀 두었다.
