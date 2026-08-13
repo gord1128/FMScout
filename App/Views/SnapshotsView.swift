@@ -24,10 +24,9 @@ struct SnapshotsView: View {
                             Button("파일 다시 읽기") { model.refresh() }
                                 .buttonStyle(.plain)
                                 .font(FM.F.sans(13)).foregroundStyle(FM.C.inkFaint)
-                            Button("게임에서 새로 읽기") {
+                            FMButton(title: "게임에서 새로 읽기") {
                                 Task { await model.readFromGame() }
                             }
-                            .buttonStyle(.borderedProminent).tint(FM.C.accent)
                             .disabled(model.isReadingFromGame)
                         }
                         Text("""

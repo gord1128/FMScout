@@ -149,7 +149,7 @@ struct MoreNavPopover: View {
         .clipShape(RoundedRectangle(cornerRadius: FM.R.card))
         .overlay(RoundedRectangle(cornerRadius: FM.R.card)
             .stroke(FM.C.popoverBorder, lineWidth: 1))
-        .shadow(color: Color(hex: 0x191A17).opacity(0.16), radius: 18, y: 16)
+        .shadow(color: FM.C.shadowPopover, radius: 18, y: 16)
         .focusable()
         .focusEffectDisabled()   // 시스템 파란 테두리가 팝오버 테두리를 덮는다.
         .focused($keyboardFocused)

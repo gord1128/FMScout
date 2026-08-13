@@ -575,6 +575,20 @@ final class AppModel {
         didSet { UserDefaults.standard.set(waitForGame, forKey: "waitForGame") }
     }
 
+    // ── 밝게 · 어둡게 ──────────────────────────────────────────────────────
+
+    /// 기본은 시스템을 따르는 것이다. 골라 두면 그것이 이긴다.
+    ///
+    /// 폐기된 셸 토글(`1a`/`1b`)과는 성격이 다르다. 저쪽은 화면 배치가 두 벌이라 한쪽만
+    /// 손보다 다른 쪽이 죽었지만, 여기서 갈라지는 것은 `Tokens.swift`의 색 한 쌍뿐이고
+    /// 화면 코드에는 분기가 없다. 유지할 두 번째 화면이 생기지 않는다.
+    var appearance: Appearance = .saved {
+        didSet {
+            Appearance.saved = appearance
+            appearance.apply()
+        }
+    }
+
     private var launchObserver: (any NSObjectProtocol)?
     private var quitObserver: (any NSObjectProtocol)?
 

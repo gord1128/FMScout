@@ -46,7 +46,7 @@ struct DashboardBody: View {
                 Task { await model.ask(q) }
             }
             .frame(maxWidth: 840)
-            .shadow(color: .black.opacity(0.05), radius: 6, y: 3)
+            .shadow(color: FM.C.shadowCard, radius: 6, y: 3)
             HStack(spacing: 8) {
                 ForEach(suggestions, id: \.self) { s in
                     Button {
@@ -132,7 +132,7 @@ struct DashboardBody: View {
             }
             Card(surface: FM.C.dark, border: FM.C.darkLine) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("등록 상황").font(FM.F.sans(15, .semibold)).foregroundStyle(.white)
+                    Text("등록 상황").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.onDark)
                     if let reg = model.registration {
                         Text(reg.summary).font(FM.F.caption).foregroundStyle(FM.C.darkText)
                             .fixedSize(horizontal: false, vertical: true)

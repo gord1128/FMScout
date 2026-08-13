@@ -18,7 +18,7 @@ struct BrandMark: View {
     var rest: Color = BrandMark.ink
 
     /// §Brand가 마크에 지정한 잉크. 본문 잉크(#191A17)보다 한 단 더 검다.
-    static let ink = Color(hex: 0x0E0F0D)
+    static let ink = Color(light: 0x0E0F0D, dark: 0xF1F6F2)
 
     // 1024pt 캔버스 기준값.
     private static let box = CGSize(width: 660, height: 587)

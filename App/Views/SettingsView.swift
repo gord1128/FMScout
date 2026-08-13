@@ -123,6 +123,16 @@ private struct ConnectionSettings: View {
                 // 끌 수 없는 설정을 숨기지 않는다. 목록에서 빼면 "설정에 없으니 어딘가
                 // 켜는 데가 있겠지"가 된다 — 꺼져 있고 못 켠다는 사실 자체가 제품의 약속이다.
                 SettingsRow(
+                    label: "화면",
+                    detail: """
+                    기본은 시스템 설정을 따릅니다. 밝은 면과 어두운 면은 같은 색을 두 벌로 \
+                    갖고 있어, 어느 쪽을 골라도 화면 구성은 같습니다.
+                    """) {
+                        FMSegment(options: Appearance.allCases.map { ($0.rawValue, $0.koreanName) },
+                                  selection: Binding(get: { model.appearance.rawValue },
+                                                     set: { model.appearance = Appearance(rawValue: $0) ?? .system }))
+                    }
+                SettingsRow(
                     label: "잠재 능력 표시",
                     detail: "이 앱은 어떤 화면에서도 잠재 능력을 보여주지 않습니다. 끌 수 없는 항목입니다.",
                     last: true) {
@@ -926,7 +936,8 @@ struct FMToggle: View {
                 .fill(locked ? FM.C.dividerStrong : (isOn ? FM.C.accent : FM.C.switchOff))
                 .frame(width: 38, height: 22)
                 .overlay(alignment: isOn && !locked ? .trailing : .leading) {
-                    Circle().fill(.white).frame(width: 18, height: 18).padding(2)
+                    Circle().fill(isOn && !locked ? FM.C.onSolid : FM.C.switchKnob)
+                        .frame(width: 18, height: 18).padding(2)
                 }
                 .overlay(Capsule().stroke(locked ? FM.C.border : .clear, lineWidth: 1))
         }
@@ -949,7 +960,7 @@ struct FMSegment: View {
                 Button { selection = value } label: {
                     Text(label)
                         .font(FM.F.sans(12, selection == value ? .semibold : .regular))
-                        .foregroundStyle(selection == value ? .white : FM.C.inkFaint)
+                        .foregroundStyle(selection == value ? FM.C.onSolid : FM.C.inkFaint)
                         .padding(.horizontal, 12).padding(.vertical, 6)
                         .background(selection == value ? FM.C.accent : FM.C.surface)
                         .contentShape(Rectangle())

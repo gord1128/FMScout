@@ -65,7 +65,7 @@ struct PlayerDetailView: View {
             VStack(spacing: 8) {
                 ShortlistPicker(model: model, player: player) {
                     Text(shortlistLabel)
-                        .font(FM.F.sans(13, .medium)).foregroundStyle(.white)
+                        .font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.onSolid)
                         .padding(.horizontal, 14).padding(.vertical, 7)
                         .background(FM.C.accent, in: RoundedRectangle(cornerRadius: FM.R.button))
                 }
@@ -154,7 +154,9 @@ struct PlayerDetailView: View {
     private func color(for value: Int) -> Color {
         switch value {
         case 15...: FM.C.accent
-        case 10..<15: FM.C.ink2
+        // 잉크색이 아니라 막대색이다. 밝은 면에서는 같은 값이지만, 어두운 면에서 잉크를
+        // 따라가면 이 "뜻 없음" 막대가 화면에서 가장 밝아져 강조를 이긴다.
+        case 10..<15: FM.C.barNeutral
         case 7..<10: FM.C.warn
         default: FM.C.danger
         }

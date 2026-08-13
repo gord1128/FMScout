@@ -99,7 +99,7 @@ private struct ShortlistChoices: View {
         .clipShape(RoundedRectangle(cornerRadius: FM.R.card))
         .overlay(RoundedRectangle(cornerRadius: FM.R.card)
             .stroke(FM.C.popoverBorder, lineWidth: 1))
-        .shadow(color: FM.C.ink.opacity(0.16), radius: 18, y: 16)
+        .shadow(color: FM.C.shadowPopover, radius: 18, y: 16)
         .opacity(shown ? 1 : 0)
         .offset(y: shown || reduceMotion ? 0 : -4)
         .onAppear {

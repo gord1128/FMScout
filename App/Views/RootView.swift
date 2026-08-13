@@ -104,8 +104,7 @@ struct EmptyStateView: View {
                 """)
                 .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                Button("게임에서 새로 읽기") { Task { await model.readFromGame() } }
-                    .buttonStyle(.borderedProminent).tint(FM.C.accent)
+                FMButton(title: "게임에서 새로 읽기") { Task { await model.readFromGame() } }
                     .disabled(model.isReadingFromGame)
                 if let e = model.loadError {
                     Text(e).font(FM.F.caption).foregroundStyle(FM.C.danger)

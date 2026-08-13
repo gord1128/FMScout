@@ -223,7 +223,7 @@ private struct DialogSurface: View {
         .background(FM.C.surface)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(FM.C.popoverBorder, lineWidth: 1))
-        .shadow(color: FM.C.ink.opacity(0.22), radius: 30, y: 24)
+        .shadow(color: FM.C.shadowDialog, radius: 30, y: 24)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
     }
@@ -240,7 +240,7 @@ private struct DialogButton: View {
         Button(action: action) {
             Text(title)
                 .font(FM.F.sans(13, .semibold))
-                .foregroundStyle(kind == .secondary ? FM.C.ink2 : .white)
+                .foregroundStyle(kind == .secondary ? FM.C.ink2 : FM.C.onSolid)
                 .padding(.horizontal, 18).padding(.vertical, 8)
                 .background(fill, in: RoundedRectangle(cornerRadius: FM.R.button))
                 .overlay {
@@ -305,7 +305,7 @@ private struct Tooltip: ViewModifier {
                         .padding(.horizontal, 9).padding(.vertical, 5)
                         .background(FM.C.tooltipBG,
                                     in: RoundedRectangle(cornerRadius: FM.R.chip))
-                        .shadow(color: FM.C.ink.opacity(0.20), radius: 8, y: 6)
+                        .shadow(color: FM.C.shadowTooltip, radius: 8, y: 6)
                         // 트리거 **아래** 8px. 커서를 따라다니지 않는다.
                         .alignmentGuide(.top) { $0[.bottom] + 8 }
                         .transition(.opacity)

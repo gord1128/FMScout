@@ -64,8 +64,7 @@ struct ReportView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if model.advisorAvailable {
-                    Button("AI 요약 생성") { Task { await write() } }
-                        .buttonStyle(.borderedProminent).tint(FM.C.accent)
+                    FMButton(title: "AI 요약 생성") { Task { await write() } }
                 }
             }
             if let failure {

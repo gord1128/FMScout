@@ -5,6 +5,10 @@ struct FMScoutApp: App {
     @State private var model = AppModel()
     @State private var installer = ProbeInstaller()
 
+    /// 창이 뜨기 전에 밝기를 건다. `.task`에서 걸면 첫 프레임이 시스템 밝기로 한 번
+    /// 그려졌다가 바뀌는 것이 눈에 보인다.
+    init() { Appearance.saved.apply() }
+
     var body: some Scene {
         WindowGroup {
             RootView(model: model)
