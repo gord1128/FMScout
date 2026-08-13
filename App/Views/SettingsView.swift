@@ -100,7 +100,7 @@ private struct ConnectionSettings: View {
                 // 버튼 한 번을 아끼는 것뿐인데, 그 대가로 플레이 중에 게임을 읽어 끊기게
                 // 만든다. 읽는 시점은 보스가 정하는 편이 낫다.
                 SettingsRow(
-                    label: "게임 실행을 기다린다",
+                    label: "자동 연결",
                     detail: """
                     FM26이 꺼져 있으면 대기하다가, 켜지면 연결 표시를 스스로 고칩니다. \
                     스냅샷은 뜨지 않습니다 — 게임이 막 떴을 때는 아직 세이브를 안 불렀을 때입니다.
@@ -125,8 +125,7 @@ private struct ConnectionSettings: View {
                 SettingsRow(
                     label: "화면",
                     detail: """
-                    기본은 시스템 설정을 따릅니다. 밝은 면과 어두운 면은 같은 색을 두 벌로 \
-                    갖고 있어, 어느 쪽을 골라도 화면 구성은 같습니다.
+                    기본은 시스템 설정을 따릅니다.
                     """) {
                         FMSegment(options: Appearance.allCases.map { ($0.rawValue, $0.koreanName) },
                                   selection: Binding(get: { model.appearance.rawValue },
@@ -178,7 +177,7 @@ private struct ConnectionSettings: View {
                         }
                     }
                     SettingsRow(
-                        label: "FMProbe를 물려서 FM26 실행",
+                        label: "FMProbe로 게임 실행",
                         detail: """
                         Steam 실행 옵션을 건드리지 않고 설치된 스크립트를 직접 띄웁니다. \
                         설치 직후 첫 실행은 게임 코드를 훑느라 몇 분 걸립니다.
@@ -207,23 +206,23 @@ private struct ConnectionSettings: View {
 
     private var statusLabel: String {
         switch installer.status {
-        case .gameNotFound: "게임을 찾지 못했습니다"
-        case .notInstalled: "설치되지 않았습니다"
+        case .gameNotFound: "게임 못 찾음"
+        case .notInstalled: "설치 안 됨"
         case .installed(let v): "설치됨 · \(v)"
-        case .outdated(let installed, _): "갱신할 것이 있습니다 · 지금 \(installed)"
+        case .outdated(let installed, _): "새 버전 있음 · 지금 \(installed)"
         }
     }
 
     private var statusDetail: String {
         switch installer.status {
         case .gameNotFound:
-            "Steam 라이브러리에서 Football Manager 26을 찾지 못했습니다. 폴더를 직접 골라 주세요."
+            "Steam 라이브러리에서 Football Manager 26을 찾지 못했습니다. 폴더를 직접 고르세요."
         case .notInstalled:
             "BepInEx · .NET 런타임 · FMProbe를 게임 폴더에 넣습니다. 약 90MB. 다른 플러그인은 건드리지 않습니다."
         case .installed:
             "게임 폴더에 들어가 있습니다. FM26을 끄고 눌러야 다시 넣을 수 있습니다."
         case .outdated(_, let bundled):
-            "앱이 들고 있는 것은 \(bundled)입니다. FM26을 끄고 갱신해 주세요."
+            "앱이 들고 있는 것은 \(bundled)입니다. FM26을 끄고 갱신하세요."
         }
     }
 
@@ -241,7 +240,7 @@ private struct ConnectionSettings: View {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.prompt = "선택"
-        panel.message = "Football Manager 26 폴더를 골라 주세요 (fm.app이 들어 있는 폴더)"
+        panel.message = "Football Manager 26 폴더를 고르세요 (fm.app이 들어 있는 폴더)"
         if panel.runModal() == .OK, let url = panel.url { installer.choose(url) }
     }
 
@@ -259,7 +258,7 @@ private struct ConnectionSettings: View {
             if model.isReadingFromGame {
                 ProgressView().controlSize(.small)
             }
-            GhostButton(title: live ? "지금 스냅샷" : "연결 시도") {
+            GhostButton(title: live ? "게임에서 읽기" : "연결 시도") {
                 // 창을 닫아도 계속 돈다 — 모델이 들고 있는 일이라 이 화면에 매이지 않는다.
                 Task { await model.readFromGame() }
             }
@@ -278,7 +277,7 @@ private struct ConnectionSettings: View {
         if case .offline(let lastRead) = model.connection, let lastRead {
             parts.append("마지막 읽기 " + Self.readAt.string(from: lastRead))
         }
-        return parts.isEmpty ? "아직 읽어 온 것이 없습니다" : parts.joined(separator: " · ")
+        return parts.isEmpty ? "아직 읽어 온 데이터가 없습니다" : parts.joined(separator: " · ")
     }
 
     private var snapshots: some View {
@@ -289,7 +288,7 @@ private struct ConnectionSettings: View {
                 // 열어야 나오는 값이고(14만 명), 고정/자동 보관은 이 앱에 개념 자체가 없다.
                 // 칸을 비우는 대신 칸을 없앤다.
                 HStack(spacing: 0) {
-                    Text("시점").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("인게임 날짜").frame(maxWidth: .infinity, alignment: .leading)
                     Text("읽은 시각").frame(width: 170, alignment: .leading)
                     Text("크기").frame(width: 92, alignment: .trailing)
                 }
@@ -344,7 +343,7 @@ private struct ConnectionSettings: View {
                         .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
                     Spacer(minLength: 12)
                     // 파괴적 동작은 텍스트로만. 빨간 채움 버튼을 쓰지 않는다.
-                    Button("전체 삭제") { confirmingDelete = true }
+                    Button("전부 지우기") { confirmingDelete = true }
                         .buttonStyle(.plain)
                         .font(FM.F.sans(13, .medium))
                         .foregroundStyle(FM.C.danger)
@@ -506,7 +505,7 @@ private struct AdvisorSettings: View {
 
     private var statusNote: String {
         if environmentKey != nil { return "환경변수가 잡혀 있습니다" }
-        return stored == nil ? "아직 없습니다 — AI 기능이 꺼져 있습니다" : "저장되어 있습니다"
+        return stored == nil ? "아직 없습니다 — AI 리포트와 질문창이 꺼져 있습니다" : "저장되어 있습니다"
     }
 
     @ViewBuilder
@@ -603,7 +602,7 @@ private struct AdvisorSettings: View {
         case .ok:
             ("키가 동작합니다. AI 리포트와 질문창이 켜졌습니다.", FM.C.accent)
         case .quota:
-            ("키는 살아 있지만 오늘 무료 한도를 다 썼습니다. 키는 그대로 저장해 두었습니다.",
+            ("오늘 무료 한도를 다 썼습니다. 키는 그대로 저장해 두었습니다.",
              FM.C.warn)
         case .failed(let message):
             (message, FM.C.danger)
@@ -666,9 +665,10 @@ private struct AdvisorSettings: View {
         }
         return switch status {
         case 400, 401, 403:
-            "키가 거부됐습니다 (HTTP \(status)). 붙여넣을 때 앞뒤가 잘리지 않았는지 확인해 주세요."
+            "키가 거부됐습니다 (HTTP \(status)). 붙여넣을 때 앞뒤가 잘리지 않았는지 확인하세요."
         case 404:
-            "이 키로는 \(GeminiAdvisor.defaultModels[0]) 모델을 쓸 수 없습니다 (HTTP 404)."
+            "이 키로는 \(GeminiAdvisor.defaultModels[0]) 모델을 쓸 수 없습니다. "
+            + "Google AI Studio에서 키를 다시 받아 보세요."
         default:
             "확인 요청이 실패했습니다 (HTTP \(status))."
         }

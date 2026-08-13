@@ -53,7 +53,7 @@ struct TacticView: View {
             guard let p = pendingPreset else { return }
             pendingPreset = nil
             confirm(FMConfirm(
-                title: "'\(p.name)' 포메이션으로 바꿀까요?",
+                title: "‘\(p.name)’ 포메이션으로 바꿀까요?",
                 message: FMConfirm.message("지금 골라 둔 역할과 옮겨 둔 자리가 사라집니다."),
                 verb: "바꾸기",
                 accessibilityVerb: "\(p.name) 포메이션으로 바꾸기",
@@ -694,7 +694,7 @@ struct TacticView: View {
     private func describe(_ candidate: StartingXI.Candidate, in fill: StartingXI.Fill) -> String {
         var parts = [String]()
         if candidate.player.id == fill.player?.id {
-            parts.append(fill.slot.playerID == nil ? "앱이 앉힘" : "직접 세움")
+            parts.append(fill.slot.playerID == nil ? "앱이 세움" : "직접 세움")
         } else if let holds = candidate.holds {
             parts.append("\(holds.koreanName)에서 이동")
         } else if let today = model.snapshot?.date,

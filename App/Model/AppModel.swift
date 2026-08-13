@@ -21,7 +21,7 @@ final class AppModel {
         var koreanName: String {
             switch self {
             case .live: "연결됨"
-            case .offline: "게임 꺼짐 · 보관본 표시 중"
+            case .offline: "게임 꺼짐 · 스냅샷 표시 중"
             case .none: "데이터 없음"
             }
         }
@@ -239,8 +239,8 @@ final class AppModel {
             // 없는 데이터·범위 밖이면 모델이 답을 쓰지 않는다. 문구는 앱이 정한다.
             if answer.text.isEmpty {
                 askState = .answered(answer.intent.kind == .unsupported
-                    ? "이 앱이 아직 읽지 못하는 데이터입니다. 경기 기록과 평점은 메모리에서 "
-                        + "찾지 못했고, 시즌 시작 전이라 경기 기록은 존재하지도 않습니다."
+                    ? "경기 기록과 평점은 이 앱이 읽지 못합니다. "
+                        + "능력치·계약·전술로 바꿔 물어보세요."
                     : "축구 선수단에 대한 질문만 답할 수 있습니다.")
                 return
             }
@@ -488,7 +488,7 @@ final class AppModel {
                 }
             }
             return Read(refs: refs, snapshot: nil, lastRead: nil,
-                        error: "읽어 온 데이터가 없습니다. 게임을 켜고 FMProbe로 덤프를 뜨세요.")
+                        error: "아직 읽어 온 데이터가 없습니다. 게임을 켠 뒤 ‘게임에서 읽기’를 누르세요.")
         }.value
         guard !Task.isCancelled else { return }
 

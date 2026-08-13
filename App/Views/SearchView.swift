@@ -87,7 +87,7 @@ struct SearchView: View {
                         Chip(text: "등록 가능만", selected: model.query.onlyRegistrable) {
                             model.query.onlyRegistrable.toggle(); run()
                         }
-                        Chip(text: "덜 알려진", selected: model.query.onlyLesserKnown) {
+                        Chip(text: "덜 알려진 선수", selected: model.query.onlyLesserKnown) {
                             model.query.onlyLesserKnown.toggle(); run()
                         }
                         Chip(text: "계약 1년 이하", selected: model.query.maxContractMonths != nil) {

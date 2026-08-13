@@ -26,7 +26,7 @@ struct ShortlistView: View {
         // 이름이 길어도 대화상자가 넓어지거나 제목이 세 줄이 되면 안 된다.
         let name = l.name.count > 24 ? l.name.prefix(24) + "…" : l.name[...]
         confirm(FMConfirm(
-            title: "'\(name)' 목록을 지울까요?",
+            title: "‘\(name)’ 목록을 지울까요?",
             message: l.entries.isEmpty
                 ? FMConfirm.message("비어 있는 목록입니다.")
                 : FMConfirm.message(
@@ -99,7 +99,7 @@ struct ShortlistView: View {
             } else {
                 VStack(spacing: 8) {
                     Text("비어 있습니다").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
-                    Text("선수 검색이나 영입 후보에서 별을 누르면 여기 담깁니다.")
+                    Text("선수 검색에서 별을 누르면 여기 담깁니다.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -144,7 +144,7 @@ private struct ListRow: View {
             .buttonStyle(.plain)
             .disabled(!canDelete)
             .opacity(hovering ? 1 : 0)
-            .fmTooltip(canDelete ? "목록 삭제" : "목록은 하나는 있어야 합니다")
+            .fmTooltip(canDelete ? "목록 지우기" : "마지막 목록은 지울 수 없습니다")
             .frame(width: 14)
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
@@ -156,7 +156,7 @@ private struct ListRow: View {
         .onHover { hovering = $0 }
         // 마우스를 올려야만 보이는 것은 오른쪽 단추로도 닿아야 한다.
         .contextMenu {
-            Button("목록 삭제", role: .destructive, action: delete).disabled(!canDelete)
+            Button("목록 지우기", role: .destructive, action: delete).disabled(!canDelete)
         }
     }
 }

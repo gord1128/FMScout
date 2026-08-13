@@ -21,18 +21,18 @@ struct SnapshotsView: View {
                                 Text("게임에서 읽는 중…")
                                     .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                             }
-                            Button("파일 다시 읽기") { model.refresh() }
+                            Button("파일에서 읽기") { model.refresh() }
                                 .buttonStyle(.plain)
                                 .font(FM.F.sans(13)).foregroundStyle(FM.C.inkFaint)
-                            FMButton(title: "게임에서 새로 읽기") {
+                            FMButton(title: "게임에서 읽기") {
                                 Task { await model.readFromGame() }
                             }
                             .disabled(model.isReadingFromGame)
                         }
                         Text("""
-                        이 앱은 세이브 파일을 열지 않습니다. **게임에서 새로 읽기**를 누르면 \
+                        이 앱은 세이브 파일을 열지 않습니다. **게임에서 읽기**를 누르면 \
                         실행 중인 게임에 읽기를 요청하고(15초쯤 걸립니다), 결과를 인게임 \
-                        날짜별로 보관합니다. 게임이 꺼져 있으면 마지막 보관본을 그대로 봅니다.
+                        날짜별로 보관합니다. 게임이 꺼져 있으면 마지막 스냅샷을 그대로 봅니다.
                         """)
                         .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                         .fixedSize(horizontal: false, vertical: true)

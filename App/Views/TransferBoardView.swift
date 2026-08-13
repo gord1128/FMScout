@@ -253,7 +253,7 @@ struct LesserKnownCard: View {
         Card {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("덜 알려진 후보").font(FM.F.cardTitle).foregroundStyle(FM.C.ink)
+                    Text("덜 알려진 선수").font(FM.F.cardTitle).foregroundStyle(FM.C.ink)
                     Text("세계 명성 상위 10% 밖에서 찾았습니다. 오늘 우리 최고보다 낫거나, "
                          + "몇 해 뒤에 나을 사람입니다.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)

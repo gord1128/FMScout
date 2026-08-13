@@ -82,7 +82,7 @@ struct PlayerDetailView: View {
     private var shortlistLabel: String {
         let held = model.shortlistsContaining(player)
         if model.shortlists.count <= 1 {
-            return held.isEmpty ? "관심 선수 추가" : "관심 선수에서 빼기"
+            return held.isEmpty ? "관심 선수에 담기" : "관심 선수에서 빼기"
         }
         return held.isEmpty ? "관심 선수에 담기" : "담긴 목록 \(held.count)개"
     }

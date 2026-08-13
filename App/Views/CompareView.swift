@@ -39,7 +39,7 @@ struct CompareView: View {
         VStack(spacing: 10) {
             Text("비교할 선수를 2명 이상 고르세요")
                 .font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
-            Text("선수 검색이나 영입 후보에서 비교 아이콘을 누르면 여기 올라옵니다.")
+            Text("선수 검색에서 비교 아이콘을 누르면 여기 올라옵니다.")
                 .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

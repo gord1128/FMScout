@@ -41,7 +41,7 @@ struct AskField: View {
     private var placeholder: String {
         model.advisorAvailable
             ? "무엇이든 물어보세요 — 예: 왼쪽 수비 누구 데려오면 돼?"
-            : "API 키가 없어 질문 기능이 꺼져 있습니다"
+            : "API 키가 없어 AI 리포트와 질문창이 꺼져 있습니다"
     }
 }
 

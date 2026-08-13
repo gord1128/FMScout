@@ -92,7 +92,7 @@ struct EmptyStateView: View {
         VStack(spacing: 14) {
             if model.isLoading {
                 ProgressView().controlSize(.small)
-                Text("보관본을 읽는 중…").font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
+                Text("스냅샷을 읽는 중…").font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
                 Text("선수 6만 명이 넘는 세이브라 몇 초 걸립니다.")
                     .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
             } else {
@@ -104,7 +104,7 @@ struct EmptyStateView: View {
                 """)
                 .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                FMButton(title: "게임에서 새로 읽기") { Task { await model.readFromGame() } }
+                FMButton(title: "게임에서 읽기") { Task { await model.readFromGame() } }
                     .disabled(model.isReadingFromGame)
                 if let e = model.loadError {
                     Text(e).font(FM.F.caption).foregroundStyle(FM.C.danger)

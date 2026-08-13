@@ -139,7 +139,7 @@ final class ProbeInstaller {
     func install() async {
         guard let payload, let game, !isWorking else { return }
         guard !gameIsRunning else {
-            error = "FM26이 켜져 있습니다. 게임을 끄고 다시 눌러 주세요."
+            error = "FM26이 켜져 있습니다. 게임을 끄고 다시 누르세요."
             return
         }
         isWorking = true
@@ -242,12 +242,12 @@ final class ProbeInstaller {
         // 덤프(`~/fmdump.json`)는 홈에 하나씩뿐이라, 두 REPL이 같은 명령을 집어 같은
         // 파일에 겹쳐 쓴다 — 41MB짜리 JSON이 그렇게 깨진다.
         guard !gameIsRunning else {
-            error = "FM26이 이미 켜져 있습니다. 두 벌을 띄우면 읽어 온 덤프가 깨집니다."
+            error = "FM26이 켜져 있습니다. 게임을 끄고 다시 누르세요."
             return
         }
         let script = game.appendingPathComponent("run_bepinex_arm64.sh")
         guard FileManager.default.fileExists(atPath: script.path) else {
-            error = "실행 스크립트가 없습니다. 먼저 설치해 주세요."
+            error = "실행 스크립트가 없습니다. 먼저 설치하세요."
             return
         }
         let p = Process()
