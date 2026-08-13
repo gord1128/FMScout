@@ -53,6 +53,11 @@ cp "$GAME/run_bepinex_arm64.sh" "$OUT/game/"
 [ -f "$GAME/steam_appid.txt" ] && cp "$GAME/steam_appid.txt" "$OUT/game/"
 chmod +x "$OUT/game/run_bepinex_arm64.sh"
 
+# LGPL 구성요소(BepInEx·UnityDoorstop)의 고지가 바이너리를 따라가야 한다. 앱 번들에도
+# 들어 있지만 짐만 떼어 옮기는 경우가 있어서, 짐 안에도 한 벌 둔다.
+echo "· 라이선스 고지"
+cp "$ROOT/App/Resources/Licenses/THIRD-PARTY.txt" "$OUT/game/"
+
 echo "· .NET arm64 런타임"
 # 심볼릭 링크로 두면 앱 번들 밖을 가리켜서 배포본에서 끊긴다. 실물로 담는다.
 cp -RL "$DOTNET" "$OUT/game/dotnet_arm64"
