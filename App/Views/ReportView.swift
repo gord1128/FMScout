@@ -47,7 +47,8 @@ struct ReportView: View {
             Text(headline).font(FM.F.screenTitle).foregroundStyle(FM.C.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let narrative {
-                Text(narrative)
+                // 조언자는 시키지 않아도 마크다운을 섞어 보낸다.
+                Text(markdown: narrative)
                     .font(FM.F.sans(15)).lineSpacing(5).foregroundStyle(FM.C.ink2)
                     .textSelection(.enabled)
                     .frame(maxWidth: 760, alignment: .leading)
@@ -147,7 +148,8 @@ struct ReportView: View {
     private func factor(_ title: String, _ body: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink)
-            Text(body).font(FM.F.sans(13)).lineSpacing(3).foregroundStyle(FM.C.inkMuted)
+            Text(markdown: body).font(FM.F.sans(13)).lineSpacing(3)
+                .foregroundStyle(FM.C.inkMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

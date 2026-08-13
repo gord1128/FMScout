@@ -310,6 +310,27 @@ extension NSColor {
 
 // ── 재사용 조각 ─────────────────────────────────────────────────────────────
 
+extension Text {
+    /// `**강조**`가 들어 있는 본문을 그린다.
+    ///
+    /// `Text`는 **문자열 리터럴일 때만** 마크다운을 읽는다. 리터럴은 `LocalizedStringKey`로
+    /// 가지만, 변수로 넘기거나 `+`로 이어 붙인 것은 `String` 오버로드로 가서 별표가 글자
+    /// 그대로 찍힌다. AI 리포트의 판단 근거가 실제로 그랬다 — 긴 문단이라 `+`로 이어
+    /// 붙였을 뿐인데 화면에는 `**전부**`가 그대로 나왔다. 리터럴이던 두 자리(선수 상세·
+    /// 스냅샷)는 멀쩡해서 더 눈에 안 띄었다.
+    ///
+    /// **모델이 쓴 글에도 이게 필요하다.** 조언자는 시키지 않아도 마크다운을 섞어 보낸다.
+    ///
+    /// 인라인 문법만 읽고 여백은 그대로 둔다. 본문 한 문단을 그리는 자리라 제목·목록·
+    /// 인용을 해석해 봐야 이 디자인에는 얹을 자리가 없다.
+    init(markdown: String) {
+        let parsed = try? AttributedString(
+            markdown: markdown,
+            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+        self.init(parsed ?? AttributedString(markdown))
+    }
+}
+
 /// 디자인의 대문자 라벨 — 11px, 자간 0.06em, 대문자.
 struct UppercaseLabel: View {
     let text: String

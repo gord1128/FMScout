@@ -76,7 +76,8 @@ struct AnswerPanel: View {
                     }
                 case .answered(let text):
                     Divider().overlay(FM.C.borderSoft)
-                    Text(text)
+                    // 조언자는 시키지 않아도 마크다운을 섞어 보낸다.
+                    Text(markdown: text)
                         .font(FM.F.sans(14))
                         .lineSpacing(4)
                         .foregroundStyle(FM.C.ink2)
