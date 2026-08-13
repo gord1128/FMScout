@@ -124,19 +124,35 @@ final class AppModel {
         try? shortlistStore.save(shortlists)
     }
 
+    /// 어느 목록에든 담겨 있는가. 별을 채울지 정하는 데 쓴다.
     func isShortlisted(_ player: Player) -> Bool {
         shortlists.contains { $0.entries.contains { $0.playerID == player.id } }
     }
 
-    func toggleShortlist(_ player: Player) {
-        guard let id = activeShortlistID ?? shortlists.first?.id,
-              let i = shortlists.firstIndex(where: { $0.id == id }) else { return }
-        if let j = shortlists[i].entries.firstIndex(where: { $0.playerID == player.id }) {
-            shortlists[i].entries.remove(at: j)
-        } else {
-            shortlists[i].entries.append(Shortlist.Entry(playerID: player.id))
-        }
+    /// 이 선수를 담고 있는 목록들. 목록이 여럿이면 어디에 담겼는지 화면이 보여 줘야 한다.
+    func shortlistsContaining(_ player: Player) -> [Shortlist] {
+        shortlists.containing(player.id)
+    }
+
+    func isShortlisted(_ player: Player, in listID: UUID) -> Bool {
+        shortlists.first { $0.id == listID }?
+            .entries.contains { $0.playerID == player.id } ?? false
+    }
+
+    /// 목록을 **찍어서** 담거나 뺀다.
+    func toggleShortlist(_ player: Player, in listID: UUID) {
+        shortlists = shortlists.togglingShortlist(player.id, in: listID)
         persistShortlists()
+    }
+
+    /// 목록이 하나뿐일 때의 담기/빼기. 고를 것이 없으면 묻지 않는다.
+    ///
+    /// 목록이 여럿이면 **아무것도 하지 않는다.** 예전에는 보고 있던 목록에 말없이 넣었는데,
+    /// 검색 화면에서 별을 누르는 사람은 자기가 어느 목록을 보고 있었는지 알지 못한다 —
+    /// 담기는 했지만 어디에 담겼는지 모르는 상태가 된다. 그때는 화면이 목록을 묻는다.
+    func toggleShortlist(_ player: Player) {
+        guard shortlists.count == 1, let id = shortlists.first?.id else { return }
+        toggleShortlist(player, in: id)
     }
 
     func setStage(_ stage: Shortlist.Stage, for playerID: UInt32) {
@@ -149,9 +165,21 @@ final class AppModel {
     }
 
     func addShortlist(named name: String) {
-        let list = Shortlist(name: name.isEmpty ? "새 목록" : name)
+        let list = Shortlist(name: shortlists.uniqueShortlistName(name))
         shortlists.append(list)
         activeShortlistID = list.id
+        persistShortlists()
+    }
+
+    /// 목록을 지울 수 있는가. 규칙은 킷에 있다 — 화면은 단추를 잠그는 데 쓴다.
+    var canDeleteShortlist: Bool { shortlists.canDeleteShortlist }
+
+    /// 목록 하나를 통째로 지운다. **되돌릴 수 없다** — 화면이 먼저 물어본다.
+    func deleteShortlist(_ id: UUID) {
+        let after = shortlists.removingShortlist(id, active: activeShortlistID)
+        guard after.lists.count != shortlists.count else { return }
+        shortlists = after.lists
+        activeShortlistID = after.active
         persistShortlists()
     }
 

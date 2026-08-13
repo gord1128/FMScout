@@ -18,6 +18,9 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // 확인창은 창을 통째로 덮어야 한다 — 화면 조각에 붙이면 상단 바가 막 밖에 남는다.
+        // 설정은 별도 창이라 자기 것을 따로 갖는다.
+        .fmFloatingHost()
         // 어느 화면에서 이름을 누르든 상세가 열린다.
         .sheet(item: Binding(get: { model.selectedPlayer.map(PlayerBox.init) },
                              set: { model.selectedPlayer = $0?.player })) { box in
@@ -37,6 +40,9 @@ struct RootView: View {
                 PlayerDetailView(model: model, player: box.player)
             }
             .frame(width: 1080, height: 760)
+            // 시트는 뒤의 것을 덮으므로 창의 호스트가 그린 판은 여기 가려진다.
+            // 시트 안에서 뜨는 팝오버는 시트가 직접 들고 있어야 잘리지 않는다.
+            .fmFloatingHost()
         }
     }
 

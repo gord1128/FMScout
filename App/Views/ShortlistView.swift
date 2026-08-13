@@ -8,6 +8,7 @@ import FMScoutKit
 struct ShortlistView: View {
     @Bindable var model: AppModel
     @State private var newListName = ""
+    @Environment(\.confirm) private var confirm
 
     private var list: Shortlist? { model.activeShortlist }
 
@@ -19,28 +20,35 @@ struct ShortlistView: View {
         .background(FM.C.appBG)
     }
 
+    /// 지우기 전에 묻는다. **비어 있어도 묻는다** — 되돌릴 수 없는 것은 마찬가지고,
+    /// 사양이 그렇게 정했다. 다만 없는 선수를 세지는 않는다.
+    private func ask(_ l: Shortlist) {
+        // 이름이 길어도 대화상자가 넓어지거나 제목이 세 줄이 되면 안 된다.
+        let name = l.name.count > 24 ? l.name.prefix(24) + "…" : l.name[...]
+        confirm(FMConfirm(
+            title: "'\(name)' 목록을 지울까요?",
+            message: l.entries.isEmpty
+                ? FMConfirm.message("비어 있는 목록입니다.")
+                : FMConfirm.message(
+                    "담아 둔 선수 \(l.entries.count)명이 함께 지워집니다.",
+                    "선수 자체는 게임에 그대로 있고, 다른 목록에도 담아 두었다면 그쪽은 남습니다."),
+            verb: "지우기",
+            accessibilityVerb: "\(l.name) 목록 지우기",
+            action: { model.deleteShortlist(l.id) }))
+    }
+
     private var lists: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("목록").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
                 .padding(.bottom, 6)
+            // 줄 전체가 Button이면 그 안의 지우기 단추가 눌리지 않는다. 같은 파일의
+            // `ShortlistRow`처럼 줄은 탭으로 고르고, 단추는 진짜 단추로 둔다.
             ForEach(model.shortlists) { l in
-                Button { model.activeShortlistID = l.id } label: {
-                    HStack(alignment: .top, spacing: 10) {
-                        Text(l.name)
-                            .font(FM.F.sans(13, l.id == list?.id ? .semibold : .regular))
-                            .foregroundStyle(l.id == list?.id ? FM.C.accent : FM.C.ink2)
-                            .multilineTextAlignment(.leading)
-                        Spacer(minLength: 4)
-                        Text("\(l.entries.count)")
-                            .font(FM.F.mono(12)).foregroundStyle(FM.C.inkGhost)
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(l.id == list?.id ? FM.C.accentSoft : .clear,
-                                in: RoundedRectangle(cornerRadius: FM.R.button))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                ListRow(list: l,
+                        selected: l.id == list?.id,
+                        canDelete: model.canDeleteShortlist,
+                        select: { model.activeShortlistID = l.id },
+                        delete: { ask(l) })
             }
             HStack(spacing: 6) {
                 TextField("새 목록", text: $newListName)
@@ -79,7 +87,8 @@ struct ShortlistView: View {
                     LazyVStack(spacing: 0) {
                         ForEach(list.entries) { e in
                             if let p = model.player(id: e.playerID) {
-                                ShortlistRow(model: model, player: p, entry: e)
+                                ShortlistRow(model: model, player: p, entry: e,
+                                             listID: list.id)
                                     .overlay(alignment: .bottom) {
                                         Rectangle().fill(FM.C.divider).frame(height: 1)
                                     }
@@ -107,10 +116,58 @@ struct ShortlistView: View {
     }
 }
 
+/// 사이드바의 목록 한 줄.
+private struct ListRow: View {
+    let list: Shortlist
+    let selected: Bool
+    let canDelete: Bool
+    let select: () -> Void
+    let delete: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text(list.name)
+                .font(FM.F.sans(13, selected ? .semibold : .regular))
+                .foregroundStyle(selected ? FM.C.accent : FM.C.ink2)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 4)
+            Text("\(list.entries.count)")
+                .font(FM.F.mono(12)).foregroundStyle(FM.C.inkGhost)
+            // 자리는 늘 잡아 둔다. 마우스가 지날 때만 자리가 생기면 이름과 개수가
+            // 그때마다 밀린다.
+            Button(action: delete) {
+                Image(systemName: "trash")
+                    .font(.system(size: 11))
+                    .foregroundStyle(canDelete ? FM.C.inkFaint : FM.C.inkGhost)
+            }
+            .buttonStyle(.plain)
+            .disabled(!canDelete)
+            .opacity(hovering ? 1 : 0)
+            .fmTooltip(canDelete ? "목록 삭제" : "목록은 하나는 있어야 합니다")
+            .frame(width: 14)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(selected ? FM.C.accentSoft : .clear,
+                    in: RoundedRectangle(cornerRadius: FM.R.button))
+        .contentShape(Rectangle())
+        .onTapGesture(perform: select)
+        .onHover { hovering = $0 }
+        // 마우스를 올려야만 보이는 것은 오른쪽 단추로도 닿아야 한다.
+        .contextMenu {
+            Button("목록 삭제", role: .destructive, action: delete).disabled(!canDelete)
+        }
+    }
+}
+
 struct ShortlistRow: View {
     let model: AppModel
     let player: Player
     let entry: Shortlist.Entry
+    /// **보고 있는 목록.** 여기서 빼는 것은 이 목록에서 빼는 것이지, 담긴 곳 전부에서
+    /// 빼는 것이 아니다 — 한 선수가 여러 목록에 담길 수 있다.
+    let listID: UUID
     @State private var hovering = false
 
     var body: some View {
@@ -145,11 +202,11 @@ struct ShortlistRow: View {
                 .frame(width: 62, alignment: .trailing).fixedSize()
 
             Button {
-                model.toggleShortlist(player)
+                model.toggleShortlist(player, in: listID)
             } label: {
                 Image(systemName: "star.slash").foregroundStyle(FM.C.neutralBar)
             }
-            .buttonStyle(.plain).help("목록에서 빼기")
+            .buttonStyle(.plain).fmTooltip("이 목록에서 빼기")
             .frame(width: 40, alignment: .trailing)
         }
         .padding(.horizontal, 24).padding(.vertical, 13)

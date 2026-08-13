@@ -57,7 +57,15 @@ enum FM {
         static let warn = Color(hex: 0xC77E1E)
         static let warnBG = Color(hex: 0xFDF2E2)
         static let danger = Color(hex: 0xB4432F)
+        /// 파괴 버튼을 누르기 직전. `accent`/`accentHover`와 같은 관계다.
+        static let dangerHover = Color(hex: 0x963725)
         static let dangerBG = Color(hex: 0xFBEAE6)
+
+        /// 대화상자가 뒤 화면을 덮는 막.
+        static let scrim = Color(hex: 0x191A17).opacity(0.32)
+        /// 툴팁 바탕. 앱에서 유일하게 어두운 면이라 잉크색을 그대로 쓴다.
+        static let tooltipBG = Color(hex: 0x191A17)
+        static let tooltipText = Color(hex: 0xF6F6F4)
 
         /// 전술 화면의 잔디 위에서만 쓰는 색.
         ///

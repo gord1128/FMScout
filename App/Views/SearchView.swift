@@ -225,14 +225,12 @@ struct HitRow: View {
                 .frame(width: 76, alignment: .trailing).fixedSize()
 
             HStack(spacing: 6) {
-                Button {
-                    model.toggleShortlist(hit.player)
-                } label: {
+                ShortlistPicker(model: model, player: hit.player) {
                     Image(systemName: model.isShortlisted(hit.player) ? "star.fill" : "star")
                         .foregroundStyle(model.isShortlisted(hit.player)
                                          ? FM.C.accent : FM.C.neutralBar)
                 }
-                .buttonStyle(.plain).help("관심 선수")
+                .fixedSize()
                 Button {
                     model.toggleCompare(hit.player)
                 } label: {

@@ -63,16 +63,28 @@ struct PlayerDetailView: View {
             .fixedSize()
             .layoutPriority(1)
             VStack(spacing: 8) {
-                Button(model.isShortlisted(player) ? "관심 선수에서 빼기" : "관심 선수 추가") {
-                    model.toggleShortlist(player)
+                ShortlistPicker(model: model, player: player) {
+                    Text(shortlistLabel)
+                        .font(FM.F.sans(13, .medium)).foregroundStyle(.white)
+                        .padding(.horizontal, 14).padding(.vertical, 7)
+                        .background(FM.C.accent, in: RoundedRectangle(cornerRadius: FM.R.button))
                 }
-                .buttonStyle(.borderedProminent).tint(FM.C.accent)
+                .fixedSize()
                 Button("비교에 추가") { model.toggleCompare(player) }
                     .buttonStyle(.plain)
                     .font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.accent)
             }
         }
         .padding(.horizontal, 28).padding(.vertical, 24)
+    }
+
+    /// 목록이 여럿이면 "빼기"라고 적을 수 없다 — 어느 목록에서 뺄지 고르는 메뉴가 열린다.
+    private var shortlistLabel: String {
+        let held = model.shortlistsContaining(player)
+        if model.shortlists.count <= 1 {
+            return held.isEmpty ? "관심 선수 추가" : "관심 선수에서 빼기"
+        }
+        return held.isEmpty ? "관심 선수에 담기" : "담긴 목록 \(held.count)개"
     }
 
     private var initials: String {
