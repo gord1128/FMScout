@@ -68,9 +68,18 @@ cp "$PROBE" "$OUT/game/BepInEx/plugins/FMProbe/FMProbe.dll"
 # 설치본이 무엇인지 앱이 알아야 "설치됨 / 갱신 필요"를 가른다.
 BEP=$(strings "$GAME/BepInEx/core/BepInEx.Core.dll" 2>/dev/null \
       | grep -oE '6\.[0-9.]+-be\.[0-9]+' | head -1)
+# 플러그인의 진짜 버전. `version` 은 날짜라 갱신 여부를 가리는 데는 좋지만 화면에 보여 줄
+# 것이 못 된다 — 설정에 "설치됨 · 20260817"이라고 뜨던 것이 그것이다. 버전은 Probe.cs 의
+# 상수 하나가 출처다.
+PROBE_SRC=${FMPROBE_SRC:-"$HOME/Developer/FMProbe/Probe.cs"}
+PROBE_VER=$(grep -oE 'VERSION = "[0-9][0-9.]*"' "$PROBE_SRC" 2>/dev/null \
+            | grep -oE '[0-9][0-9.]+' | head -1)
+[ -z "$PROBE_VER" ] && echo "· 경고: $PROBE_SRC 에서 버전을 못 읽었다" >&2
+
 cat > "$OUT/manifest.json" <<JSON
 {
   "version": "$(date +%Y%m%d)",
+  "probe": "${PROBE_VER:-unknown}",
   "bepinex": "${BEP:-unknown}",
   "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }

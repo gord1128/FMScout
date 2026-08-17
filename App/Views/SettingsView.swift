@@ -208,8 +208,8 @@ private struct ConnectionSettings: View {
         switch installer.status {
         case .gameNotFound: "게임 못 찾음"
         case .notInstalled: "설치 안 됨"
-        case .installed(let v): "설치됨 · \(v)\(loadedSuffix)"
-        case .outdated(let installed, _): "새 버전 있음 · 지금 \(installed)"
+        case .installed(let v): "설치됨 · v\(v)\(loadedSuffix)"
+        case .outdated(let installed, let bundled): "새 버전 있음 · 지금 v\(installed) → v\(bundled)"
         }
     }
 
@@ -217,7 +217,10 @@ private struct ConnectionSettings: View {
     /// 새로 깔아도 게임을 다시 켜기 전까지는 옛 것이 돈다.
     private var loadedSuffix: String {
         guard let l = installer.loadedPlugin else { return "" }
-        return " · 게임에 물린 것 v\(l.version)"
+        // **같으면 적지 않는다.** 알아야 할 때는 다를 때다 — 새로 깔아도 게임을 다시 켜기
+        // 전까지는 옛 플러그인이 돌고, 그 차이가 사람을 헷갈리게 한다.
+        if case .installed(let v) = installer.status, v == l.version { return "" }
+        return " · 게임에 물린 것은 v\(l.version)"
     }
 
     private var statusDetail: String {

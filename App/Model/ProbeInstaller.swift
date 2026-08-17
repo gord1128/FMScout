@@ -122,18 +122,27 @@ final class ProbeInstaller {
         guard let installed = Self.manifestVersion(at: marker) else {
             status = .notInstalled; return
         }
+        // **날짜는 비교에만 쓴다.** 갱신 여부를 가리기에는 좋지만(순서가 있다) 화면에
+        // 보여 줄 것이 못 된다 — "설치됨 · 20260817"은 버전처럼 보이지만 버전이 아니다.
+        // 보여 주는 것은 플러그인이 스스로 밝힌 버전이다.
+        let shown = Self.manifest(at: marker, key: "probe") ?? installed
         if let bundled = bundledVersion, bundled > installed {
-            status = .outdated(installed: installed, bundled: bundled)
+            let newer = payload.flatMap {
+                Self.manifest(at: $0.appendingPathComponent("manifest.json"), key: "probe")
+            } ?? bundled
+            status = .outdated(installed: shown, bundled: newer)
         } else {
-            status = .installed(version: installed)
+            status = .installed(version: shown)
         }
     }
 
-    private static func manifestVersion(at url: URL) -> String? {
+    private static func manifestVersion(at url: URL) -> String? { manifest(at: url, key: "version") }
+
+    private static func manifest(at url: URL, key: String) -> String? {
         guard let data = try? Data(contentsOf: url),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return nil }
-        return json["version"] as? String
+        return json[key] as? String
     }
 
     // ── 설치 ────────────────────────────────────────────────────────────────
