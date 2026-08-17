@@ -48,7 +48,7 @@ func moreNavGroups(_ model: AppModel) -> [MoreNavGroup] {
 
     return [
         MoreNavGroup(label: "스쿼드", items: [
-            MoreNavItem(region: .squad, subtitle: "1군 전체 · 역할과 주급",
+            MoreNavItem(region: .squad, subtitle: "1군과 아래 팀 · 역할과 주급",
                         count: positive(model.plan?.entries.count), unit: "명"),
             MoreNavItem(region: .compare, subtitle: "2–4명 나란히",
                         count: positive(model.comparing.count), unit: "명"),

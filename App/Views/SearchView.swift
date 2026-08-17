@@ -95,6 +95,14 @@ struct SearchView: View {
                                 model.query.maxContractMonths == nil ? 12 : nil
                             run()
                         }
+                        // 기본으로 켜 두지 않는다. 이 풀은 3만 명이고 대부분 열여섯·열일곱
+                        // 살이라, 어떤 조건을 걸어도 목록이 그 나이로 덮인다.
+                        Chip(text: "리저브·유스 포함", selected: model.query.includeYouth) {
+                            model.query.includeYouth.toggle(); run()
+                        }
+                        Text("유스는 등번호가 없어 이 조건을 켜지 않으면 이름으로도 찾히지 않습니다.")
+                            .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 

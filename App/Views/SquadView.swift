@@ -2,41 +2,121 @@ import SwiftUI
 import FMScoutKit
 
 /// 선수단 — 최적 역할과 그 역할에서의 위치.
+///
+/// 1군 말고 **구단의 아래 팀도 여기서 본다.** 유스는 등번호가 없어 검색에도 스쿼드에도
+/// 들어오지 않았고, 그래서 자기 구단 유망주를 확인할 데가 앱에 한 곳도 없었다. 화면을
+/// 새로 만들지 않고 이 화면에 팀 전환을 붙인 이유는, 사용자가 찾을 곳이 여기이기 때문이다.
 struct SquadView: View {
     let model: AppModel
+    /// 어느 팀을 보고 있는가. `nil`이면 1군.
+    @State private var side: UInt32?
+
+    private var sides: [AcademySide] { model.academySides }
+    private var selected: AcademySide? { sides.first { $0.teamID == side } }
 
     var body: some View {
         ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if !sides.isEmpty { switcher }
+                if let selected {
+                    academy(selected)
+                } else {
+                    firstTeam
+                }
+            }
+            .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
+        }
+        .background(FM.C.appBG)
+        // 세이브가 바뀌면 팀 번호가 그대로일 이유가 없다. 없는 팀을 고른 채로 두면 빈 표가 뜬다.
+        .task(id: model.snapshot?.date) {
+            if side != nil && selected == nil { side = nil }
+        }
+    }
+
+    private var switcher: some View {
+        HStack(spacing: 6) {
+            Chip(text: "1군 \(model.plan?.entries.count ?? 0)명", selected: side == nil) {
+                side = nil
+            }
+            ForEach(sides) { s in
+                Chip(text: "\(s.label) \(s.players.count)명", selected: side == s.teamID) {
+                    side = s.teamID
+                }
+            }
+        }
+    }
+
+    // ── 1군 ─────────────────────────────────────────────────────────────────
+
+    private var firstTeam: some View {
+        Card(padding: 0) {
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    UppercaseLabel(text: "#").frame(width: 34, alignment: .leading)
+                    UppercaseLabel(text: "선수").frame(maxWidth: .infinity, alignment: .leading)
+                    UppercaseLabel(text: "나이").frame(width: 52, alignment: .leading)
+                    UppercaseLabel(text: "역할").frame(width: 150, alignment: .leading)
+                    UppercaseLabel(text: "적합도").frame(width: 92, alignment: .trailing)
+                    UppercaseLabel(text: "성장").frame(width: 56, alignment: .trailing)
+                    UppercaseLabel(text: "주급").frame(width: 84, alignment: .trailing)
+                }
+                .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 6)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(FM.C.dividerStrong).frame(height: 1)
+                }
+                ForEach(entries, id: \.player.id) { e in
+                    SquadRow(model: model, entry: e)
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(FM.C.divider).frame(height: 1)
+                        }
+                }
+            }
+        }
+    }
+
+    private var entries: [TransferPlan.Entry] {
+        (model.plan?.entries ?? []).sorted { $0.percentile > $1.percentile }
+    }
+
+    // ── 아래 팀 ──────────────────────────────────────────────────────────────
+
+    private func academy(_ s: AcademySide) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // 이 표를 어떻게 읽어야 하는지 먼저 말한다. 열여섯 살의 오늘 점수는 그 자체로는
+            // 아무것도 뜻하지 않아서, 기준을 모르면 전부 "형편없는 선수"로 읽힌다.
+            Text("적합도는 오늘, 성장 후는 성장이 끝난 뒤입니다. "
+                 + "판정은 그 역할 1군 주전 다음과 견준 것입니다.")
+                .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                .fixedSize(horizontal: false, vertical: true)
+
             Card(padding: 0) {
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
-                        UppercaseLabel(text: "#").frame(width: 34, alignment: .leading)
                         UppercaseLabel(text: "선수").frame(maxWidth: .infinity, alignment: .leading)
                         UppercaseLabel(text: "나이").frame(width: 52, alignment: .leading)
                         UppercaseLabel(text: "역할").frame(width: 150, alignment: .leading)
                         UppercaseLabel(text: "적합도").frame(width: 92, alignment: .trailing)
-                        UppercaseLabel(text: "성장").frame(width: 56, alignment: .trailing)
-                        UppercaseLabel(text: "주급").frame(width: 84, alignment: .trailing)
+                        UppercaseLabel(text: "성장 후").frame(width: 64, alignment: .trailing)
+                        UppercaseLabel(text: "1군 판정").frame(width: 116, alignment: .trailing)
                     }
                     .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 6)
                     .overlay(alignment: .bottom) {
                         Rectangle().fill(FM.C.dividerStrong).frame(height: 1)
                     }
-                    ForEach(entries, id: \.player.id) { e in
-                        SquadRow(model: model, entry: e)
+                    if s.players.isEmpty {
+                        Text("이 팀에서 역할을 잴 수 있는 선수가 없습니다.")
+                            .font(FM.F.sans(13)).foregroundStyle(FM.C.inkFaint)
+                            .padding(20)
+                    }
+                    ForEach(s.players) { p in
+                        AcademyRow(model: model, prospect: p)
                             .overlay(alignment: .bottom) {
                                 Rectangle().fill(FM.C.divider).frame(height: 1)
                             }
                     }
                 }
             }
-            .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
         }
-        .background(FM.C.appBG)
-    }
-
-    private var entries: [TransferPlan.Entry] {
-        (model.plan?.entries ?? []).sorted { $0.percentile > $1.percentile }
     }
 }
 
@@ -88,5 +168,61 @@ struct SquadRow: View {
         .contentShape(Rectangle())
         .onTapGesture { model.selectedPlayer = entry.player }
         .help(entry.reasons.joined(separator: "\n"))
+    }
+}
+
+struct AcademyRow: View {
+    let model: AppModel
+    let prospect: AcademyProspect
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(prospect.player.displayName)
+                    .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                Text(prospect.player.nationality ?? "")
+                    .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(prospect.age.map { "\($0)세" } ?? "—")
+                .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
+                .frame(width: 52, alignment: .leading)
+            Text(prospect.role.koreanName)
+                .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
+                .frame(width: 150, alignment: .leading).lineLimit(1)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Bar(value: prospect.percentile / 100).frame(width: 34)
+                Text(String(format: "%.1f", prospect.score))
+                    .font(FM.F.mono(14, .semibold)).foregroundStyle(FM.C.ink)
+                    .lineLimit(1).fixedSize()
+            }
+            .frame(width: 92, alignment: .trailing)
+            // 성장 여지가 아니라 도달점을 적는다. 유스는 오늘 점수가 낮은 것이 정상이라,
+            // 얼마 오르는지보다 어디까지 가는지가 판단할 값이다.
+            Text(String(format: "%.1f", prospect.grown))
+                .font(FM.F.mono(13))
+                .foregroundStyle(prospect.growth > 0 ? FM.C.accent : FM.C.inkFaint)
+                .frame(width: 64, alignment: .trailing)
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                StatusPill(text: prospect.readiness.koreanName, tone: tone)
+            }
+            .frame(width: 116, alignment: .trailing)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 13)
+        .background(hovering ? FM.C.sunken : FM.C.surface)
+        .onHover { hovering = $0 }
+        .contentShape(Rectangle())
+        .onTapGesture { model.selectedPlayer = prospect.player }
+    }
+
+    private var tone: StatusPill.Tone {
+        switch prospect.readiness {
+        case .now: .ok
+        case .afterGrowth: .warn
+        case .notSoon, .unknown: .neutral
+        }
     }
 }

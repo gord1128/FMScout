@@ -283,6 +283,21 @@ final class AppModel {
 
     var registration: SquadRegistration? { plan?.registration }
 
+    /// 구단의 아래 팀들 — 리저브와 나이대 팀.
+    ///
+    /// 전술과 무관하다. 유스는 자리가 굳지 않아 최적 역할로 재므로, 전술을 바꿔도 이 값은
+    /// 그대로다 — 그래서 전술 캐시를 버릴 때 이것까지 버리지 않는다.
+    var academySides: [AcademySide] {
+        guard let snapshot else { return [] }
+        if let cached = cachedAcademy, cachedAcademyDate == snapshot.date { return cached }
+        let sides = snapshot.academySides
+        cachedAcademy = sides
+        cachedAcademyDate = snapshot.date
+        return sides
+    }
+    private var cachedAcademy: [AcademySide]?
+    private var cachedAcademyDate: FMDate??
+
     /// 나이·커리어 곡선. 스냅샷 전체를 훑어 만들므로 한 번만 만들어 돌려 쓴다.
     var curves: (growth: DevelopmentCurve, aging: AgeCurve, careers: CareerCurve)? {
         guard let snapshot else { return nil }
