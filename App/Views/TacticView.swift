@@ -95,7 +95,7 @@ struct TacticView: View {
                 Text("전술").font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
                 Text(tactic == nil
                      ? "포메이션을 고르면 그 자리에 실제로 시킬 역할로 선수를 평가합니다."
-                     : "같은 열한 명을 공 소유 시와 비소유 시로 나눠 확인합니다. 점수는 보고 있는 쪽 기준입니다.")
+                     : "같은 열한 명을 공 소유 시와 미소유 시로 나눠 확인합니다. 점수는 보고 있는 쪽 기준입니다.")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
             }
             Spacer(minLength: 12)
@@ -176,7 +176,7 @@ struct TacticView: View {
                 }
                 Text(phase == .inPossession
                      ? "볼을 가졌을 때의 포메이션입니다. 아래 점수는 공 소유 시 역할 기준이고, 선수를 끌면 선 곳에 따라 자리 이름이 바뀝니다."
-                     : "볼을 잃었을 때 내려서는 포메이션입니다. 아래 점수는 공 비소유 시 역할 기준이고, 여기서 끈 것은 이쪽에만 남습니다.")
+                     : "볼을 잃었을 때 내려서는 포메이션입니다. 아래 점수는 공 미소유 시 역할 기준이고, 여기서 끈 것은 이쪽에만 남습니다.")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -391,7 +391,7 @@ struct TacticView: View {
             "\(fill.slot.position(in: phase).koreanName), "
             + (fill.player?.displayName ?? "미배정")
             + ", 공 소유 시 \(number(fill.score(in: .inPossession)))"
-            + ", 공 비소유 시 \(number(fill.score(in: .outOfPossession)))"))
+            + ", 공 미소유 시 \(number(fill.score(in: .outOfPossession)))"))
         .accessibilityHint("방향키로 옮깁니다. 옮긴 곳에 따라 자리 이름이 바뀝니다")
         .position(x: size.width * spot.x / 100, y: size.height * spot.y / 100)
         // 끄는 동안에는 애니메이션을 끈다. 포인터를 620ms 뒤에서 따라오면 놓을 자리를
@@ -452,7 +452,7 @@ struct TacticView: View {
 
     private func swings(_ xi: StartingXI) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("소유·비소유가 바뀔 때 가장 크게 흔들리는 선수")
+            Text("소유·미소유가 바뀔 때 가장 크게 흔들리는 선수")
                 .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink)
             let rows = xi.swings()
             if rows.isEmpty {
@@ -472,7 +472,7 @@ struct TacticView: View {
                         .font(FM.F.mono(14, .semibold))
                         .foregroundStyle(row.delta >= 0 ? FM.C.accent : FM.C.danger)
                         .frame(width: 56, alignment: .leading)
-                    Text(row.delta >= 0 ? "공 소유 시에 더 좋습니다" : "공 비소유 시에 떨어집니다")
+                    Text(row.delta >= 0 ? "공 소유 시에 더 좋습니다" : "공 미소유 시에 떨어집니다")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                     Spacer(minLength: 0)
                 }
@@ -514,7 +514,7 @@ struct TacticView: View {
 
                 HStack(spacing: 10) {
                     scoreCard("공 소유 시 점수", fill.score(in: .inPossession), warn: false)
-                    scoreCard("공 비소유 시 점수", fill.score(in: .outOfPossession),
+                    scoreCard("공 미소유 시 점수", fill.score(in: .outOfPossession),
                               warn: dropsSharply(fill))
                 }
 
@@ -558,7 +558,7 @@ struct TacticView: View {
         guard let d = fill.swing else { return "이 자리를 볼 수 있는 선수가 없습니다." }
         return d >= 0
             ? "\(signed(d)) · 공 소유 시가 더 강합니다"
-            : "\(signed(d)) · 공 비소유 시에 떨어집니다"
+            : "\(signed(d)) · 공 미소유 시에 떨어집니다"
     }
 
     /// 역할 고르개는 드롭다운이 아니라 칩이다. `Menu`/`Picker`는 이 앱 안에서 아무것도
