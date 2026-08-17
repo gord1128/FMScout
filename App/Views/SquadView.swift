@@ -85,7 +85,7 @@ struct SquadView: View {
             // 이 표를 어떻게 읽어야 하는지 먼저 말한다. 열여섯 살의 오늘 점수는 그 자체로는
             // 아무것도 뜻하지 않아서, 기준을 모르면 전부 "형편없는 선수"로 읽힌다.
             Text("적합도는 오늘, 성장 후는 성장이 끝난 뒤입니다. "
-                 + "판정은 그 역할 1군 주전 다음과 견준 것입니다.")
+                 + "판정은 그 역할 1군 주전 다음에 언제 닿는지이고, 여섯 해까지만 셉니다.")
                 .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -207,7 +207,7 @@ struct AcademyRow: View {
                 .frame(width: 64, alignment: .trailing)
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                StatusPill(text: prospect.readiness.koreanName, tone: tone)
+                StatusPill(text: prospect.verdict, tone: tone)
             }
             .frame(width: 116, alignment: .trailing)
         }
