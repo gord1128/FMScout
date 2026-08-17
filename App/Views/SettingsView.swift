@@ -208,9 +208,16 @@ private struct ConnectionSettings: View {
         switch installer.status {
         case .gameNotFound: "게임 못 찾음"
         case .notInstalled: "설치 안 됨"
-        case .installed(let v): "설치됨 · \(v)"
+        case .installed(let v): "설치됨 · \(v)\(loadedSuffix)"
         case .outdated(let installed, _): "새 버전 있음 · 지금 \(installed)"
         }
+    }
+
+    /// 게임에 물린 플러그인. 디스크 상태와 다를 수 있어서 따로 적는다 —
+    /// 새로 깔아도 게임을 다시 켜기 전까지는 옛 것이 돈다.
+    private var loadedSuffix: String {
+        guard let l = installer.loadedPlugin else { return "" }
+        return " · 게임에 물린 것 v\(l.version)"
     }
 
     private var statusDetail: String {
@@ -686,7 +693,7 @@ private struct AboutSettings: View {
         VStack(alignment: .leading, spacing: 26) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("정보").font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
-                Text("FMScout \(appVersion)")
+                Text("FMScout \(appVersion)\(appBuild)")
                     .font(FM.F.mono(13)).foregroundStyle(FM.C.inkFaint)
             }
 
@@ -856,6 +863,20 @@ private struct LicenseSheet: View {
 
 private var appVersion: String {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+}
+
+/// 이 빌드를 언제 지었는지. 실행 파일의 수정 시각을 그대로 쓴다.
+///
+/// 번호만으로는 부족하다 — 같은 버전으로 여러 번 짓는 일이 흔하고, 그때 화면에 보이는
+/// 것이 똑같아서 새 빌드인지 확인할 길이 없다. 빌드 시스템을 건드리지 않고 답할 수 있는
+/// 가장 싼 방법이라 이걸 쓴다.
+private var appBuild: String {
+    guard let url = Bundle.main.executableURL,
+          let d = try? url.resourceValues(forKeys: [.contentModificationDateKey])
+              .contentModificationDate else { return "" }
+    let f = DateFormatter()
+    f.dateFormat = "yyyy-MM-dd HH:mm"
+    return " · 빌드 " + f.string(from: d)
 }
 
 // ── 조각 ────────────────────────────────────────────────────────────────────

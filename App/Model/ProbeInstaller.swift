@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import FMScoutKit
 #if canImport(AppKit)
 import AppKit
 #endif
@@ -27,6 +28,19 @@ final class ProbeInstaller {
         case installed(version: String)
         /// 깔려 있지만 앱이 들고 있는 것이 더 새롭다.
         case outdated(installed: String, bundled: String)
+    }
+
+    /// 게임에 **실제로 물려 있는** 플러그인. 디스크에 깔린 것이 아니라 로드된 것이다.
+    ///
+    /// 둘은 다를 수 있고, 그 차이가 사람을 헷갈리게 한다 — 새 DLL 을 넣어도 게임을 다시
+    /// 켜기 전까지는 옛 플러그인이 돌고 있는데, 앱은 디스크만 보고 "설치됨"이라고 말했다.
+    /// 플러그인이 뜰 때 스스로 적어 두는 파일을 읽는다.
+    var loadedPlugin: (version: String, at: String)? {
+        guard let d = try? Data(contentsOf: ProbeFiles.directory
+                .appendingPathComponent("plugin.json")),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: String],
+              let v = j["version"] else { return nil }
+        return (v, j["loadedAt"] ?? "")
     }
 
     private(set) var status: Status = .gameNotFound
