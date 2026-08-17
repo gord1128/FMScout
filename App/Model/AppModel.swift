@@ -462,8 +462,18 @@ final class AppModel {
         let read = await Task.detached(priority: .userInitiated) { () -> Read in
             // 덤프가 있으면 먼저 보관한다 — 지나간 인게임 날짜는 다시 읽을 수 없다.
             let dump = DumpLoader.defaultURL
+            // **보관 결과를 버리지 않는다.** 예전에는 `_ =` 로 흘려보냈다. 그래서 덤프는
+            // 멀쩡히 새로 떴는데 인게임 날짜를 못 읽어 보관되지 않으면, 화면이 옛 스냅샷
+            // 그대로인 채 아무 말도 하지 않았다 — 사용자에게는 "덤프가 안 된다"로 보인다.
+            // 실제로 그 일이 있었다(FindGameDate 가 달력 두 슬롯이 같으면 0을 내던 시절).
+            var archiveNote: String?
             if FileManager.default.fileExists(atPath: dump.path) {
-                _ = try? store.archive(dumpAt: dump)
+                switch try? store.archive(dumpAt: dump) {
+                case .undatable:
+                    archiveNote = "새로 읽었지만 인게임 날짜를 알아내지 못해 보관하지 못했습니다. "
+                        + "화면은 마지막 스냅샷 그대로입니다."
+                default: break
+                }
             }
             let refs = store.all()
 
@@ -472,7 +482,7 @@ final class AppModel {
             if let latest = refs.last {
                 do {
                     return Read(refs: refs, snapshot: try store.load(latest),
-                                lastRead: latest.capturedAt, error: nil)
+                                lastRead: latest.capturedAt, error: archiveNote)
                 } catch {
                     return Read(refs: refs, snapshot: nil, lastRead: nil,
                                 error: "스냅샷을 읽지 못했습니다: \(error.localizedDescription)")
