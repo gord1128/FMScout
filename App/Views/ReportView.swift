@@ -109,7 +109,23 @@ struct ReportView: View {
         }
     }
 
+    /// 판단 근거 레일. **본문과 따로 구른다.**
+    ///
+    /// 예전에는 이 레일이 `ScrollView` 없이 서 있었다. 항목 일곱 개가 전부
+    /// `fixedSize(vertical:)`라 레일이 요구하는 최소 높이가 900px을 넘었고, 창이 그보다
+    /// 낮으면 셸의 `VStack`이 넘쳐서 **상단 바가 창 위로 밀려나 사라졌다.** 화면 하나가
+    /// 앱의 길잡이를 통째로 지운 셈이다 — 레일은 구르고, 셸은 넘침을 막는다.
     private var rationale: some View {
+        ScrollView {
+            rationaleBody
+        }
+        .frame(width: 320)
+        .frame(maxHeight: .infinity)
+        .background(FM.C.sunken)
+        .overlay(alignment: .leading) { Rectangle().fill(FM.C.border).frame(width: 1) }
+    }
+
+    private var rationaleBody: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("판단 근거").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
             factor("순위 기준", "한 명이 덮는 자리 **전부**에서 지금 우리 최고 대비 얻는 "
@@ -131,18 +147,15 @@ struct ReportView: View {
                    + "팔고 나면 살 수 있기 때문입니다.")
             factor("현실성", "우리보다 명성이 높은 클럽 선수는 기본적으로 뺍니다. "
                    + "점수가 아니라 걸러내기입니다.")
-            Spacer()
             VStack(alignment: .leading, spacing: 6) {
                 Divider().overlay(FM.C.borderSoft)
                 Text(provenance).font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.top, 8)
         }
         .padding(.horizontal, 22).padding(.vertical, 26)
-        .frame(width: 320)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(FM.C.sunken)
-        .overlay(alignment: .leading) { Rectangle().fill(FM.C.border).frame(width: 1) }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func factor(_ title: String, _ body: String) -> some View {

@@ -25,7 +25,16 @@ struct CommandLayout: View {
             // 대시보드도 다른 구역과 똑같이 여기로 내려보낸다. 예전에는 대시보드만 이 셸이
             // 직접 그리는 특례였고, 그래서 화면을 그리는 길이 두 벌이었다 — 한쪽만 손보다가
             // 상단 탭이 밑줄만 옮기고 본문은 그대로인 기간이 실제로 있었다. 길은 하나여야 한다.
-            SectionContent(model: model, section: section, question: $question)
+            // **화면 하나가 상단 바를 지울 수 없게 한다.** `VStack`은 자식들이 요구하는
+            // 최소 높이의 합이 창보다 크면 넘치고, 그 넘침은 위아래로 갈린다 — 상단 바가
+            // 창 위로 밀려 통째로 사라진다. AI 리포트에서 실제로 그랬다(오른쪽 레일이
+            // 요구하는 높이가 창 높이보다 컸다). `GeometryReader`는 제안받은 크기를 그대로
+            // 차지하므로 본문이 아무리 커도 셸은 넘치지 않고, 넘치면 본문 안에서 잘린다.
+            GeometryReader { geo in
+                SectionContent(model: model, section: section, question: $question)
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                    .clipped()
+            }
         }
         .coordinateSpace(.named(Self.shell))
         // 팝오버는 오버레이로 얹는다. `ZStack`에 넣으면 본문의 크기 계산에 끼어든다.
