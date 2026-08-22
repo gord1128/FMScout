@@ -232,6 +232,9 @@ struct PlayerDetailView: View {
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // 앞으로(성장 전망) 다음에 지금(이번 시즌). 한 칸이 시간축을 이룬다.
+            Divider().overlay(FM.C.divider).padding(.vertical, 4)
+            season
         }
         .padding(.horizontal, 24).padding(.vertical, 22)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -257,6 +260,94 @@ struct PlayerDetailView: View {
             ? "이 나이대는 아직 은퇴가 이유가 되지 않습니다."
             : "이 나이·포지션의 평균 잔여 커리어는 \(String(format: "%.0f", left))년입니다."
         return (rating.score, then, rating.role.koreanName, career)
+    }
+
+    // ── 이번 시즌 ───────────────────────────────────────────────────────────
+
+    /// 능력치가 말하는 것과 실제로 해낸 것을 나란히 놓는다.
+    ///
+    /// 비교 풀은 **그 선수 자신의 리그**다. 챔피언십의 평점 7.2와 프리미어의 7.2는
+    /// 다른 뜻이고, 두 백분위가 같은 풀에서 나와야 나란히 놓을 수 있다.
+    private var season: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("이번 시즌").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+
+            if let s = player.season {
+                HStack(spacing: 22) {
+                    stat("출전", "\(s.appearances)")
+                    stat("출전 분", "\(s.minutes)")
+                    stat("평점", s.averageRating.map { String(format: "%.2f", $0) } ?? "—")
+                }
+                if let v = verdict {
+                    gapBars(v)
+                } else {
+                    // 표본이 얇으면 판정을 내지 않는다. 여기서 0을 그리면 "못한다"로 읽힌다.
+                    Text("아직 견줄 만큼 뛰지 않았습니다.")
+                        .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                }
+            } else {
+                Text("이번 시즌 출전 기록이 없습니다.")
+                    .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+            }
+        }
+    }
+
+    /// 격차를 "갈렸다"고 부를 선. 백분위 15%p 아래는 표본 잡음과 구분되지 않는다.
+    private static let gapThreshold = 15.0
+
+    private func gapBars(_ v: ProductionVerdict) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            percentileRow("할 수 있는 것", v.abilityPercentile, FM.C.barNeutral)
+            // **색과 문구가 같은 선을 쓴다.** 부호만 보고 칠하면 −2%p 에도 경고색이 붙어,
+            // "대체로 맞습니다"라고 쓰인 옆에서 막대만 위험을 말하게 된다.
+            percentileRow("해낸 것", v.productionPercentile, tone(v))
+            Text(gapSentence(v))
+                .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .overlay(RoundedRectangle(cornerRadius: FM.R.tile)
+            .stroke(FM.C.borderSoft, lineWidth: 1))
+    }
+
+    private func percentileRow(_ label: String, _ pct: Double, _ fill: Color) -> some View {
+        HStack(spacing: 10) {
+            Text(label).font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
+                .frame(width: 78, alignment: .leading)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(FM.C.dividerStrong).frame(height: 8)
+                    Capsule().fill(fill)
+                        .frame(width: geo.size.width * pct / 100, height: 8)
+                }
+                .frame(height: 8)
+            }
+            .frame(height: 8)
+            Text("\(Int(pct.rounded()))%").font(FM.F.mono(12))
+                .foregroundStyle(FM.C.ink).frame(width: 38, alignment: .trailing)
+        }
+    }
+
+    private func tone(_ v: ProductionVerdict) -> Color {
+        if v.gap >= Self.gapThreshold { return FM.C.accent }
+        if v.gap <= -Self.gapThreshold { return FM.C.warn }
+        return FM.C.barNeutral
+    }
+
+    /// 격차를 숫자로만 두면 뜻이 안 온다. 다만 몇 경기짜리 표본인지도 함께 말한다.
+    private func gapSentence(_ v: ProductionVerdict) -> String {
+        let who = "\(v.role.koreanName) 기준 \(v.sampleSize)명"
+        if v.gap >= Self.gapThreshold { return "능력치가 말하는 것보다 잘하고 있습니다 (\(who))." }
+        if v.gap <= -Self.gapThreshold { return "능력치만큼 해내지 못하고 있습니다 (\(who))." }
+        return "능력치와 실적이 대체로 맞습니다 (\(who))."
+    }
+
+    private var verdict: ProductionVerdict? {
+        guard let snapshot = model.snapshot,
+              let league = player.league,
+              let role = rating?.role else { return nil }
+        return ProductionVerdict(player: player, role: role,
+                                 pool: snapshot.pool(.league(league)))
     }
 
     // ── 비슷한 선수 ─────────────────────────────────────────────────────────
