@@ -146,9 +146,42 @@ struct PlayerDetailView: View {
                         .frame(width: 22, alignment: .trailing)
                 }
             }
+            Divider().overlay(FM.C.divider).padding(.vertical, 4)
+            traits
         }
         .padding(.horizontal, 24).padding(.vertical, 22)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // ── 선호 플레이 ─────────────────────────────────────────────────────────
+
+    /// 능력치가 "무엇을 할 수 있는가"라면 이쪽은 "어떻게 뛰는가"다.
+    ///
+    /// 능력치 바로 아래 둔다 — 둘이 합쳐져야 어떤 선수인지가 되고, 역할 점수가 같은
+    /// 두 선수를 가르는 것도 이쪽이다. 라인을 타는 윙어와 안으로 파고드는 윙어는
+    /// 점수로는 구분되지 않는다.
+    ///
+    /// **알약 태그가 아니라 한 줄씩 나열한다.** 문구가 문장형이라 가장 긴 것이 서른세
+    /// 자다("필요 시 상대 페널티 박스에…"). 좁은 칸에서 알약으로 싸면 두세 줄로 접히면서
+    /// 경계가 뭉개진다. 게임도 한 줄씩 보여 준다.
+    private var traits: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("선호 플레이").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+            if player.traits.isEmpty {
+                Text("선호하는 플레이가 없습니다.")
+                    .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+            } else {
+                ForEach(player.traits, id: \.self) { t in
+                    HStack(alignment: .top, spacing: 8) {
+                        Circle().fill(FM.C.accent).frame(width: 4, height: 4)
+                            .padding(.top, 6)
+                        Text(t.koreanName)
+                            .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
     }
 
     private func color(for value: Int) -> Color {
