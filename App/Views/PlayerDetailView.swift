@@ -11,6 +11,9 @@ struct PlayerDetailView: View {
     let player: Player
 
     private var rating: RoleRating? { player.bestRole() }
+    /// 시즌 기록을 총량으로 볼지 90분당으로 볼지. **기본은 90분당이다** — 총량으로
+    /// 줄 세우면 그냥 많이 뛴 선수가 이긴다.
+    @State private var seasonBasis = "per90"
 
     var body: some View {
         ScrollView {
@@ -23,6 +26,10 @@ struct PlayerDetailView: View {
                     growth
                     Divider().overlay(FM.C.dividerStrong)
                     rail
+                }
+                if player.season?.hasDetail == true {
+                    Divider().overlay(FM.C.dividerStrong)
+                    seasonTable
                 }
             }
         }
@@ -381,6 +388,118 @@ struct PlayerDetailView: View {
               let role = rating?.role else { return nil }
         return ProductionVerdict(player: player, role: role,
                                  pool: snapshot.pool(.league(league)))
+    }
+
+    // ── 시즌 기록 ───────────────────────────────────────────────────────────
+
+    /// 시즌 동안 실제로 쌓인 경기 데이터.
+    ///
+    /// **기본이 90분당인 이유**: 총량으로 줄 세우면 그냥 많이 뛴 선수가 이긴다. 스무 경기에
+    /// 키패스 40회(90분당 2.0)가 마흔 경기에 60회(90분당 1.5)보다 더 만들어 내는 선수다.
+    /// 비율(성공률)은 어느 쪽을 골라도 그대로다 — 원래 나눗셈이라 시간에 안 흔들린다.
+    ///
+    /// 이벤트 단위 자료는 게임 메모리에 없다. 그래서 **패스맵 같은 것은 만들 수 없고**,
+    /// 여기 있는 것은 전부 시즌 누계와 거기서 나온 비율이다.
+    private var seasonTable: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center) {
+                Text("시즌 기록").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                Spacer()
+                FMSegment(options: [("total", "총량"), ("per90", "90분당")],
+                          selection: $seasonBasis)
+            }
+            if let s = player.season {
+                let cols = statGroups(s)
+                HStack(alignment: .top, spacing: 28) {
+                    ForEach(Array(cols.enumerated()), id: \.offset) { _, group in
+                        VStack(alignment: .leading, spacing: 7) {
+                            UppercaseLabel(text: group.title)
+                            ForEach(group.rows, id: \.0) { row in
+                                HStack(spacing: 8) {
+                                    Text(row.0).font(FM.F.sans(12))
+                                        .foregroundStyle(FM.C.inkMuted)
+                                        .frame(width: 92, alignment: .leading).lineLimit(1)
+                                    Spacer(minLength: 0)
+                                    Text(row.1).font(FM.F.mono(12))
+                                        .foregroundStyle(FM.C.ink)
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 24).padding(.vertical, 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 화면에 낼 묶음. **값이 없는 줄은 아예 만들지 않는다** — 필드 플레이어에게
+    /// 클린시트 0을 그리면 그게 성적으로 읽힌다.
+    private func statGroups(_ s: SeasonStats) -> [(title: String, rows: [(String, String)])] {
+        let per90 = seasonBasis == "per90"
+        func n(_ label: String, _ v: Int) -> (String, String)? {
+            v == 0 ? nil : (label, per90 ? f(s.per90(v)) : "\(v)")
+        }
+        func f(_ v: Double) -> String { String(format: "%.2f", v) }
+        func pct(_ label: String, _ v: Double?) -> (String, String)? {
+            v.map { (label, String(format: "%.0f%%", $0)) }
+        }
+        // **소수 값도 같은 잣대로 바꾼다.** 정수만 90분당으로 돌리고 거리·xG 를 총량으로
+        // 두면 한 칸에 두 단위가 섞여, 90분당 표에 시즌 총 이동거리가 앉는다.
+        func dec(_ label: String, _ v: Double, _ digits: Int = 2) -> (String, String)? {
+            guard v != 0 else { return nil }
+            return (label, String(format: "%.\(digits)f", per90 ? s.per90(v) : v))
+        }
+
+        var general: [(String, String)?] = [
+            ("출전", "\(s.appearances)"), ("선발", "\(s.starts)"),
+            ("출전 분", "\(s.minutes)"),
+            s.averageRating.map { ("평점", String(format: "%.2f", $0)) },
+            n("경고", s.yellowCards), n("퇴장", s.redCards), n("POM", s.playerOfTheMatch),
+        ]
+        // 골키퍼에게만 뜻이 있는 줄.
+        if player.isGoalkeeper {
+            general += [n("실점", s.goalsConceded), n("클린시트", s.cleanSheets),
+                        dec("실점 방어", s.expectedGoalsPrevented)]
+        }
+        let attack: [(String, String)?] = [
+            n("득점", s.goals), n("도움", s.assists),
+            n("슈팅", s.shots), n("유효 슈팅", s.shotsOnTarget),
+            pct("유효 슈팅%", s.shotAccuracy), pct("슈팅 전환율", s.shotConversion),
+            dec("기대 득점", s.expectedGoals), dec("논PK 기대 득점", s.nonPenaltyExpectedGoals),
+            // 기대 대비는 시즌 누적의 차이라 90분당으로 나누면 뜻이 흐려진다 — 그대로 둔다.
+            s.goalsAboveExpected.map { ("기대 대비", String(format: "%+.2f", $0)) },
+            n("박스밖 슈팅", s.shotsFromOutsideBox),
+        ]
+        let passing: [(String, String)?] = [
+            n("패스", s.passesAttempted), pct("패스 성공률", s.passAccuracy),
+            n("키 패스", s.keyPasses), n("전진 패스", s.progressivePasses),
+            pct("전진 패스 비율", s.progressiveShare),
+            dec("기대 도움", s.expectedAssists),
+            n("결정적 기회", s.clearCutChancesCreated),
+            n("크로스", s.crossesAttempted), pct("크로스 성공률", s.crossAccuracy),
+            n("드리블", s.dribbles),
+        ]
+        let defence: [(String, String)?] = [
+            n("태클", s.tacklesAttempted), pct("태클 성공률", s.tackleSuccess),
+            n("인터셉트", s.interceptions), n("블록", s.blocks), n("클리어", s.clearances),
+            n("헤더", s.headersAttempted), pct("헤더 성공률", s.headerSuccess),
+            n("압박", s.pressuresAttempted), pct("압박 성공률", s.pressureSuccess),
+            n("파울", s.foulsMade), pct("소유권 유지", s.possessionKept),
+        ]
+        let physical: [(String, String)?] = [
+            dec("이동 거리(km)", s.distanceKM, 1),
+            n("스프린트", s.sprints),
+            ("경기당 분", "\(s.minutes / max(1, s.appearances))"),
+        ]
+        return [("일반", general.compactMap { $0 }),
+                ("공격", attack.compactMap { $0 }),
+                ("패스", passing.compactMap { $0 }),
+                ("수비", defence.compactMap { $0 }),
+                ("피지컬", physical.compactMap { $0 })]
+            .filter { !$0.1.isEmpty }
+            .map { (title: $0.0, rows: $0.1) }
     }
 
     // ── 비슷한 선수 ─────────────────────────────────────────────────────────
