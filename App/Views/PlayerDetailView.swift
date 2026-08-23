@@ -40,11 +40,7 @@ struct PlayerDetailView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: 22) {
-            RoundedRectangle(cornerRadius: FM.R.card)
-                .fill(FM.C.accentSoft)
-                .frame(width: 76, height: 76)
-                .overlay(
-                    Text(initials).font(FM.F.mono(22, .semibold)).foregroundStyle(FM.C.accent))
+            avatar
             VStack(alignment: .leading, spacing: 6) {
                 Text(player.displayName)
                     .font(FM.F.screenTitle).foregroundStyle(FM.C.ink).lineLimit(1)
@@ -92,6 +88,29 @@ struct PlayerDetailView: View {
             return held.isEmpty ? "관심 선수에 담기" : "관심 선수에서 빼기"
         }
         return held.isEmpty ? "관심 선수에 담기" : "담긴 목록 \(held.count)개"
+    }
+
+    /// 얼굴 사진, 없으면 이름 첫 글자.
+    ///
+    /// **없을 때가 흔하다** — 이 기계의 팩으로도 열에 하나는 사진이 없고, 팩을 외장에
+    /// 두면 디스크를 안 꽂았을 때 통째로 없다. 그래서 사진은 있으면 좋은 것이지
+    /// 없으면 빈 칸이 되는 것이 아니다.
+    private var avatar: some View {
+        RoundedRectangle(cornerRadius: FM.R.card)
+            .fill(FM.C.accentSoft)
+            .frame(width: 76, height: 76)
+            .overlay {
+                if let url = model.portrait(for: player), let img = NSImage(contentsOf: url) {
+                    Image(nsImage: img)
+                        .resizable()
+                        // 얼굴 팩은 대개 세로가 길다. fill 로 채우고 넘치는 쪽을 잘라야
+                        // 사람 얼굴이 눌리지 않는다.
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    Text(initials).font(FM.F.mono(22, .semibold)).foregroundStyle(FM.C.accent)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: FM.R.card))
     }
 
     private var initials: String {

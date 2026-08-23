@@ -18,6 +18,8 @@ struct FMScoutApp: App {
                     // 덤프와 게임 실행을 지켜본다. 창을 닫아도 멈추지 않아야 해서
                     // 모델이 들고 있다 — 이 `task`는 시동만 건다.
                     model.startWatching()
+                    model.startAutoRefresh()
+                    model.loadPortraits()
                 }
         }
         .defaultSize(width: 1440, height: 900)

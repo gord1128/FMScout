@@ -596,6 +596,38 @@ final class AppModel {
     ///
     /// **읽어 오지는 않는다.** 게임이 막 떴을 때는 아직 세이브를 안 불렀을 때라 읽어 봐야
     /// 나올 것이 없다. 스냅샷은 보스가 누를 때 뜬다.
+    // ── 선수 사진 ───────────────────────────────────────────────────────────
+
+    /// FM 그래픽 폴더. 팩을 외장 디스크에 두는 사람이 많아 기본값이 안 맞을 수 있다.
+    var graphicsFolder: String = UserDefaults.standard.string(forKey: "graphicsFolder")
+        ?? (NSHomeDirectory() + "/Documents/Sports Interactive/Football Manager 2026/graphics") {
+        didSet {
+            UserDefaults.standard.set(graphicsFolder, forKey: "graphicsFolder")
+            loadPortraits()
+        }
+    }
+
+    /// 팩의 이름 규칙. 없으면 사진 대신 이름 첫 글자를 그린다.
+    private(set) var portraits: PortraitPacks?
+
+    /// **메인 스레드에서 하지 않는다.** 팩이 외장 디스크에 있으면 폴더를 훑는 데
+    /// 1초 남짓 걸리고, 그동안 창이 멎으면 켜자마자 멈춘 것처럼 보인다.
+    func loadPortraits() {
+        let folder = URL(fileURLWithPath: graphicsFolder)
+        Task.detached(priority: .utility) { [weak self] in
+            let packs = PortraitPacks(graphicsFolder: folder)
+            await MainActor.run { self?.portraits = packs }
+        }
+    }
+
+    /// 이 선수의 사진 파일. 팩이 없거나 그 선수 사진이 없으면 `nil`.
+    func portrait(for player: Player) -> URL? { portraits?.url(for: player.id) }
+
+    /// 인게임 날짜가 바뀌면 스스로 다시 읽을지. 끄면 예전처럼 버튼을 눌러야 한다.
+    var autoRefresh: Bool = UserDefaults.standard.object(forKey: "autoRefresh") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(autoRefresh, forKey: "autoRefresh") }
+    }
+
     var waitForGame: Bool = UserDefaults.standard.object(forKey: "waitForGame") as? Bool ?? true {
         didSet { UserDefaults.standard.set(waitForGame, forKey: "waitForGame") }
     }
@@ -646,6 +678,40 @@ final class AppModel {
         return (app?.localizedName ?? "").localizedCaseInsensitiveContains("Football Manager")
     }
     #endif
+
+    // ── 날짜가 바뀌면 알아서 다시 읽기 ──────────────────────────────────────
+
+    private var dateWatch: Task<Void, Never>?
+
+    /// 인게임 날짜가 바뀌면 스스로 다시 읽는다. 버튼을 누를 일이 없어진다.
+    ///
+    /// **날짜만 본다.** 전체 덤프는 96MB에 5초가 걸리므로 주기적으로 뜰 수 없지만,
+    /// 프로브가 적어 둔 날짜 하나를 읽는 것은 사실상 공짜다. 무거운 일은 값이
+    /// 바뀌었을 때만 한다.
+    ///
+    /// **창이 앞에 있을 때만 뜬다.** 사용자가 FM 을 하는 동안 뒤에서 5초짜리 덤프를
+    /// 시작하면 그쪽이 끊긴다. 남의 도구도 같은 선택을 했다("창 전환 시 자동 새로고침").
+    ///
+    /// **경기 중에는 어차피 바뀔 것이 없다.** 선수 레코드는 경기가 끝나야 갱신되므로
+    /// (FMProbe `OFFSETS-mac.md` 참고), 날짜가 넘어가는 순간이 곧 새로 읽을 순간이다.
+    func startAutoRefresh() {
+        guard dateWatch == nil else { return }
+        dateWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                await self?.refreshIfDayChanged()
+            }
+        }
+    }
+
+    private func refreshIfDayChanged() async {
+        guard autoRefresh, !isReadingFromGame, gameIsRunning else { return }
+        #if canImport(AppKit)
+        guard NSApplication.shared.isActive else { return }
+        #endif
+        guard let live = probe.gameDate(), let have = snapshot?.date, live != have else { return }
+        await readFromGame()
+    }
 
     private func gameAppeared(_ running: Bool) {
         guard waitForGame, snapshot != nil else { return }

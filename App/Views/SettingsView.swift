@@ -96,9 +96,20 @@ private struct ConnectionSettings: View {
 
             SettingsBlock {
                 connectionHeader
-                // 사양의 "게임이 저장될 때 자동으로 스냅샷"은 넣지 않았다. 그 값어치는
-                // 버튼 한 번을 아끼는 것뿐인데, 그 대가로 플레이 중에 게임을 읽어 끊기게
-                // 만든다. 읽는 시점은 보스가 정하는 편이 낫다.
+                // 예전에는 자동 스냅샷을 일부러 안 넣었다 — "플레이 중에 게임을 읽어
+                // 끊기게 만든다"는 이유였고, 그건 지금도 옳다. 그래서 되살릴 때 그 반대
+                // 이유를 없애는 쪽으로 만들었다: **이 창이 앞에 있을 때만 뜬다.** 사용자가
+                // FM 을 보고 있는 동안에는 아무 일도 하지 않는다.
+                SettingsRow(
+                    label: "날짜가 바뀌면 다시 읽기",
+                    detail: """
+                    인게임 날짜가 넘어가면 스스로 다시 읽습니다 — 버튼을 누를 일이 없어집니다. \
+                    이 창을 보고 있을 때만 뜨므로 경기 중에 끼어들지 않습니다. \
+                    경기 중에는 어차피 바뀌는 값이 없습니다 — 선수 기록은 경기가 끝나야 갱신됩니다.
+                    """) {
+                        FMToggle(isOn: Binding(get: { model.autoRefresh },
+                                               set: { model.autoRefresh = $0 }))
+                    }
                 SettingsRow(
                     label: "자동 연결",
                     detail: """
@@ -107,6 +118,12 @@ private struct ConnectionSettings: View {
                     """) {
                         FMToggle(isOn: Binding(get: { model.waitForGame },
                                                set: { model.waitForGame = $0 }))
+                    }
+                SettingsRow(
+                    label: "그래픽 폴더",
+                    detail: model.graphicsFolder,
+                    detailIsPath: true) {
+                        GhostButton(title: "바꾸기") { pickGraphicsFolder() }
                     }
                 SettingsRow(
                     label: "통화",
@@ -242,6 +259,18 @@ private struct ConnectionSettings: View {
         case .outdated: "갱신"
         default: "설치"
         }
+    }
+
+    /// 얼굴 팩이 든 폴더. 기본값은 FM 이 만드는 자리지만, 팩이 크다 보니 외장 디스크에
+    /// 두는 사람이 많다 — 이 기계의 팩도 46GB 라 외장에 있다.
+    private func pickGraphicsFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "선택"
+        panel.message = "FM 그래픽 폴더를 고르세요 (faces·logos가 들어 있는 폴더)"
+        if panel.runModal() == .OK, let url = panel.url { model.graphicsFolder = url.path }
     }
 
     private func pickGameFolder() {
