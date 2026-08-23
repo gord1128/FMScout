@@ -36,6 +36,28 @@ final class AppModel {
     private(set) var diff: SnapshotDiff?
 
     private let store = SnapshotStore()
+    /// 지나간 시즌. 스냅샷을 시즌으로 묶어 둔 것이라 따로 읽을 것이 없다.
+    let seasonArchive = SeasonArchive()
+
+    /// 지금 열려 있는 선수의 지난 시즌들. **한 사람 것만 들고 있는다** — 시즌 파일 하나가
+    /// 5MB고, 108,668명 전부를 메모리에 펴 두면 스냅샷을 한 벌 더 드는 셈이 된다.
+    private(set) var openPlayerSeasons: [SeasonArchive.Line] = []
+    private var openPlayerSeasonsFor: Player.ID?
+
+    /// 선수 시트가 열릴 때 부른다. 같은 선수면 아무 일도 하지 않는다.
+    func loadSeasons(for player: Player) async {
+        guard openPlayerSeasonsFor != player.id else { return }
+        openPlayerSeasonsFor = player.id
+        openPlayerSeasons = []
+        let archive = seasonArchive
+        let id = player.id
+        let lines = await Task.detached(priority: .userInitiated) {
+            archive.history(of: id)
+        }.value
+        // 그 사이에 다른 선수를 열었으면 늦게 온 답은 버린다.
+        guard openPlayerSeasonsFor == id else { return }
+        openPlayerSeasons = lines
+    }
     private let probe = ProbeBridge()
     private let shortlistStore = ShortlistStore()
     private let tacticStore = TacticStore()
@@ -491,6 +513,11 @@ final class AppModel {
                 }
             }
             let refs = store.all()
+
+            // 시즌 아카이브를 함께 갱신한다. **여기서 안 하면 시즌이 지나간 뒤에는
+            // 손쓸 수 없다** — 그때 남는 것은 이미 상세가 빠진 게임 화면뿐이다.
+            // 같은 스냅샷으로는 아무 일도 안 하므로 매번 불러도 된다.
+            try? SeasonArchive(store: store).rebuild()
 
             // 최신 보관본을 본다. 덤프 파일 자체보다 이쪽이 낫다 — 게임이 꺼져 있어도
             // 마지막으로 본 상태를 그대로 이어서 볼 수 있기 때문이다.

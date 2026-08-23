@@ -14,6 +14,8 @@ struct PlayerDetailView: View {
     /// 시즌 기록을 총량으로 볼지 90분당으로 볼지. **기본은 90분당이다** — 총량으로
     /// 줄 세우면 그냥 많이 뛴 선수가 이긴다.
     @State private var seasonBasis = "per90"
+    /// 어느 시즌을 보고 있는가. `nil`이면 이번 시즌.
+    @State private var pickedSeason: Int?
 
     var body: some View {
         ScrollView {
@@ -34,6 +36,10 @@ struct PlayerDetailView: View {
             }
         }
         .background(FM.C.surface)
+        .task(id: player.id) {
+            pickedSeason = nil
+            await model.loadSeasons(for: player)
+        }
     }
 
     // ── 헤더 ────────────────────────────────────────────────────────────────
@@ -423,12 +429,24 @@ struct PlayerDetailView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .center) {
                 Text("시즌 기록").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                if !pastSeasons.isEmpty {
+                    FMSegment(options: [("now", "이번 시즌")]
+                              + pastSeasons.map { (String($0.season.startYear), $0.season.label) },
+                              selection: seasonSelection)
+                }
                 Spacer()
                 FMSegment(options: [("total", "총량"), ("per90", "90분당")],
                           selection: $seasonBasis)
             }
+            if let line = viewedLine {
+                // 지난 시즌은 **그 시즌의 마지막으로 읽은 날** 기준이다. 시즌이 끝나기 전에
+                // 마지막으로 읽었다면 그 줄은 시즌 전체가 아니고, 그걸 안 적으면
+                // 게임 화면과 다른 숫자가 이유 없이 다른 것처럼 보인다.
+                Text("\(line.club ?? "무소속") · \(line.readOn.description) 기준")
+                    .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+            }
             competitionTable
-            if let s = player.season {
+            if let s = viewedSeason {
                 let cols = statGroups(s)
                 HStack(alignment: .top, spacing: 28) {
                     ForEach(Array(cols.enumerated()), id: \.offset) { _, group in
@@ -454,6 +472,37 @@ struct PlayerDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // ── 어느 시즌을 보고 있는가 ─────────────────────────────────────────────
+    //
+    // 게임은 시즌이 끝나면 상세를 안 남긴다. 지난 시즌 줄은 우리가 보관해 둔
+    // 스냅샷에서 온 것이라, **우리가 안 본 시즌은 여기 없다.**
+
+    /// 이번 시즌을 뺀 보관된 시즌들.
+    private var pastSeasons: [SeasonArchive.Line] {
+        guard let today = model.snapshot?.date else { return model.openPlayerSeasons }
+        let now = SeasonArchive.season(of: today)
+        return model.openPlayerSeasons.filter { $0.season != now }
+    }
+
+    private var viewedLine: SeasonArchive.Line? {
+        pickedSeason.flatMap { y in pastSeasons.first { $0.season.startYear == y } }
+    }
+
+    private var viewedSeason: SeasonStats? { viewedLine?.stats ?? player.season }
+
+    private var viewedByCompetition: [CompetitionKind: SeasonStats] {
+        if let line = viewedLine { return line.byCompetition }
+        var by = player.seasonByCompetition
+        if let s = player.season { by[.club] = s }
+        return by
+    }
+
+    /// `FMSegment` 는 문자열 하나를 다룬다. 고른 시즌이 없으면 `"now"`.
+    private var seasonSelection: Binding<String> {
+        Binding(get: { pickedSeason.map(String.init) ?? "now" },
+                set: { pickedSeason = $0 == "now" ? nil : Int($0) })
+    }
+
     /// 대회별 한 줄씩. **게임의 시즌 통계 카드와 같은 표**다.
     ///
     /// 아래 90분당 표는 전부 「전체(구단)」 하나를 푼 것이라, 그 숫자가 리그에서 나온
@@ -463,10 +512,9 @@ struct PlayerDetailView: View {
     /// 그건 우리가 잘못 더한 게 아니라 게임이 그렇게 센다.
     @ViewBuilder
     private var competitionTable: some View {
-        let lines = player.clubCompetitionLines
-            + [CompetitionKind.international, .friendly].compactMap { k in
-                player.season(in: k).map { (k, $0) }
-            }
+        let by = viewedByCompetition
+        let order = CompetitionKind.clubCompetitions + [.international, .friendly]
+        let lines = order.compactMap { k in by[k].map { (k, $0) } }
         if !lines.isEmpty {
             VStack(spacing: 0) {
                 competitionRow("대회", "경기", "골", "도움", "평점", head: true)
@@ -474,7 +522,7 @@ struct PlayerDetailView: View {
                     competitionRow(kind.koreanName, appearanceText(s),
                                    "\(s.goals)", "\(s.assists)", ratingText(s))
                 }
-                if let whole = player.season(in: .club) {
+                if let whole = by[.club] {
                     Divider().overlay(FM.C.divider).padding(.vertical, 4)
                     competitionRow(CompetitionKind.club.koreanName, appearanceText(whole),
                                    "\(whole.goals)", "\(whole.assists)", ratingText(whole),
