@@ -427,6 +427,7 @@ struct PlayerDetailView: View {
                 FMSegment(options: [("total", "총량"), ("per90", "90분당")],
                           selection: $seasonBasis)
             }
+            competitionTable
             if let s = player.season {
                 let cols = statGroups(s)
                 HStack(alignment: .top, spacing: 28) {
@@ -451,6 +452,73 @@ struct PlayerDetailView: View {
         }
         .padding(.horizontal, 24).padding(.vertical, 22)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 대회별 한 줄씩. **게임의 시즌 통계 카드와 같은 표**다.
+    ///
+    /// 아래 90분당 표는 전부 「전체(구단)」 하나를 푼 것이라, 그 숫자가 리그에서 나온
+    /// 것인지 컵에서 나온 것인지 알 수가 없었다. 여덟 경기 중 둘이 컵이면 이야기가 달라진다.
+    ///
+    /// 국가대표와 친선은 전체(구단)에 **들어가지 않는다.** 그래서 합이 안 맞아 보이는데,
+    /// 그건 우리가 잘못 더한 게 아니라 게임이 그렇게 센다.
+    @ViewBuilder
+    private var competitionTable: some View {
+        let lines = player.clubCompetitionLines
+            + [CompetitionKind.international, .friendly].compactMap { k in
+                player.season(in: k).map { (k, $0) }
+            }
+        if !lines.isEmpty {
+            VStack(spacing: 0) {
+                competitionRow("대회", "경기", "골", "도움", "평점", head: true)
+                ForEach(lines, id: \.0) { kind, s in
+                    competitionRow(kind.koreanName, appearanceText(s),
+                                   "\(s.goals)", "\(s.assists)", ratingText(s))
+                }
+                if let whole = player.season(in: .club) {
+                    Divider().overlay(FM.C.divider).padding(.vertical, 4)
+                    competitionRow(CompetitionKind.club.koreanName, appearanceText(whole),
+                                   "\(whole.goals)", "\(whole.assists)", ratingText(whole),
+                                   strong: true)
+                }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .background(FM.C.sunken)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(FM.C.borderSoft, lineWidth: 1))
+        }
+    }
+
+    /// 게임이 쓰는 표기 그대로 — `3 (2)` 는 선발 셋에 교체 둘이다. 교체가 없으면
+    /// 괄호를 안 쓴다(게임도 그렇게 쓴다).
+    private func appearanceText(_ s: SeasonStats) -> String {
+        s.substituteAppearances > 0
+            ? "\(s.starts) (\(s.substituteAppearances))"
+            : "\(s.starts)"
+    }
+
+    /// 평점이 매겨진 경기가 없으면 `—`. 0.00 으로 적으면 "형편없었다"로 읽힌다.
+    private func ratingText(_ s: SeasonStats) -> String {
+        s.averageRating.map { String(format: "%.2f", $0) } ?? "—"
+    }
+
+    private func competitionRow(_ name: String, _ apps: String, _ goals: String,
+                                _ assists: String, _ rating: String,
+                                head: Bool = false, strong: Bool = false) -> some View {
+        HStack(spacing: 0) {
+            Text(name)
+                .font(head ? FM.F.caption : FM.F.sans(12, strong ? .semibold : .regular))
+                .foregroundStyle(head ? FM.C.inkMuted : FM.C.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(Array([apps, goals, assists, rating].enumerated()), id: \.offset) { i, v in
+                Text(v)
+                    .font(head ? FM.F.caption : FM.F.mono(12))
+                    .foregroundStyle(head ? FM.C.inkMuted
+                                     : (i == 3 ? FM.C.accent : FM.C.ink))
+                    .frame(width: i == 0 ? 64 : 52, alignment: .trailing)
+            }
+        }
+        .padding(.vertical, 3)
     }
 
     /// 화면에 낼 묶음. **값이 없는 줄은 아예 만들지 않는다** — 필드 플레이어에게
@@ -555,6 +623,11 @@ struct PlayerDetailView: View {
                         ? model.money(player.agentFee) : nil)
             if player.internationalCaps > 0 {
                 contractRow("A매치", "\(player.internationalCaps)경기 \(player.internationalGoals)골")
+            }
+            // 통산은 계약과 같은 성격의 사실이다 — 오늘의 능력치가 아니라 이 사람이
+            // 지금까지 무엇을 했는가. 기록이 없는 어린 선수에게는 줄이 안 생긴다.
+            if let c = player.career, c.appearances > 0 {
+                contractRow("통산", "\(c.appearances)경기 \(c.goals)골")
             }
         }
     }
