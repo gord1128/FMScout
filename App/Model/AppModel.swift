@@ -130,6 +130,53 @@ final class AppModel {
         }
     }
 
+    // ── 스탯 테이블 ─────────────────────────────────────────────────────────
+
+    /// 스탯 테이블의 조건. **검색과 따로 둔다** — 한 객체를 나눠 쓰면 검색에서 건 나이
+    /// 조건이 스탯 표에 따라붙고, 그걸 눈치채려면 두 화면을 왔다 갔다 해야 한다.
+    var statQuery: PlayerQuery = {
+        var q = PlayerQuery()
+        // 다섯 경기. 이게 없으면 12분 뛴 선수가 모든 열에서 1등을 한다.
+        q.minMinutes = 450
+        // 발굴은 남의 선수만 보는 일이 아니다 — 우리 선수가 그 지표에서 어디쯤인지도
+        // 같은 표에서 보여야 판단이 된다.
+        q.excludeOwnClub = false
+        return q
+    }()
+
+    var statColumn: StatColumn = .averageRating
+    var statBasis: StatBasis = .per90
+    private(set) var statRows: [StatTable.Row] = []
+    private(set) var isComputingStats = false
+    private var statTask: Task<Void, Never>?
+    private var computedStats: (PlayerQuery, StatColumn, StatBasis, FMDate?)?
+
+    private var statLeaguesDefaulted = false
+
+    func computeStats() {
+        guard let snapshot else { statRows = []; return }
+        // **처음 열 때는 내 리그를 걸어 둔다.** 리그를 안 걸면 393개 리그의 1등이 위에
+        // 몰려서, 발굴이 아니라 리그 목록이 된다. 지우는 것은 사용자가 할 수 있다.
+        if !statLeaguesDefaulted {
+            statLeaguesDefaulted = true
+            statQuery.leagues = [snapshot.me.league]
+        }
+        let key = (statQuery, statColumn, statBasis, snapshot.date)
+        if let c = computedStats, c.0 == key.0, c.1 == key.1, c.2 == key.2, c.3 == key.3 { return }
+        computedStats = key
+        statTask?.cancel()
+        isComputingStats = true
+        let q = statQuery, col = statColumn, basis = statBasis
+        statTask = Task { [weak self] in
+            let rows = await Task.detached(priority: .userInitiated) {
+                snapshot.statRows(q, column: col, basis: basis)
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            self.statRows = rows
+            self.isComputingStats = false
+        }
+    }
+
     var shortlists: [Shortlist] = []
     var activeShortlistID: UUID?
 

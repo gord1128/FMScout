@@ -13,6 +13,7 @@ enum Region: String, CaseIterable, Identifiable {
     case compare = "선수 비교"
     case tactic = "전술"
     case squad = "선수단"
+    case stats = "스탯"
     case transfers = "이적 계획"
     case changes = "변화"
     case snapshots = "게임 연결"

@@ -56,6 +56,8 @@ func moreNavGroups(_ model: AppModel) -> [MoreNavGroup] {
                         count: nil, unit: ""),
         ]),
         MoreNavGroup(label: "데이터", items: [
+            MoreNavItem(region: .stats, subtitle: "성적으로 줄 세우기 · 리그 안 백분위",
+                        count: nil, unit: ""),
             MoreNavItem(region: .changes, subtitle: "스냅샷 두 개 비교",
                         count: positive(changeCount), unit: "건"),
             MoreNavItem(region: .snapshots, subtitle: "연결 상태 · 재정 · 스냅샷",

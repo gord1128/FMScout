@@ -67,6 +67,7 @@ struct SectionContent: View {
         case .compare: CompareView(model: model)
         case .tactic: TacticView(model: model)
         case .squad: SquadView(model: model)
+        case .stats: StatsView(model: model)
         case .transfers: TransferBoardView(model: model)
         case .changes: ChangesView(model: model)
         case .snapshots: SnapshotsView(model: model)

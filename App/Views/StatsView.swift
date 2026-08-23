@@ -1,0 +1,285 @@
+import SwiftUI
+import FMScoutKit
+
+/// 스탯 — 성적으로 선수를 찾는 표.
+///
+/// 선수 검색이 **할 수 있는 것**(능력치)으로 찾는다면 이쪽은 **해낸 것**(경기 기록)으로
+/// 찾는다. 선수 상세가 지표 예순 개를 보여 주지만 한 번에 한 명씩이라, "이 지표를 잘하는
+/// 선수가 누구인가"를 물을 데가 없었다.
+///
+/// 조건 패널은 선수 검색과 같은 뼈대를 쓰되 **조건 객체는 따로 든다**(`model.statQuery`).
+/// 한 객체를 나눠 쓰면 검색에서 건 나이 조건이 여기 따라붙고, 그걸 눈치채려면 두 화면을
+/// 오가야 한다.
+struct StatsView: View {
+    @Bindable var model: AppModel
+
+    private var rows: [StatTable.Row] { model.statRows }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            filters
+            results
+        }
+        .background(FM.C.appBG)
+        .task(id: model.snapshot?.date) { model.computeStats() }
+    }
+
+    private func run() { model.computeStats() }
+
+    // ── 조건 ────────────────────────────────────────────────────────────────
+
+    private var filters: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("조건").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
+
+                group("최소 출전 시간") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        FlowChips(items: [270, 450, 900]) { m in
+                            Chip(text: "\(m / 90)경기", selected: model.statQuery.minMinutes == m) {
+                                model.statQuery.minMinutes = m
+                                run()
+                            }
+                        }
+                        Chip(text: "제한 없음", selected: model.statQuery.minMinutes == nil) {
+                            model.statQuery.minMinutes = nil
+                            run()
+                        }
+                        // 남의 도구도 같은 함정을 밟았는지 똑같은 경고를 갖고 있다.
+                        if model.statQuery.minMinutes == nil {
+                            Text("출전 시간이 적은 선수가 90분당 순위를 왜곡합니다 — "
+                                 + "열두 분 뛰고 패스 서른 번 한 선수가 1등이 됩니다.")
+                                .font(FM.F.meta).foregroundStyle(FM.C.warn)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+
+                group("리그") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        FlowChips(items: leagueChoices) { lg in
+                            Chip(text: lg, selected: model.statQuery.leagues.contains(lg)) {
+                                if model.statQuery.leagues.contains(lg) {
+                                    model.statQuery.leagues.remove(lg)
+                                } else {
+                                    model.statQuery.leagues.insert(lg)
+                                }
+                                run()
+                            }
+                        }
+                        // 리그를 안 걸면 393개 리그의 1등이 위에 몰린다. 그게 왜 그런지
+                        // 말해 주지 않으면 정렬이 고장 난 것처럼 보인다.
+                        if model.statQuery.leagues.isEmpty {
+                            Text("리그를 고르지 않으면 리그마다의 1등이 먼저 옵니다 — "
+                                 + "백분위가 다 100%이기 때문입니다. 그 안에서는 센 리그 순입니다.")
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+
+                group("포지션") {
+                    FlowChips(items: Position.allCases.filter { $0 != .sw }) { p in
+                        Chip(text: p.koreanName,
+                             selected: model.statQuery.positions.contains(p)) {
+                            if model.statQuery.positions.contains(p) {
+                                model.statQuery.positions.remove(p)
+                            } else {
+                                model.statQuery.positions.insert(p)
+                            }
+                            run()
+                        }
+                    }
+                }
+
+                group("나이") {
+                    FlowChips(items: [21, 23, 25, 30]) { age in
+                        Chip(text: "\(age)세 이하", selected: model.statQuery.maxAge == age) {
+                            model.statQuery.maxAge = model.statQuery.maxAge == age ? nil : age
+                            run()
+                        }
+                    }
+                }
+
+                ForEach(StatColumn.Group.allCases, id: \.self) { g in
+                    group(g.rawValue) {
+                        FlowChips(items: StatColumn.all.filter { $0.group == g }) { c in
+                            Chip(text: c.koreanName, selected: model.statColumn == c) {
+                                model.statColumn = c
+                                run()
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 22).padding(.vertical, 20)
+        }
+        .frame(width: 268)
+        .background(FM.C.surface)
+        .overlay(alignment: .trailing) { Rectangle().fill(FM.C.border).frame(width: 1) }
+    }
+
+    /// 고를 수 있는 리그. **내 리그를 맨 앞에** 두고 나머지는 센 순서다 —
+    /// 393개를 다 내면 고르는 것이 일이 된다.
+    private var leagueChoices: [String] {
+        guard let snap = model.snapshot else { return [] }
+        var out = [snap.me.league]
+        for p in snap.leagues.ranked() where !out.contains(p.name) {
+            out.append(p.name)
+            if out.count == 14 { break }
+        }
+        // 고른 리그가 목록 밖이면 칩이 사라져 끌 수가 없다.
+        for lg in model.statQuery.leagues.sorted() where !out.contains(lg) { out.append(lg) }
+        return out
+    }
+
+    private func group<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            UppercaseLabel(text: title)
+            content()
+        }
+    }
+
+    // ── 표 ──────────────────────────────────────────────────────────────────
+
+    private var results: some View {
+        VStack(spacing: 0) {
+            header
+            if rows.isEmpty {
+                empty
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(rows.prefix(200).enumerated()), id: \.element.id) { i, row in
+                            StatRow(model: model, rank: i + 1, row: row,
+                                    column: model.statColumn, basis: model.statBasis)
+                                .overlay(alignment: .bottom) {
+                                    Rectangle().fill(FM.C.divider).frame(height: 1)
+                                }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center) {
+                Text(model.statColumn.koreanName)
+                    .font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
+                Text("\(rows.count)명").font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                Spacer()
+                // 비율은 이미 나눗셈이라 기준을 안 탄다. 고르개를 그리면 눌러도 아무 일이
+                // 없어서 고장으로 읽힌다.
+                if model.statColumn.takesBasis {
+                    FMSegment(options: [("total", "총량"), ("per90", "90분당")],
+                              selection: Binding(
+                                get: { model.statBasis == .per90 ? "per90" : "total" },
+                                set: { model.statBasis = $0 == "per90" ? .per90 : .total; run() }))
+                }
+            }
+            Text("**백분위는 그 선수 자신의 리그 안**에서 매깁니다 — 90분당 패스 시도가 "
+                 + "약한 리그와 강한 리그 사이에 두 배 넘게 차이 나서, 원값만으로는 리그를 "
+                 + "가로질러 견줄 수 없습니다.")
+                .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                .fixedSize(horizontal: false, vertical: true)
+            if !model.statQuery.tokens.isEmpty {
+                HStack(spacing: 6) {
+                    Text("조건").font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                    ForEach(model.statQuery.tokens, id: \.self) { t in
+                        Text(t)
+                            .font(FM.F.mono(12)).foregroundStyle(FM.C.accent)
+                            .padding(.horizontal, 9).padding(.vertical, 4)
+                            .background(FM.C.accentSoft, in: RoundedRectangle(cornerRadius: 5))
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .padding(.horizontal, 24).padding(.vertical, 18)
+        .background(FM.C.surface)
+        .overlay(alignment: .bottom) { Rectangle().fill(FM.C.border).frame(height: 1) }
+    }
+
+    private var empty: some View {
+        VStack(spacing: 8) {
+            if model.isComputingStats {
+                ProgressView().controlSize(.small)
+                Text("세는 중…").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+            } else {
+                Text("이 지표로 볼 수 있는 선수가 없습니다")
+                    .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+                // 왜 비었는지 말해 주지 않으면 사용자는 고장으로 읽는다. 이 지표는
+                // 세이브에 불러온 리그에서만 기록되므로 조건을 푸는 것으로는 안 채워진다.
+                if model.statColumn.isUniversal {
+                    Text("압박·스프린트·이동 거리 같은 지표는 **세이브에 불러온 리그에서만** "
+                         + "기록됩니다. 조건을 풀어도 안 채워지고, 다음 세이브에서 리그를 "
+                         + "더 불러야 생깁니다.")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 360)
+                } else {
+                    Text("가장 좁은 조건을 하나 풀어 보세요.")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// 표의 한 줄. **원값과 백분위를 한 칸에 같이** 둔다 — 원값이 크기를 말하고 백분위가
+/// 리그 보정을 맡는다. 둘 중 하나만 두면 "60회가 잘한 건가"에 답할 수 없거나
+/// (원값만) "그래서 몇 번인가"에 답할 수 없다(백분위만).
+struct StatRow: View {
+    let model: AppModel
+    let rank: Int
+    let row: StatTable.Row
+    let column: StatColumn
+    let basis: StatBasis
+    @State private var hovering = false
+
+    var body: some View {
+        Button { model.selectedPlayer = row.player } label: {
+            HStack(spacing: 0) {
+                Text("\(rank)")
+                    .font(FM.F.mono(12)).foregroundStyle(FM.C.inkGhost)
+                    .frame(width: 34, alignment: .trailing)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.player.displayName)
+                        .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                    Text("\(row.player.club ?? "무소속") · \(row.player.league ?? "")")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkFaint).lineLimit(1)
+                }
+                .padding(.leading, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(model.snapshot?.age(of: row.player).map { "\($0)세" } ?? "—")
+                    .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
+                    .frame(width: 54, alignment: .leading)
+
+                Text(row.player.season.map { "\($0.minutes)분" } ?? "—")
+                    .font(FM.F.mono(12)).foregroundStyle(FM.C.inkFaint)
+                    .frame(width: 72, alignment: .trailing)
+
+                Text(column.text(row.value, basis: basis))
+                    .font(FM.F.mono(14)).foregroundStyle(FM.C.ink)
+                    .frame(width: 84, alignment: .trailing)
+
+                // 표본이 얇은 리그에서는 백분위를 안 매긴다. 그 자리에 0%를 적으면
+                // "리그 최하위"라는 없는 사실이 생긴다.
+                Text(row.percentile.map { String(format: "%.0f%%", $0) } ?? "—")
+                    .font(FM.F.mono(13))
+                    .foregroundStyle(row.percentile == nil ? FM.C.inkGhost : FM.C.accent)
+                    .frame(width: 58, alignment: .trailing)
+            }
+            .padding(.horizontal, 24).padding(.vertical, 11)
+            .background(hovering ? FM.C.rowActive : .clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+}
