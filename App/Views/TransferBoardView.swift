@@ -313,8 +313,17 @@ struct CandidateRow: View {
                     }
                 }
                 Spacer(minLength: 8)
-                // 값이 없는 칸은 0으로 채우지 않고 통째로 뺀다.
-                if let share = share(of: t.player.guideValue) {
+                // **이적료가 전부가 아니다.** 유스·아마추어·비계약 선수는 이적료 없이
+                // 데려올 여지가 있어서, 예산 비율보다 이쪽이 먼저 눈에 들어와야 한다.
+                // 이 세이브에 그런 선수가 2만 3천 명이다.
+                if t.player.contractKind?.isFree == true {
+                    Text("이적료 없이")
+                        .font(FM.F.sans(11, .medium)).foregroundStyle(FM.C.accent)
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .background(FM.C.accentSoft).clipShape(Capsule())
+                        .frame(width: 76, alignment: .trailing)
+                } else if let share = share(of: t.player.guideValue) {
+                    // 값이 없는 칸은 0으로 채우지 않고 통째로 뺀다.
                     Text("예산의 \(share)%")
                         .font(FM.F.mono(12)).foregroundStyle(share <= 100 ? FM.C.accent : FM.C.warn)
                         .frame(width: 76, alignment: .trailing)

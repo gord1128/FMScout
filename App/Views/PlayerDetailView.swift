@@ -523,8 +523,60 @@ struct PlayerDetailView: View {
 
     // ── 비슷한 선수 ─────────────────────────────────────────────────────────
 
+    // ── 계약 ────────────────────────────────────────────────────────────────
+
+    /// 이 선수를 데려오는 데 실제로 드는 것.
+    ///
+    /// **이적료만 보면 절반만 본 것이다.** 재계약 때 한 번에 나가는 충성 보너스와
+    /// 계약에 딸린 에이전트 수수료가 따로 있다 — 자카는 충성 보너스만 £116만이다.
+    ///
+    /// 그리고 **계약 종류가 이적료를 없앨 수 있다.** 유스·아마추어·비계약 선수는
+    /// 이적료 없이 데려올 여지가 있고, 이 세이브에 그런 선수가 2만 3천 명이다.
+    private var contract: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("계약").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+            if let kind = player.contractKind {
+                HStack(spacing: 6) {
+                    Text(kind.koreanName).font(FM.F.sans(13)).foregroundStyle(FM.C.ink)
+                    if kind.isFree {
+                        Text("이적료 없이 가능")
+                            .font(FM.F.sans(11, .medium)).foregroundStyle(FM.C.accent)
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(FM.C.accentSoft)
+                            .clipShape(Capsule())
+                    }
+                }
+            }
+            contractRow("만료", player.contractExpiry.map(\.description))
+            contractRow("등번호", player.squadNumber.map(String.init))
+            contractRow("충성 보너스", player.loyaltyBonus > 0
+                        ? model.money(player.loyaltyBonus) : nil)
+            contractRow("에이전트 수수료", player.agentFee > 0
+                        ? model.money(player.agentFee) : nil)
+            if player.internationalCaps > 0 {
+                contractRow("A매치", "\(player.internationalCaps)경기 \(player.internationalGoals)골")
+            }
+        }
+    }
+
+    /// 값이 없으면 줄 자체를 만들지 않는다 — 대부분의 선수에게 충성 보너스가 없고,
+    /// 그 자리에 0을 적으면 "0원짜리 보너스"라는 없는 사실이 생긴다.
+    @ViewBuilder
+    private func contractRow(_ label: String, _ value: String?) -> some View {
+        if let value {
+            HStack(spacing: 8) {
+                Text(label).font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
+                    .frame(width: 84, alignment: .leading)
+                Spacer(minLength: 0)
+                Text(value).font(FM.F.mono(12)).foregroundStyle(FM.C.ink)
+            }
+        }
+    }
+
     private var rail: some View {
         VStack(alignment: .leading, spacing: 16) {
+            contract
+            Divider().overlay(FM.C.divider)
             Text("비슷한 선수").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
             Text("능력치의 **모양**이 닮은 순서입니다 — 총합이 아니라 무엇을 잘하는가 기준.")
                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
