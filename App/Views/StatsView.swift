@@ -399,18 +399,44 @@ struct EmblemView: View {
     }
 }
 
-/// 열어 둔 엠블럼. 목록이 스크롤될 때마다 디스크를 다시 치지 않게 한다.
+/// 열어 둔 엠블럼.
+///
+/// **원본을 그대로 들고 있지 않는다.** 엠블럼은 512×512인데 화면에서는 18pt로 그린다.
+/// 원본을 담아 두면 한 장이 1MB(512×512×4)이고, 표를 스크롤하며 구단이 쌓이면 수백 MB가
+/// 된다 — 보이지도 않는 해상도로.
+///
+/// 그래서 담을 때 **그리는 크기의 두 배**(레티나 몫)로 줄여서 담고, 개수도 묶어 둔다.
 @MainActor
 final class EmblemCache {
     static let shared = EmblemCache()
+
+    /// 담아 두는 한 변의 픽셀. 가장 크게 그리는 곳이 18pt라 레티나에서도 남는다.
+    private let side: CGFloat = 48
+    /// 몇 장까지 들고 있을 것인가. 한 화면에 200줄이 뜨고 구단은 그보다 적다.
+    private let limit = 300
+
     private var byPath = [String: NSImage]()
+    /// 넘칠 때 오래된 것부터 버리려면 들어온 순서를 알아야 한다.
+    private var order = [String]()
 
     func image(_ url: URL?) -> NSImage? {
         guard let url else { return nil }
         if let hit = byPath[url.path] { return hit }
-        guard let img = NSImage(contentsOf: url) else { return nil }
-        byPath[url.path] = img
-        return img
+        guard let src = NSImage(contentsOf: url) else { return nil }
+
+        let small = NSImage(size: NSSize(width: side, height: side))
+        small.lockFocus()
+        NSGraphicsContext.current?.imageInterpolation = .high
+        src.draw(in: NSRect(x: 0, y: 0, width: side, height: side))
+        small.unlockFocus()
+
+        byPath[url.path] = small
+        order.append(url.path)
+        if order.count > limit {
+            let gone = order.removeFirst()
+            byPath[gone] = nil
+        }
+        return small
     }
 }
 
