@@ -469,10 +469,19 @@ struct ScatterPlot: View {
                     let cx = pad + CGFloat((p.x - x0) / (x1 - x0)) * w
                     let cy = pad + h - CGFloat((p.y - y0) / (y1 - y0)) * h
                     let mine = p.player.club == model.snapshot?.me.club
+                    // **점보다 훨씬 넓은 자리에서 잡는다.** 점은 7pt라 그 위에 마우스를
+                    // 정확히 올리는 것이 사실상 불가능하다 — 이름표를 만들어 놓고도
+                    // 뜨지 않던 이유가 이것이었다.
                     Circle()
-                        .fill(mine ? FM.C.warn : FM.C.accent)
-                        .opacity(hovered == nil || hovered == p.id ? 0.75 : 0.25)
-                        .frame(width: mine ? 9 : 7, height: mine ? 9 : 7)
+                        .fill(Color.clear)
+                        .contentShape(Circle())
+                        .frame(width: Self.hitSize, height: Self.hitSize)
+                        .overlay {
+                            Circle()
+                                .fill(mine ? FM.C.warn : FM.C.accent)
+                                .opacity(hovered == nil || hovered == p.id ? 0.75 : 0.28)
+                                .frame(width: mine ? 9 : 7, height: mine ? 9 : 7)
+                        }
                         .position(x: cx, y: cy)
                         .onHover { hovered = $0 ? p.id : (hovered == p.id ? nil : hovered) }
                         .onTapGesture { model.selectedPlayer = p.player }
@@ -487,6 +496,9 @@ struct ScatterPlot: View {
 
     /// 축과 이름. **백분위로 그렸으면 축 이름이 그렇게 말한다** — 안 적으면 같은 판이
     /// 어떤 날은 원값, 어떤 날은 백분위인데 보는 사람은 알 수가 없다.
+    /// 점을 잡는 자리의 크기. 점 자체는 7pt지만 그 위에 마우스를 정확히 올릴 수는 없다.
+    static let hitSize: CGFloat = 22
+
     private func axes(pad: CGFloat, w: CGFloat, h: CGFloat,
                       x0: Double, x1: Double, y0: Double, y1: Double) -> some View {
         let suffix = model.statPointsArePercentile ? " (백분위)" : ""
@@ -501,10 +513,12 @@ struct ScatterPlot: View {
             Text(model.statX.koreanName + suffix)
                 .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
                 .position(x: pad + w / 2, y: pad + h + 26)
+            // **세로축 이름은 안 돌린다.** 라틴은 돌려도 읽히지만 한글은 글자마다
+            // 방향이 꺾여 읽기 나쁘다. 축 위쪽에 가로로 눕혀 둔다.
             Text(model.statY.koreanName + suffix)
                 .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
-                .rotationEffect(.degrees(-90))
-                .position(x: pad - 28, y: pad + h / 2)
+                .fixedSize()
+                .position(x: pad + 2, y: pad - 14)
 
             ForEach([(x0, CGFloat(0)), (x1, w)], id: \.1) { v, dx in
                 Text(model.statX.text(v, basis: model.statBasis))
@@ -517,6 +531,15 @@ struct ScatterPlot: View {
                     .position(x: pad - 14, y: pad + dy)
             }
         }
+    }
+
+    /// 이름표를 놓을 가로 자리. 판 안에 들어오게 잡는다.
+    private func labelX(_ cx: CGFloat, pad: CGFloat, w: CGFloat) -> CGFloat {
+        let half: CGFloat = 84
+        let wanted = cx > pad + w / 2 ? cx - half : cx + half
+        // 판이 이름표보다 좁을 수도 있으니 가운데로 물러선다.
+        guard w > half * 2 else { return pad + w / 2 }
+        return min(max(wanted, pad + half), pad + w - half)
     }
 
     private func label(_ p: StatTable.Point, pad: CGFloat, w: CGFloat, h: CGFloat,
@@ -533,7 +556,9 @@ struct ScatterPlot: View {
         .background(FM.C.surface, in: RoundedRectangle(cornerRadius: FM.R.chip))
         .overlay(RoundedRectangle(cornerRadius: FM.R.chip).stroke(FM.C.popoverBorder, lineWidth: 1))
         // 점 위가 아니라 옆에 둔다 — 위에 두면 그 점을 가려 무엇을 가리키는지 사라진다.
-        .position(x: min(cx + 78, pad + w), y: max(cy - 16, pad))
+        // 오른쪽 절반에 있는 점은 **왼쪽으로 뒤집는다.** 안 그러면 오른쪽 끝 점의
+        // 이름표가 판 밖으로 밀려 잘린다 — 정작 눈에 띄는 선수가 거기 있다.
+        .position(x: labelX(cx, pad: pad, w: w), y: max(cy - 16, pad + 8))
         .allowsHitTesting(false)
     }
 }
