@@ -88,15 +88,25 @@ struct StatsView: View {
                 }
 
                 group("포지션") {
-                    FlowChips(items: Position.allCases.filter { $0 != .sw }) { p in
-                        Chip(text: p.koreanName,
-                             selected: model.statQuery.positions.contains(p)) {
-                            if model.statQuery.positions.contains(p) {
-                                model.statQuery.positions.remove(p)
-                            } else {
-                                model.statQuery.positions.insert(p)
+                    VStack(alignment: .leading, spacing: 6) {
+                        FlowChips(items: Position.allCases.filter { $0 != .sw }) { p in
+                            Chip(text: p.koreanName,
+                                 selected: model.statQuery.positions.contains(p)) {
+                                if model.statQuery.positions.contains(p) {
+                                    model.statQuery.positions.remove(p)
+                                } else {
+                                    model.statQuery.positions.insert(p)
+                                }
+                                run()
                             }
-                            run()
+                        }
+                        // 무슨 기준으로 걸렀는지 말해 주지 않으면, 왼쪽 풀백이 왜 중앙
+                        // 수비 표에 없는지(또는 있는지) 알 수가 없다.
+                        if !model.statQuery.positions.isEmpty {
+                            Text("**주 포지션** 기준입니다 — 그 자리도 소화할 수 있는 선수가 "
+                                 + "아니라, 그 자리가 주 자리인 선수만 나옵니다.")
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
