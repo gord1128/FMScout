@@ -33,6 +33,15 @@ struct StatsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text("조건").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
 
+                FMSegment(options: [("table", "표"), ("scatter", "산점도")],
+                          selection: Binding(get: { model.statMode },
+                                             set: { model.statMode = $0; run() }))
+
+                if model.statMode == "scatter" {
+                    group("가로") { axisChips(\.statX) }
+                    group("세로") { axisChips(\.statY) }
+                }
+
                 group("최소 출전 시간") {
                     VStack(alignment: .leading, spacing: 6) {
                         FlowChips(items: [270, 450, 900]) { m in
@@ -118,6 +127,17 @@ struct StatsView: View {
         .overlay(alignment: .trailing) { Rectangle().fill(FM.C.border).frame(width: 1) }
     }
 
+    /// 산점도 축 고르개. **표에서 고른 열 중에서만** 고른다 — 축에만 쓰는 지표가
+    /// 따로 있으면 표로 돌아갔을 때 그 열이 없어 어리둥절해진다.
+    private func axisChips(_ key: ReferenceWritableKeyPath<AppModel, StatColumn>) -> some View {
+        FlowChips(items: model.statColumns) { c in
+            Chip(text: c.koreanName, selected: model[keyPath: key] == c) {
+                model[keyPath: key] = c
+                run()
+            }
+        }
+    }
+
     /// 고를 수 있는 리그. **내 리그를 맨 앞에** 두고 나머지는 센 순서다 —
     /// 393개를 다 내면 고르는 것이 일이 된다.
     private var leagueChoices: [String] {
@@ -144,7 +164,9 @@ struct StatsView: View {
     private var results: some View {
         VStack(spacing: 0) {
             header
-            if rows.isEmpty {
+            if model.statMode == "scatter" {
+                if model.statPoints.isEmpty { empty } else { ScatterPlot(model: model) }
+            } else if rows.isEmpty {
                 empty
             } else {
                 columnHeader
@@ -180,9 +202,12 @@ struct StatsView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center) {
-                Text("\(model.statColumn.koreanName) 순")
+                Text(model.statMode == "scatter"
+                     ? "\(model.statX.koreanName) × \(model.statY.koreanName)"
+                     : "\(model.statColumn.koreanName) 순")
                     .font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
-                Text("\(rows.count)명").font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                Text("\(model.statMode == "scatter" ? model.statPoints.count : rows.count)명")
+                    .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 Spacer()
                 // 비율은 이미 나눗셈이라 기준을 안 탄다. 고르개를 그리면 눌러도 아무 일이
                 // 없어서 고장으로 읽힌다.
@@ -386,5 +411,103 @@ final class EmblemCache {
         guard let img = NSImage(contentsOf: url) else { return nil }
         byPath[url.path] = img
         return img
+    }
+}
+
+/// 산점도 — **두 지표가 어긋나는 선수**를 찾는 판.
+///
+/// 표는 한 지표로 줄을 세운다. 여기서 보이는 것은 다른 것이다: 기대 득점은 높은데 골이
+/// 없는 선수, 압박은 많은데 태클이 없는 선수 — 한 줄로는 안 보이고 두 축에 놓아야 보인다.
+///
+/// **축이 원값인지 백분위인지는 표본이 정한다.** 리그가 하나면 원값 그대로 그려 크기까지
+/// 읽히고, 리그가 여럿이면 백분위로 그린다 — 원값으로 한 판에 찍으면 점이 리그별로
+/// 덩이져 보이는데 그건 선수의 차이가 아니라 리그의 차이다. 어느 쪽인지는 축 이름이 말한다.
+struct ScatterPlot: View {
+    let model: AppModel
+    @State private var hovered: StatTable.Point.ID?
+
+    private var points: [StatTable.Point] { model.statPoints }
+
+    var body: some View {
+        GeometryReader { geo in
+            let pad: CGFloat = 44
+            let w = max(1, geo.size.width - pad * 2)
+            let h = max(1, geo.size.height - pad * 2)
+            let xs = points.map(\.x), ys = points.map(\.y)
+            let x0 = xs.min() ?? 0, x1 = max(xs.max() ?? 1, (xs.min() ?? 0) + 0.001)
+            let y0 = ys.min() ?? 0, y1 = max(ys.max() ?? 1, (ys.min() ?? 0) + 0.001)
+
+            ZStack(alignment: .topLeading) {
+                axes(pad: pad, w: w, h: h, x0: x0, x1: x1, y0: y0, y1: y1)
+                ForEach(points) { p in
+                    let cx = pad + CGFloat((p.x - x0) / (x1 - x0)) * w
+                    let cy = pad + h - CGFloat((p.y - y0) / (y1 - y0)) * h
+                    let mine = p.player.club == model.snapshot?.me.club
+                    Circle()
+                        .fill(mine ? FM.C.warn : FM.C.accent)
+                        .opacity(hovered == nil || hovered == p.id ? 0.75 : 0.25)
+                        .frame(width: mine ? 9 : 7, height: mine ? 9 : 7)
+                        .position(x: cx, y: cy)
+                        .onHover { hovered = $0 ? p.id : (hovered == p.id ? nil : hovered) }
+                        .onTapGesture { model.selectedPlayer = p.player }
+                }
+                if let id = hovered, let p = points.first(where: { $0.id == id }) {
+                    label(p, pad: pad, w: w, h: h, x0: x0, x1: x1, y0: y0, y1: y1)
+                }
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+    }
+
+    /// 축과 이름. **백분위로 그렸으면 축 이름이 그렇게 말한다** — 안 적으면 같은 판이
+    /// 어떤 날은 원값, 어떤 날은 백분위인데 보는 사람은 알 수가 없다.
+    private func axes(pad: CGFloat, w: CGFloat, h: CGFloat,
+                      x0: Double, x1: Double, y0: Double, y1: Double) -> some View {
+        let suffix = model.statPointsArePercentile ? " (백분위)" : ""
+        return ZStack(alignment: .topLeading) {
+            Path { p in
+                p.move(to: CGPoint(x: pad, y: pad))
+                p.addLine(to: CGPoint(x: pad, y: pad + h))
+                p.addLine(to: CGPoint(x: pad + w, y: pad + h))
+            }
+            .stroke(FM.C.border, lineWidth: 1)
+
+            Text(model.statX.koreanName + suffix)
+                .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
+                .position(x: pad + w / 2, y: pad + h + 26)
+            Text(model.statY.koreanName + suffix)
+                .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
+                .rotationEffect(.degrees(-90))
+                .position(x: pad - 28, y: pad + h / 2)
+
+            ForEach([(x0, CGFloat(0)), (x1, w)], id: \.1) { v, dx in
+                Text(model.statX.text(v, basis: model.statBasis))
+                    .font(FM.F.mono(10)).foregroundStyle(FM.C.inkGhost)
+                    .position(x: pad + dx, y: pad + h + 11)
+            }
+            ForEach([(y0, h), (y1, CGFloat(0))], id: \.1) { v, dy in
+                Text(model.statY.text(v, basis: model.statBasis))
+                    .font(FM.F.mono(10)).foregroundStyle(FM.C.inkGhost)
+                    .position(x: pad - 14, y: pad + dy)
+            }
+        }
+    }
+
+    private func label(_ p: StatTable.Point, pad: CGFloat, w: CGFloat, h: CGFloat,
+                       x0: Double, x1: Double, y0: Double, y1: Double) -> some View {
+        let cx = pad + CGFloat((p.x - x0) / (x1 - x0)) * w
+        let cy = pad + h - CGFloat((p.y - y0) / (y1 - y0)) * h
+        return VStack(alignment: .leading, spacing: 1) {
+            Text(p.player.displayName).font(FM.F.sans(12, .semibold)).foregroundStyle(FM.C.ink)
+            Text("\(model.statX.text(p.x, basis: model.statBasis))"
+                 + " · \(model.statY.text(p.y, basis: model.statBasis))")
+                .font(FM.F.mono(11)).foregroundStyle(FM.C.inkFaint)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 5)
+        .background(FM.C.surface, in: RoundedRectangle(cornerRadius: FM.R.chip))
+        .overlay(RoundedRectangle(cornerRadius: FM.R.chip).stroke(FM.C.popoverBorder, lineWidth: 1))
+        // 점 위가 아니라 옆에 둔다 — 위에 두면 그 점을 가려 무엇을 가리키는지 사라진다.
+        .position(x: min(cx + 78, pad + w), y: max(cy - 16, pad))
+        .allowsHitTesting(false)
     }
 }

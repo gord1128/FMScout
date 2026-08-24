@@ -149,6 +149,14 @@ final class AppModel {
     /// 줄을 세우는 열. 머리글을 누르면 바뀐다.
     var statColumn: StatColumn = .averageRating
     var statBasis: StatBasis = .per90
+    /// 표로 볼지 산점도로 볼지.
+    var statMode = "table"
+    /// 산점도의 두 축. 표에서 고른 열 중에서 고른다.
+    var statX: StatColumn = .expectedGoals
+    var statY: StatColumn = .goals
+    private(set) var statPoints: [StatTable.Point] = []
+    /// 산점도를 백분위로 그렸는가. 축 이름이 이걸 말해야 한다.
+    private(set) var statPointsArePercentile = false
     private(set) var statGrid: [StatTable.GridRow] = []
     private(set) var statRows: [StatTable.Row] = []
     private(set) var isComputingStats = false
@@ -165,19 +173,27 @@ final class AppModel {
             statLeaguesDefaulted = true
             statQuery.leagues = [snapshot.me.league]
         }
-        let key = (statQuery, statColumns.map(\.id), statColumn, statBasis, snapshot.date)
+        let key = (statQuery,
+                   statColumns.map(\.id) + [statMode, statX.id, statY.id],
+                   statColumn, statBasis, snapshot.date)
         if let c = computedStats, c.0 == key.0, c.1 == key.1, c.2 == key.2, c.3 == key.3,
            c.4 == key.4 { return }
         computedStats = key
         statTask?.cancel()
         isComputingStats = true
         let q = statQuery, cols = statColumns, col = statColumn, basis = statBasis
+        let scatter = statMode == "scatter", x = statX, y = statY
         statTask = Task { [weak self] in
-            let grid = await Task.detached(priority: .userInitiated) {
-                snapshot.statGrid(q, columns: cols, sortBy: col, basis: basis)
+            let out = await Task.detached(priority: .userInitiated) {
+                scatter
+                    ? (grid: [StatTable.GridRow](), s: snapshot.statScatter(q, x: x, y: y, basis: basis))
+                    : (grid: snapshot.statGrid(q, columns: cols, sortBy: col, basis: basis),
+                       s: (points: [StatTable.Point](), percentile: false))
             }.value
             guard !Task.isCancelled, let self else { return }
-            self.statGrid = grid
+            self.statGrid = out.grid
+            self.statPoints = out.s.points
+            self.statPointsArePercentile = out.s.percentile
             self.isComputingStats = false
         }
     }
