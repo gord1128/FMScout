@@ -13,7 +13,7 @@ import FMScoutKit
 struct StatsView: View {
     @Bindable var model: AppModel
 
-    private var rows: [StatTable.Row] { model.statRows }
+    private var rows: [StatTable.GridRow] { model.statGrid }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -104,9 +104,8 @@ struct StatsView: View {
                 ForEach(StatColumn.Group.allCases, id: \.self) { g in
                     group(g.rawValue) {
                         FlowChips(items: StatColumn.all.filter { $0.group == g }) { c in
-                            Chip(text: c.koreanName, selected: model.statColumn == c) {
-                                model.statColumn = c
-                                run()
+                            Chip(text: c.koreanName, selected: model.statColumns.contains(c)) {
+                                toggle(c)
                             }
                         }
                     }
@@ -148,11 +147,13 @@ struct StatsView: View {
             if rows.isEmpty {
                 empty
             } else {
+                columnHeader
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(rows.prefix(200).enumerated()), id: \.element.id) { i, row in
                             StatRow(model: model, rank: i + 1, row: row,
-                                    column: model.statColumn, basis: model.statBasis)
+                                    columns: model.statColumns, sortBy: model.statColumn,
+                                    basis: model.statBasis)
                                 .overlay(alignment: .bottom) {
                                     Rectangle().fill(FM.C.divider).frame(height: 1)
                                 }
@@ -163,10 +164,23 @@ struct StatsView: View {
         }
     }
 
+    /// 열을 켜고 끈다. **마지막 하나는 못 끈다** — 열이 없으면 표가 아니다.
+    /// 줄 세우던 열을 끄면 남은 열 중 첫째로 옮긴다.
+    private func toggle(_ c: StatColumn) {
+        if model.statColumns.contains(c) {
+            guard model.statColumns.count > 1 else { return }
+            model.statColumns.removeAll { $0 == c }
+            if model.statColumn == c { model.statColumn = model.statColumns[0] }
+        } else {
+            model.statColumns.append(c)
+        }
+        run()
+    }
+
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center) {
-                Text(model.statColumn.koreanName)
+                Text("\(model.statColumn.koreanName) 순")
                     .font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
                 Text("\(rows.count)명").font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 Spacer()
@@ -181,7 +195,7 @@ struct StatsView: View {
             }
             Text("**백분위는 그 선수 자신의 리그 안**에서 매깁니다 — 90분당 패스 시도가 "
                  + "약한 리그와 강한 리그 사이에 두 배 넘게 차이 나서, 원값만으로는 리그를 "
-                 + "가로질러 견줄 수 없습니다.")
+                 + "가로질러 견줄 수 없습니다. 열 머리글을 누르면 그 열로 줄을 세웁니다.")
                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 .fixedSize(horizontal: false, vertical: true)
             if !model.statQuery.tokens.isEmpty {
@@ -199,6 +213,43 @@ struct StatsView: View {
         }
         .padding(.horizontal, 24).padding(.vertical, 18)
         .background(FM.C.surface)
+        .overlay(alignment: .bottom) { Rectangle().fill(FM.C.border).frame(height: 1) }
+    }
+
+    /// 열 머리글. **누르면 그 열로 줄을 세운다.**
+    private var columnHeader: some View {
+        HStack(spacing: 0) {
+            Text("").frame(width: 34)
+            Text("선수").font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
+                .padding(.leading, 14).frame(maxWidth: .infinity, alignment: .leading)
+            Text("나이").font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
+                .frame(width: 54, alignment: .leading)
+            Text("출전").font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
+                .frame(width: 64, alignment: .trailing)
+            ForEach(model.statColumns) { c in
+                Button {
+                    model.statColumn = c
+                    run()
+                } label: {
+                    HStack(spacing: 3) {
+                        Spacer(minLength: 0)
+                        Text(c.koreanName)
+                            .font(FM.F.sans(11, model.statColumn == c ? .semibold : .regular))
+                            .foregroundStyle(model.statColumn == c ? FM.C.accent : FM.C.inkMuted)
+                            .lineLimit(1)
+                        // 줄 세우는 열임을 글자만으로 말하지 않는다 — 색은 흑백 화면에서 사라진다.
+                        if model.statColumn == c {
+                            Text("▾").font(FM.F.sans(9)).foregroundStyle(FM.C.accent)
+                        }
+                    }
+                    .frame(width: StatRow.cellWidth, alignment: .trailing)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 24).padding(.vertical, 8)
+        .background(FM.C.sunken)
         .overlay(alignment: .bottom) { Rectangle().fill(FM.C.border).frame(height: 1) }
     }
 
@@ -230,13 +281,17 @@ struct StatsView: View {
 }
 
 /// 표의 한 줄. **원값과 백분위를 한 칸에 같이** 둔다 — 원값이 크기를 말하고 백분위가
-/// 리그 보정을 맡는다. 둘 중 하나만 두면 "60회가 잘한 건가"에 답할 수 없거나
-/// (원값만) "그래서 몇 번인가"에 답할 수 없다(백분위만).
+/// 리그 보정을 맡는다. 둘 중 하나만 두면 "60회가 잘한 건가"에 답할 수 없거나(원값만)
+/// "그래서 몇 번인가"에 답할 수 없다(백분위만).
 struct StatRow: View {
+    /// 한 칸의 폭. 머리글과 줄이 **같은 값을 봐야** 어긋나지 않는다.
+    static let cellWidth: CGFloat = 92
+
     let model: AppModel
     let rank: Int
-    let row: StatTable.Row
-    let column: StatColumn
+    let row: StatTable.GridRow
+    let columns: [StatColumn]
+    let sortBy: StatColumn
     let basis: StatBasis
     @State private var hovering = false
 
@@ -247,11 +302,14 @@ struct StatRow: View {
                     .font(FM.F.mono(12)).foregroundStyle(FM.C.inkGhost)
                     .frame(width: 34, alignment: .trailing)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.player.displayName)
-                        .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
-                    Text("\(row.player.club ?? "무소속") · \(row.player.league ?? "")")
-                        .font(FM.F.meta).foregroundStyle(FM.C.inkFaint).lineLimit(1)
+                HStack(spacing: 8) {
+                    EmblemView(model: model, player: row.player)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.player.displayName)
+                            .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                        Text("\(row.player.club ?? "무소속") · \(row.player.league ?? "")")
+                            .font(FM.F.meta).foregroundStyle(FM.C.inkFaint).lineLimit(1)
+                    }
                 }
                 .padding(.leading, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -262,18 +320,9 @@ struct StatRow: View {
 
                 Text(row.player.season.map { "\($0.minutes)분" } ?? "—")
                     .font(FM.F.mono(12)).foregroundStyle(FM.C.inkFaint)
-                    .frame(width: 72, alignment: .trailing)
+                    .frame(width: 64, alignment: .trailing)
 
-                Text(column.text(row.value, basis: basis))
-                    .font(FM.F.mono(14)).foregroundStyle(FM.C.ink)
-                    .frame(width: 84, alignment: .trailing)
-
-                // 표본이 얇은 리그에서는 백분위를 안 매긴다. 그 자리에 0%를 적으면
-                // "리그 최하위"라는 없는 사실이 생긴다.
-                Text(row.percentile.map { String(format: "%.0f%%", $0) } ?? "—")
-                    .font(FM.F.mono(13))
-                    .foregroundStyle(row.percentile == nil ? FM.C.inkGhost : FM.C.accent)
-                    .frame(width: 58, alignment: .trailing)
+                ForEach(columns) { c in cell(c) }
             }
             .padding(.horizontal, 24).padding(.vertical, 11)
             .background(hovering ? FM.C.rowActive : .clear)
@@ -281,5 +330,61 @@ struct StatRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+    }
+
+    /// 한 칸 — 위에 원값, 아래에 백분위.
+    ///
+    /// **값이 없으면 `—` 하나만 그린다.** 그 리그가 이 지표를 기록하지 않는다는 뜻이고,
+    /// 0을 적으면 "안 한다"가 된다.
+    @ViewBuilder
+    private func cell(_ c: StatColumn) -> some View {
+        let x = row.cell(c)
+        VStack(alignment: .trailing, spacing: 1) {
+            Text(x.map { c.text($0.value, basis: basis) } ?? "—")
+                .font(FM.F.mono(13))
+                .foregroundStyle(x == nil ? FM.C.inkGhost
+                                 : (c == sortBy ? FM.C.ink : FM.C.ink2))
+            // 표본이 얇은 리그에서는 백분위를 안 매긴다. 0%를 적으면 "리그 최하위"라는
+            // 없는 사실이 생긴다.
+            if let p = x?.percentile {
+                Text(String(format: "%.0f%%", p))
+                    .font(FM.F.mono(10)).foregroundStyle(FM.C.accent)
+            }
+        }
+        .frame(width: Self.cellWidth, alignment: .trailing)
+    }
+}
+
+/// 구단 엠블럼. **팩이 없거나 그 구단 그림이 없으면 아무것도 그리지 않는다** —
+/// 자리만 잡아 두면 목록에 빈 네모가 줄줄이 생긴다.
+///
+/// 파일을 그릴 때마다 여는 것은 목록에서 비싸다. 같은 구단이 한 화면에 여러 번 나오므로
+/// 열어 둔 그림을 들고 있는다 — 스무 구단쯤이라 메모리는 문제가 안 된다.
+struct EmblemView: View {
+    let model: AppModel
+    let player: Player
+    var size: CGFloat = 18
+
+    var body: some View {
+        if let img = EmblemCache.shared.image(model.emblem(for: player)) {
+            Image(nsImage: img)
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+        }
+    }
+}
+
+/// 열어 둔 엠블럼. 목록이 스크롤될 때마다 디스크를 다시 치지 않게 한다.
+@MainActor
+final class EmblemCache {
+    static let shared = EmblemCache()
+    private var byPath = [String: NSImage]()
+
+    func image(_ url: URL?) -> NSImage? {
+        guard let url else { return nil }
+        if let hit = byPath[url.path] { return hit }
+        guard let img = NSImage(contentsOf: url) else { return nil }
+        byPath[url.path] = img
+        return img
     }
 }

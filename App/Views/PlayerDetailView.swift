@@ -50,7 +50,10 @@ struct PlayerDetailView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(player.displayName)
                     .font(FM.F.screenTitle).foregroundStyle(FM.C.ink).lineLimit(1)
-                Text(metaLine).font(FM.F.sans(14)).foregroundStyle(FM.C.inkMuted).lineLimit(2)
+                HStack(spacing: 7) {
+                    EmblemView(model: model, player: player, size: 16)
+                    Text(metaLine).font(FM.F.sans(14)).foregroundStyle(FM.C.inkMuted).lineLimit(2)
+                }
                 Text(player.fullName).font(FM.F.meta).foregroundStyle(FM.C.inkGhost).lineLimit(1)
             }
             Spacer(minLength: 12)

@@ -144,12 +144,16 @@ final class AppModel {
         return q
     }()
 
+    /// 표에 놓는 열들. 하나만 있으면 "이 지표 잘하는 선수"까지만 물을 수 있다.
+    var statColumns: [StatColumn] = StatColumn.defaults
+    /// 줄을 세우는 열. 머리글을 누르면 바뀐다.
     var statColumn: StatColumn = .averageRating
     var statBasis: StatBasis = .per90
+    private(set) var statGrid: [StatTable.GridRow] = []
     private(set) var statRows: [StatTable.Row] = []
     private(set) var isComputingStats = false
     private var statTask: Task<Void, Never>?
-    private var computedStats: (PlayerQuery, StatColumn, StatBasis, FMDate?)?
+    private var computedStats: (PlayerQuery, [String], StatColumn, StatBasis, FMDate?)?
 
     private var statLeaguesDefaulted = false
 
@@ -161,18 +165,19 @@ final class AppModel {
             statLeaguesDefaulted = true
             statQuery.leagues = [snapshot.me.league]
         }
-        let key = (statQuery, statColumn, statBasis, snapshot.date)
-        if let c = computedStats, c.0 == key.0, c.1 == key.1, c.2 == key.2, c.3 == key.3 { return }
+        let key = (statQuery, statColumns.map(\.id), statColumn, statBasis, snapshot.date)
+        if let c = computedStats, c.0 == key.0, c.1 == key.1, c.2 == key.2, c.3 == key.3,
+           c.4 == key.4 { return }
         computedStats = key
         statTask?.cancel()
         isComputingStats = true
-        let q = statQuery, col = statColumn, basis = statBasis
+        let q = statQuery, cols = statColumns, col = statColumn, basis = statBasis
         statTask = Task { [weak self] in
-            let rows = await Task.detached(priority: .userInitiated) {
-                snapshot.statRows(q, column: col, basis: basis)
+            let grid = await Task.detached(priority: .userInitiated) {
+                snapshot.statGrid(q, columns: cols, sortBy: col, basis: basis)
             }.value
             guard !Task.isCancelled, let self else { return }
-            self.statRows = rows
+            self.statGrid = grid
             self.isComputingStats = false
         }
     }
@@ -689,13 +694,27 @@ final class AppModel {
     func loadPortraits() {
         let folder = URL(fileURLWithPath: graphicsFolder)
         Task.detached(priority: .utility) { [weak self] in
-            let packs = PortraitPacks(graphicsFolder: folder)
-            await MainActor.run { self?.portraits = packs }
+            let faces = PortraitPacks(graphicsFolder: folder)
+            let logos = EmblemPacks(graphicsFolder: folder)
+            await MainActor.run {
+                self?.portraits = faces
+                self?.emblems = logos
+            }
         }
     }
 
+    /// 구단 엠블럼 팩. 얼굴 팩과 같은 폴더를 훑지만 **규칙이 다르다** —
+    /// 엠블럼 팩은 `config.xml` 없이 파일 이름만으로 되는 것이 흔하다.
+    private(set) var emblems: EmblemPacks?
+
     /// 이 선수의 사진 파일. 팩이 없거나 그 선수 사진이 없으면 `nil`.
     func portrait(for player: Player) -> URL? { portraits?.url(for: player.id) }
+
+    /// 이 선수 구단의 엠블럼. **구단 번호를 모르면(1.41 이전 덤프) `nil`이다** —
+    /// 이름으로 찾지 않는다. 같은 이름의 구단이 여러 나라에 있고 표기도 언어를 탄다.
+    func emblem(for player: Player) -> URL? {
+        player.clubUid.flatMap { emblems?.url(for: $0) }
+    }
 
     /// 인게임 날짜가 바뀌면 스스로 다시 읽을지. 끄면 예전처럼 버튼을 눌러야 한다.
     var autoRefresh: Bool = UserDefaults.standard.object(forKey: "autoRefresh") as? Bool ?? true {
