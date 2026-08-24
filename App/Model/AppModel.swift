@@ -163,15 +163,17 @@ final class AppModel {
     private var statTask: Task<Void, Never>?
     private var computedStats: (PlayerQuery, [String], StatColumn, StatBasis, FMDate?)?
 
-    private var statLeaguesDefaulted = false
+    /// 마지막으로 기본 리그를 걸어 준 리그. **어느 세이브에 걸었는지를 기억해야** 다른
+    /// 세이브를 열었을 때 다시 걸 수 있다.
+    private var statLeaguesDefaultedFor: String?
 
     func computeStats() {
         guard let snapshot else { statRows = []; return }
-        // **처음 열 때는 내 리그를 걸어 둔다.** 리그를 안 걸면 393개 리그의 1등이 위에
-        // 몰려서, 발굴이 아니라 리그 목록이 된다. 지우는 것은 사용자가 할 수 있다.
-        if !statLeaguesDefaulted {
-            statLeaguesDefaulted = true
-            statQuery.leagues = [snapshot.me.league]
+        // 리그를 안 걸면 393개 리그의 1등이 위에 몰려 발굴이 아니라 리그 목록이 된다.
+        // 판단은 `PlayerQuery.applyDefaultLeague` 가 한다(그쪽에 테스트가 있다).
+        if statQuery.applyDefaultLeague(snapshot.me.league,
+                                        lastDefaulted: statLeaguesDefaultedFor) {
+            statLeaguesDefaultedFor = snapshot.me.league
         }
         let key = (statQuery,
                    statColumns.map(\.id) + [statMode, statX.id, statY.id],
