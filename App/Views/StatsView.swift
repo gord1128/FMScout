@@ -474,7 +474,6 @@ struct ScatterPlot: View {
                     // 뜨지 않던 이유가 이것이었다.
                     Circle()
                         .fill(Color.clear)
-                        .contentShape(Circle())
                         .frame(width: Self.hitSize, height: Self.hitSize)
                         .overlay {
                             Circle()
@@ -482,9 +481,14 @@ struct ScatterPlot: View {
                                 .opacity(hovered == nil || hovered == p.id ? 0.75 : 0.28)
                                 .frame(width: mine ? 9 : 7, height: mine ? 9 : 7)
                         }
-                        .position(x: cx, y: cy)
+                        // **`.position` 보다 먼저 붙여야 한다.** `.position` 은 부모 크기를
+                        // 다 차지하는 뷰를 돌려주므로, 뒤에 붙이면 점 하나의 감지 영역이
+                        // 판 전체가 된다 — 맨 위에 그려진 마지막 점이 모든 마우스와
+                        // 클릭을 가로챈다.
+                        .contentShape(Circle())
                         .onHover { hovered = $0 ? p.id : (hovered == p.id ? nil : hovered) }
                         .onTapGesture { model.selectedPlayer = p.player }
+                        .position(x: cx, y: cy)
                 }
                 if let id = hovered, let p = points.first(where: { $0.id == id }) {
                     label(p, pad: pad, w: w, h: h, x0: x0, x1: x1, y0: y0, y1: y1)
