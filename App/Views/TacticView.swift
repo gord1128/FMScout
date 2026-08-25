@@ -204,7 +204,10 @@ struct TacticView: View {
                 }
                 ForEach(xi.fills) { fill in
                     token(fill, spot: spots[fill.index], size: size,
-                          isSelected: fill.id == active)
+                          isSelected: fill.id == active,
+                          // 아래에 바짝 붙은 자리가 있으면 이름표를 배지 위로 올린다.
+                          labelAbove: Self.crowdedBelow(spots[fill.index], in: spots,
+                                                        in: size))
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -313,16 +316,38 @@ struct TacticView: View {
 
     // ── 토큰 ────────────────────────────────────────────────────────────────
 
+    /// 이 자리의 이름표가 **아래 자리에 파묻히는가.**
+    ///
+    /// 이름표는 배지 아래 두 줄이라 세로로 붙은 라인에서 다음 배지에 덮인다. 4-2-3-1의
+    /// 왼쪽 수비 넷이 실제로 그랬다 — 「조르조 스칼비니 72.1 −1.8」이 아래 DR 토큰에
+    /// 잘려서, 가장 자주 보는 자리의 점수를 창을 넓히지 않고는 읽을 수 없었다.
+    ///
+    /// **좌표는 %인데 겹침은 점(pt)에서 일어난다.** 처음에 %로 어림잡았다가 임계값이
+    /// 너무 빡빡해서 정작 겹치는 자리가 안 걸렸다 — 피치 높이에 따라 같은 %가 다른
+    /// 거리이므로 실제 치수로 잰다.
+    ///
+    /// 토큰은 배지(38) + 사이(4) + 이름표 두 줄(약 30)이다. 내 배지 중심에서 이름표
+    /// 아래끝까지 53pt, 아래 배지의 윗변은 그 중심에서 19pt 위 — 둘의 세로 거리가
+    /// 72pt보다 가까우면 덮인다. 가로는 이름표 반폭(약 45)에 배지 반지름을 더한 값이다.
+    static func crowdedBelow(_ spot: Tactic.Spot, in all: [Tactic.Spot],
+                             in size: CGSize) -> Bool {
+        guard size.height > 0, size.width > 0 else { return false }
+        return all.contains { other in
+            let dy = (other.y - spot.y) / 100 * size.height
+            let dx = abs(other.x - spot.x) / 100 * size.width
+            return dy > 1 && dy < 72 && dx < 64
+        }
+    }
+
     private func token(_ fill: StartingXI.Fill, spot: Tactic.Spot, size: CGSize,
-                       isSelected: Bool) -> some View {
+                       isSelected: Bool, labelAbove: Bool = false) -> some View {
         let isWeak = fill.isWeak(in: phase)
         let assigned = fill.player != nil
         let score = fill.score(in: phase)
         let other = fill.score(in: phase == .inPossession ? .outOfPossession : .inPossession)
         let delta = (score != nil && other != nil) ? score! - other! : nil
 
-        return VStack(spacing: 4) {
-            Text(fill.slot.position(in: phase).code)
+        let badge = Text(fill.slot.position(in: phase).code)
                 .font(FM.F.mono(11, .semibold))
                 .foregroundStyle(assigned ? FM.C.Pitch.badgeInk : FM.C.Pitch.emptyBadgeInk)
                 .frame(width: 38, height: 38)
@@ -342,7 +367,7 @@ struct TacticView: View {
                     }
                 }
 
-            VStack(spacing: 1) {
+        let label = VStack(spacing: 1) {
                 Text(fill.player.map(shortName) ?? "미배정")
                     .font(FM.F.sans(11, .medium))
                     .foregroundStyle(assigned ? FM.C.Pitch.name : FM.C.Pitch.nameIdle)
@@ -357,6 +382,15 @@ struct TacticView: View {
                 }
             }
             .fixedSize()
+
+        return VStack(spacing: 4) {
+            if labelAbove {
+                label
+                badge
+            } else {
+                badge
+                label
+            }
         }
         // 아래 다섯 줄은 **`position` 앞에** 있어야 한다. `position`을 거친 뒤의 뷰는
         // 부모 전체를 차지하므로, 그 뒤에 제스처를 붙이면 피치 어디를 눌러도 이 토큰이

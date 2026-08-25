@@ -290,6 +290,19 @@ struct StatsView: View {
                 }
                 .frame(width: fixed + name, alignment: .leading)
             }
+            // 표가 창보다 넓으면 옆으로 밀린다. 그 사실을 말해 주지 않으면 오른쪽 끝의
+            // `비교`·`담기` 가 없는 것으로 보인다 — 스크롤 막대는 손을 대야 나타난다.
+            .overlay(alignment: .bottomTrailing) {
+                if fixed + name > geo.size.width {
+                    Text("옆으로 밀면 지표와 «비교·담기»가 더 있습니다")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(FM.C.surface, in: Capsule())
+                        .overlay(Capsule().stroke(FM.C.border, lineWidth: 1))
+                        .padding(12)
+                        .allowsHitTesting(false)
+                }
+            }
         }
     }
 

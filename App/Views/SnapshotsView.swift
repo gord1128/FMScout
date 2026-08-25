@@ -58,16 +58,23 @@ struct SnapshotsView: View {
                                     }
                                 }
                             }
-                            HStack(alignment: .top, spacing: 28) {
+                            // 네 묶음이 28pt 간격으로 붙어 있어서 라벨-값보다 값-값이
+                            // 가까워 보였다. ₩69억이 어느 라벨의 것인지 한 번 더 봐야 했다.
+                            // 묶음 사이를 벌려 근접성을 바로 세운다.
+                            HStack(alignment: .top, spacing: 0) {
                                 figure("이적 예산", model.money(budget.transfer))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 figure("주급 예산", model.wage(budget.wage))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 // 적자를 중립 잉크로 적으면, 의미색을 갖춘 앱이 정작 가장
                                 // 큰 경고를 아무 말 없이 지나간다. **색만으로 말하지 않게**
                                 // 낱말을 함께 둔다.
                                 figure("잔고", model.money(budget.balance),
                                        tone: budget.balance < 0 ? FM.C.danger : nil,
                                        note: budget.balance < 0 ? "적자" : nil)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 figure("선수 급여", model.wage(budget.playerWageBill))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             Text("""
                             게임은 표시 통화와 무관하게 모든 금액을 파운드로 저장하고, 위 숫자는 \

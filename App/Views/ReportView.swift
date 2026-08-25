@@ -12,6 +12,8 @@ struct ReportView: View {
     let model: AppModel
     @State private var narrative: String?
     @State private var loading = false
+    /// 판단 근거를 펴 둘까. **기억한다** — 매번 접게 하면 접을 수 있다는 것이 뜻이 없다.
+    @AppStorage("reportRationaleOpen") private var showRationale = true
     @State private var failure: String?
 
     private var plan: TransferPlan? { model.plan }
@@ -25,12 +27,19 @@ struct ReportView: View {
                             id: \.element.player.id) { i, t in
                         CandidateCard(model: model, rank: i + 1, target: t)
                     }
+                    // 제목이 이미 「지금은 보강할 자리가 없습니다」이고 본문도 0명을 말한다.
+                    // 같은 사실을 세 번 적는 대신, 여기서는 **다음에 할 일**만 말한다.
                     if plan?.incoming.isEmpty ?? true {
                         Card {
-                            Text("지금 보강이 필요한 자리가 없거나, 우리보다 나은 선수를 "
-                                 + "우리 이하 명성 클럽에서 찾지 못했습니다.")
-                                .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
-                                .fixedSize(horizontal: false, vertical: true)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("기준을 넓혀 보세요")
+                                    .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                                Text("후보는 **우리 이하 명성 클럽**에서만 추립니다. "
+                                     + "그 울타리를 넓히면 살 수 없는 선수까지 섞이므로, "
+                                     + "지금 없다는 것은 그 안에서 없다는 뜻입니다.")
+                                    .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                 }
@@ -64,7 +73,8 @@ struct ReportView: View {
                         .frame(maxWidth: 760, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if model.advisorAvailable {
+                // 후보가 0명이면 브리핑에 쓸 것이 없다. 눌러도 될 것처럼 두지 않는다.
+                if model.advisorAvailable, !(plan?.incoming.isEmpty ?? true) {
                     FMButton(title: "AI 브리핑 만들기") { Task { await write() } }
                 }
             }
@@ -127,7 +137,20 @@ struct ReportView: View {
 
     private var rationaleBody: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("판단 근거").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+            // 처음 한 번은 값어치가 크지만 두 번째부터는 같은 방법론을 매번 읽어야 했다.
+            // 값어치를 줄이는 게 아니라 **두 번째부터의 값어치에 맞추는** 것이다.
+            Button { showRationale.toggle() } label: {
+                HStack(spacing: 6) {
+                    Text("판단 근거").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
+                    Text(showRationale ? "▾" : "▸")
+                        .font(FM.F.sans(11)).foregroundStyle(FM.C.inkGhost)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(showRationale ? "펼쳐짐" : "접힘")
+            if showRationale {
             factor("순위 기준", "한 명이 덮는 자리 **전부**에서 지금 우리 최고 대비 얻는 "
                    + "개선 폭을 더한 값입니다. 자리를 더 덮는 것은 그 자체로 우선하지 않고 "
                    + "실제로 가져오는 만큼만 값어치를 갖습니다. 가중치는 쓰지 않습니다 — "
@@ -153,6 +176,7 @@ struct ReportView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 8)
+            }
         }
         .padding(.horizontal, 22).padding(.vertical, 26)
         .frame(maxWidth: .infinity, alignment: .leading)
