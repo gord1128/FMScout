@@ -44,7 +44,10 @@ struct CompareView: View {
             Text("선수 검색이나 스탯에서 줄에 손을 올리면 나타나는 「비교」를 누르면 여기 올라옵니다.")
                 .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // 두 문장을 한가운데 놓느라 화면 전체가 비었다. 위쪽에 붙인다.
+        .frame(maxWidth: .infinity, alignment: .top)
+        .padding(.top, 56)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(FM.C.appBG)
     }
 

@@ -102,27 +102,9 @@ struct SnapshotsView: View {
                             Rectangle().fill(FM.C.dividerStrong).frame(height: 1)
                         }
                         ForEach(model.snapshots.reversed(), id: \.url) { r in
-                            HStack(spacing: 0) {
-                                Text(String(describing: r.date))
-                                    .font(FM.F.mono(13)).foregroundStyle(FM.C.ink)
-                                    .frame(width: 150, alignment: .leading)
-                                // 설정창의 같은 표와 한 얼굴로 적는다. 시스템 서식은
-                                // "Aug 12, 2026 at 1:21 AM"이라, 같은 값이 두 화면에서
-                                // 다르게 보였다.
-                                Text(Self.readAt.string(from: r.capturedAt))
-                                    .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Text("\(r.byteCount / 1024 / 1024)MB")
-                                    .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
-                                    .frame(width: 80, alignment: .trailing)
-                            }
-                            .padding(.horizontal, 20).padding(.vertical, 13)
-                            .background(r.url == model.snapshots.last?.url
-                                        ? FM.C.rowActive : FM.C.surface)
-                            .overlay(alignment: .bottom) {
-                                Rectangle().fill(FM.C.divider).frame(height: 1)
-                            }
+                            SnapshotRow(model: model, ref: r)
                         }
+
                         if model.snapshots.isEmpty {
                             Text("스냅샷이 없습니다")
                                 .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
@@ -136,7 +118,7 @@ struct SnapshotsView: View {
         .background(FM.C.appBG)
     }
 
-    private static let readAt: DateFormatter = {
+    static let readAt: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd HH:mm"
         return f
@@ -151,5 +133,73 @@ struct SnapshotsView: View {
                 Text(note).font(FM.F.sans(11, .semibold)).foregroundStyle(tone ?? FM.C.inkFaint)
             }
         }
+    }
+}
+
+/// 스냅샷 목록의 한 줄.
+///
+/// **여덟 벌이 쌓이고 크기까지 보여 주면서 아무 조작도 없었다.** 행이 눌리지도 않아서
+/// 늘 마지막 것만 열렸고, 한 벌을 덜어낼 방법도 없어 정리하려는 사람에게 남는 선택은
+/// 「전부 지우기」뿐이었다.
+struct SnapshotRow: View {
+    let model: AppModel
+    let ref: SnapshotStore.Ref
+    @State private var hovering = false
+    @Environment(\.confirm) private var confirm
+
+    private var isOpen: Bool { ref.date == model.snapshot?.date }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(String(describing: ref.date))
+                    .font(FM.F.mono(13)).foregroundStyle(FM.C.ink)
+                if isOpen {
+                    Text("보는 중")
+                        .font(FM.F.sans(11, .semibold)).foregroundStyle(FM.C.accent)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(FM.C.accentSoft, in: RoundedRectangle(cornerRadius: FM.R.pill))
+                }
+            }
+            .frame(width: 150, alignment: .leading)
+            // 설정창의 같은 표와 한 얼굴로 적는다. 시스템 서식은 "Aug 12, 2026 at 1:21 AM"
+            // 이라, 같은 값이 두 화면에서 다르게 보였다.
+            Text(SnapshotsView.readAt.string(from: ref.capturedAt))
+                .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            // 지우기는 손을 올렸을 때만. 줄마다 상시로 두면 표가 지우기 버튼 목록이 된다.
+            Button("지우기") { ask() }
+                .buttonStyle(.plain)
+                .font(FM.F.sans(12, .semibold)).foregroundStyle(FM.C.danger)
+                .opacity(hovering && !isOpen ? 1 : 0)
+                .allowsHitTesting(hovering && !isOpen)
+                .frame(width: 56, alignment: .trailing)
+            Text("\(ref.byteCount / 1024 / 1024)MB")
+                .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
+                .frame(width: 80, alignment: .trailing)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 13)
+        .background(isOpen ? FM.C.rowActive : (hovering ? FM.C.sunken : FM.C.surface))
+        .contentShape(Rectangle())
+        .onTapGesture { model.openSnapshot(ref) }
+        .onHover { hovering = $0 }
+        .animation(.easeInOut(duration: 0.12), value: hovering)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityHint(isOpen ? "" : "누르면 이 날짜로 엽니다")
+        .overlay(alignment: .bottom) { Rectangle().fill(FM.C.divider).frame(height: 1) }
+    }
+
+    /// **되돌릴 수 없다** — 지나간 인게임 날짜는 다시 읽을 수 없다.
+    private func ask() {
+        let ref = self.ref, model = self.model
+        confirm(FMConfirm(
+            title: "\(String(describing: ref.date)) 스냅샷을 지울까요?",
+            message: FMConfirm.message(
+                "이 날짜는 다시 읽을 수 없습니다.",
+                "변화 화면이 이 스냅샷을 기준으로 삼고 있었다면 기준도 함께 사라집니다."),
+            verb: "지우기",
+            destructive: true,
+            accessibilityVerb: "이 스냅샷 지우기") { model.deleteSnapshot(ref) })
     }
 }

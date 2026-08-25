@@ -11,6 +11,8 @@ struct CommandLayout: View {
     @Binding var section: Region
     @Binding var question: String
     @State private var showingMore = false
+    /// ⌘F 로 왔을 때 입력칸에 초점을 준다. 화면만 열고 손이 갈 곳을 안 주면 반쪽이다.
+    @State private var focusSearch = false
     /// 더보기 버튼의 왼쪽 모서리. 팝오버가 여기에 맞춰 열린다.
     @State private var triggerX: CGFloat = 0
     @Environment(\.controlActiveState) private var windowActive
@@ -31,12 +33,26 @@ struct CommandLayout: View {
             // 요구하는 높이가 창 높이보다 컸다). `GeometryReader`는 제안받은 크기를 그대로
             // 차지하므로 본문이 아무리 커도 셸은 넘치지 않고, 넘치면 본문 안에서 잘린다.
             GeometryReader { geo in
-                SectionContent(model: model, section: section, question: $question)
+                SectionContent(model: model, section: section, question: $question,
+                               focusSearch: $focusSearch)
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                     .clipped()
             }
         }
         .coordinateSpace(.named(Self.shell))
+        // **더보기 팝오버는 방향키까지 갖췄는데 정작 상단 다섯이 마우스 전용이었다.**
+        // 하루에 수십 번 오가는 자리다. 눈에 보이지 않는 단추로 두되 단축키만 단다.
+        .background {
+            ForEach(Array(Region.primary.enumerated()), id: \.element) { i, r in
+                Button("") { section = r }
+                    .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+                    .hidden()
+            }
+            // 이름으로 찾는 것이 이 앱에서 가장 잦은 동작이다.
+            Button("") { section = .search; focusSearch = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .hidden()
+        }
         // 팝오버는 오버레이로 얹는다. `ZStack`에 넣으면 본문의 크기 계산에 끼어든다.
         .overlay(alignment: .topLeading) { morePopover }
         // 창이 뒤로 물러나면 닫는다.

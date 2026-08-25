@@ -78,11 +78,13 @@ struct SectionContent: View {
     let model: AppModel
     let section: Region
     @Binding var question: String
+    /// ⌘F 가 켜 두는 깃발. 검색 화면이 받아서 입력칸에 초점을 주고 되돌린다.
+    @Binding var focusSearch: Bool
 
     var body: some View {
         switch section {
         case .dashboard: DashboardBody(model: model, question: $question)
-        case .search: SearchView(model: model)
+        case .search: SearchView(model: model, focusRequest: $focusSearch)
         case .report: ReportView(model: model)
         case .shortlist: ShortlistView(model: model)
         case .compare: CompareView(model: model)

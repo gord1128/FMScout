@@ -718,6 +718,14 @@ final class AppModel {
             connection = .none
         }
 
+        rebuildDerived()
+    }
+
+    /// 스냅샷이 바뀌었을 때 다시 세워야 하는 것들.
+    ///
+    /// 읽어 오는 길과 **예전 스냅샷을 여는 길**이 같은 일을 해야 해서 꺼냈다 — 한쪽만
+    /// 손보면 예전 날짜를 열었을 때 계획이나 검색 결과가 옛것으로 남는다.
+    private func rebuildDerived() {
         cachedPlan = nil
         cachedAnalysis = nil
         cachedSuccession = nil
@@ -928,6 +936,38 @@ final class AppModel {
 
     /// 보관된 스냅샷 전부의 크기.
     var snapshotByteCount: Int { snapshots.reduce(0) { $0 + $1.byteCount } }
+
+    /// 이 스냅샷 하나만 지운다.
+    ///
+    /// **전부 지우기밖에 없었다.** 여덟 벌이 쌓이고 크기까지 보여 주면서 한 벌을 덜어낼
+    /// 방법이 없으면, 정리하려는 사람에게 남는 선택은 전부 버리는 것뿐이다.
+    func deleteSnapshot(_ ref: SnapshotStore.Ref) {
+        try? store.remove(ref)
+        refresh()
+    }
+
+    /// 이 스냅샷을 연다. 지나간 인게임 날짜를 다시 보는 유일한 길이다.
+    ///
+    /// 목록에 여덟 벌이 있는데 늘 마지막 것만 열렸다 — 행이 눌리지도 않았다.
+    func openSnapshot(_ ref: SnapshotStore.Ref) {
+        guard ref.date != snapshot?.date else { return }
+        let store = self.store
+        isLoading = true
+        Task { [weak self] in
+            let opened = await Task.detached(priority: .userInitiated) {
+                try? store.load(ref)
+            }.value
+            guard let self else { return }
+            self.isLoading = false
+            guard let opened else {
+                self.loadError = "그 스냅샷을 읽지 못했습니다."
+                return
+            }
+            self.snapshot = opened
+            self.loadError = nil
+            self.rebuildDerived()
+        }
+    }
 
     /// 보관본을 전부 지운다. 되돌릴 수 없다 — 지나간 인게임 날짜는 다시 읽을 수 없다.
     func deleteAllSnapshots() {

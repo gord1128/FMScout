@@ -8,6 +8,9 @@ import FMScoutKit
 /// 찾고 있는지 알 수 없게 된다.
 struct SearchView: View {
     @Bindable var model: AppModel
+    /// ⌘F 가 켜 두는 깃발. 받으면 입력칸에 초점을 주고 다시 내린다.
+    var focusRequest: Binding<Bool> = .constant(false)
+    @FocusState private var searchFocused: Bool
 
     /// 결과는 모델이 들고 있다. 탭을 옮겼다 돌아와도 조건이 그대로면 다시 찾지 않는다.
     private var hits: [PlayerHit] { model.sortedHits }
@@ -18,6 +21,11 @@ struct SearchView: View {
             results
         }
         .background(FM.C.appBG)
+        .onChange(of: focusRequest.wrappedValue) {
+            guard focusRequest.wrappedValue else { return }
+            searchFocused = true
+            focusRequest.wrappedValue = false
+        }
         // 스냅샷이 바뀌면 다시 찾는다 — 새로 읽어 온 뒤에도 옛 결과가 남아 있으면 안 된다.
         .task(id: model.snapshot?.date) { run() }
     }
@@ -140,6 +148,7 @@ struct SearchView: View {
                         .textFieldStyle(.plain)
                         .font(FM.F.sans(14))
                         .onSubmit(run)
+                        .focused($searchFocused)
                         .padding(.horizontal, 13).padding(.vertical, 9)
                         .background(FM.C.appBG, in: RoundedRectangle(cornerRadius: FM.R.input))
                         .overlay(RoundedRectangle(cornerRadius: FM.R.input)

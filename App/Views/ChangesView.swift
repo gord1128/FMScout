@@ -9,6 +9,26 @@ struct ChangesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: FM.S.gap) {
                 if let d = model.diff {
+                    // **어느 두 벌을 견줬는지 화면에 없었다.** 이 화면의 정의가 「스냅샷 두 개
+                    // 비교」인데 「성장 10명」밖에 없어서, +1.8이 하루치인지 두 달치인지
+                    // 알 수 없었다. 숫자를 읽으려면 기간이 먼저다.
+                    if let from = d.from, let to = d.to {
+                        HStack(spacing: 8) {
+                            Text("\(String(describing: from)) → \(String(describing: to))")
+                                .font(FM.F.mono(13)).foregroundStyle(FM.C.ink)
+                            if let days = d.daysApart {
+                                Text("인게임 \(days)일")
+                                    .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                            }
+                            Spacer(minLength: 8)
+                            Text("기준을 바꾸려면 게임 연결에서 스냅샷을 여세요")
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(FM.C.sunken, in: RoundedRectangle(cornerRadius: FM.R.input))
+                        .overlay(RoundedRectangle(cornerRadius: FM.R.input)
+                            .stroke(FM.C.borderSoft, lineWidth: 1))
+                    }
                     if !d.improved.isEmpty { changeCard("성장", d.improved, up: true) }
                     if !d.declined.isEmpty { changeCard("하락", d.declined, up: false) }
                     if !d.arrivals.isEmpty {
