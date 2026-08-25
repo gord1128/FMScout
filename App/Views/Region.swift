@@ -31,3 +31,17 @@ enum Region: String, CaseIterable, Identifiable {
 
     var isPrimary: Bool { Region.primary.contains(self) }
 }
+
+/// 화면 하나가 다른 구역으로 건너가는 통로.
+///
+/// 스탯의 비교 트레이가 `나란히 보기`로 선수 비교 화면에 가야 하는데, 지금 어느 구역을
+/// 보고 있는지는 셸이 들고 있다. 화면마다 바인딩을 물려 내리면 지나는 길목이 전부
+/// 그걸 알아야 하므로, 통로 하나만 환경에 얹는다.
+struct RegionRouter {
+    let go: (Region) -> Void
+    func callAsFunction(_ region: Region) { go(region) }
+}
+
+extension EnvironmentValues {
+    @Entry var goToRegion = RegionRouter { _ in }
+}

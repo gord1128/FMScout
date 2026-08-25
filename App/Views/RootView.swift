@@ -18,6 +18,8 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // 구역을 아는 것은 여기뿐이다. 화면 안에서 다른 구역으로 건너갈 길을 열어 둔다.
+        .environment(\.goToRegion, RegionRouter { section = $0 })
         // 확인창은 창을 통째로 덮어야 한다 — 화면 조각에 붙이면 상단 바가 막 밖에 남는다.
         // 설정은 별도 창이라 자기 것을 따로 갖는다.
         .fmFloatingHost()

@@ -162,6 +162,8 @@ final class AppModel {
     /// 산점도를 백분위로 그렸는가. 축 이름이 이걸 말해야 한다.
     private(set) var statPointsArePercentile = false
     private(set) var statGrid: [StatTable.GridRow] = []
+    /// 줄 세우는 열에 값이 없어 표에서 빠진 인원. **0이면 할 말이 없다.**
+    private(set) var statDroppedBySort = 0
     private(set) var statRows: [StatTable.Row] = []
     private(set) var isComputingStats = false
     private var statTask: Task<Void, Never>?
@@ -192,12 +194,14 @@ final class AppModel {
         statTask = Task { [weak self] in
             let out = await Task.detached(priority: .userInitiated) {
                 scatter
-                    ? (grid: [StatTable.GridRow](), s: snapshot.statScatter(q, x: x, y: y, basis: basis))
+                    ? (grid: StatTable.Grid(rows: [], droppedBySort: 0),
+                       s: snapshot.statScatter(q, x: x, y: y, basis: basis))
                     : (grid: snapshot.statGrid(q, columns: cols, sortBy: col, basis: basis),
                        s: (points: [StatTable.Point](), percentile: false))
             }.value
             guard !Task.isCancelled, let self else { return }
-            self.statGrid = out.grid
+            self.statGrid = out.grid.rows
+            self.statDroppedBySort = out.grid.droppedBySort
             self.statPoints = out.s.points
             self.statPointsArePercentile = out.s.percentile
             self.isComputingStats = false
@@ -281,12 +285,35 @@ final class AppModel {
 
     func player(id: UInt32) -> Player? { snapshot?[id] }
 
+    /// 비교에 담을 수 있는 인원. 선수 비교 화면의 상한과 **같은 수**다.
+    static let compareLimit = 4
+
+    /// 자리가 차서 담기지 못한 마지막 시도. 트레이가 이 말을 한 줄로 낸다.
+    ///
+    /// 상한에서 다섯째를 누르면 버튼이 눌렸는데 아무 일도 일어나지 않는다 —
+    /// 고장으로 읽힌다. 무엇을 해야 담기는지(하나 빼기)를 그 자리에서 말한다.
+    var compareRejected: String?
+
     func toggleCompare(_ player: Player) {
         if let i = comparing.firstIndex(where: { $0.id == player.id }) {
             comparing.remove(at: i)
-        } else if comparing.count < 4 {
+            compareRejected = nil
+        } else if comparing.count < Self.compareLimit {
             comparing.append(player)
+            compareRejected = nil
+        } else {
+            compareRejected = player.displayName
         }
+    }
+
+    func isComparing(_ player: Player) -> Bool {
+        comparing.contains { $0.id == player.id }
+    }
+
+    /// 트레이를 비운다. **되돌릴 수 있는 조작은 확인하지 않는다**(`2n`).
+    func clearComparing() {
+        comparing = []
+        compareRejected = nil
     }
 
     // ── 질문 ────────────────────────────────────────────────────────────────
