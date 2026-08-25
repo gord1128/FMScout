@@ -40,3 +40,17 @@ struct SortHandle: View {
         .accessibilityValue(active ? "내림차순 정렬 중" : "누르면 이 열로 정렬")
     }
 }
+
+/// 표 본문의 최대 폭.
+///
+/// **창이 넓어지면 표가 넓어지는 게 아니라 여백이 넓어져야 한다.** 이름이 왼쪽 끝, 숫자가
+/// 오른쪽 끝이고 그 사이 60%가 공백이면 줄마다 눈이 화면을 가로지른다. 1440에서는 더 벌어진다.
+///
+/// 값은 스탯 표가 여섯 열일 때 필요한 폭(1210)에 맞췄다 — 그보다 좁게 잡으면 스탯이
+/// 가로로 밀리기 시작하는 지점이 앞당겨진다.
+extension View {
+    func tableBodyWidth() -> some View {
+        frame(maxWidth: 1210)
+            .frame(maxWidth: .infinity, alignment: .center)
+    }
+}

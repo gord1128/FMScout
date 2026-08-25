@@ -11,6 +11,7 @@ struct SearchView: View {
     /// ⌘F 가 켜 두는 깃발. 받으면 입력칸에 초점을 주고 다시 내린다.
     var focusRequest: Binding<Bool> = .constant(false)
     @FocusState private var searchFocused: Bool
+    @State private var typingTask: Task<Void, Never>?
 
     /// 결과는 모델이 들고 있다. 탭을 옮겼다 돌아와도 조건이 그대로면 다시 찾지 않는다.
     private var hits: [PlayerHit] { model.sortedHits }
@@ -31,6 +32,16 @@ struct SearchView: View {
     }
 
     private func run() { model.search() }
+
+    /// 글자가 멈추면 찾는다.
+    private func typing() {
+        typingTask?.cancel()
+        typingTask = Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            run()
+        }
+    }
 
     // ── 필터 ────────────────────────────────────────────────────────────────
 
@@ -149,6 +160,13 @@ struct SearchView: View {
                         .font(FM.F.sans(14))
                         .onSubmit(run)
                         .focused($searchFocused)
+                        // **칩은 즉시 도는데 글자만 Enter 를 기다렸다.** 같은 화면의 입력이
+                        // 서로 다른 규칙을 쓰면, 타이핑해 놓고 결과가 안 바뀌는 동안
+                        // 이전 결과와 이전 개수를 사실로 읽게 된다.
+                        //
+                        // 타건마다 6.8만 명을 훑지는 않는다. 멈춘 뒤 250ms 에 한 번 돌고,
+                        // 뒤이은 요청은 세대 번호가 걸러 낸다.
+                        .onChange(of: model.query.text) { typing() }
                         .padding(.horizontal, 13).padding(.vertical, 9)
                         .background(FM.C.appBG, in: RoundedRectangle(cornerRadius: FM.R.input))
                         .overlay(RoundedRectangle(cornerRadius: FM.R.input)
@@ -193,7 +211,7 @@ struct SearchView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                columnHeader
+                columnHeader.tableBodyWidth()
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(hits, id: \.player.id) { hit in
@@ -201,6 +219,7 @@ struct SearchView: View {
                                 .overlay(alignment: .bottom) {
                                     Rectangle().fill(FM.C.divider).frame(height: 1)
                                 }
+                                .tableBodyWidth()
                         }
                     }
                 }

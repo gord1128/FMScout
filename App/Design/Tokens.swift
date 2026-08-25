@@ -36,11 +36,16 @@ enum FM {
 
         // 밝은 면에서는 진한 순으로 어두워지고, 어두운 면에서는 진한 순으로 밝아진다.
         // 다섯 단계의 **순서**가 뜻이므로 값이 아니라 순서를 맞춘다.
+        // 다섯 단의 **순서가 뜻이다.** 아래 세 단은 2026-08-25 에 다시 벌렸다 —
+        // `inkGhost` 가 흰 바탕에서 3.36:1 이라 11~12px 캡션이 WCAG AA(4.5:1)에 못 미쳤다.
+        // 한 단만 내리면 `inkFaint` 와 붙어 사다리가 넷이 되므로 아래 세 단을 함께 옮겼다.
+        // 지금 비율은 17.5 / 10.3 / 7.45 / 5.74 / 4.69 로 단 사이가 1.22~1.69배다.
+        // **어두운 값은 그대로다** — 어두운 면에서는 이미 5.68 이상이라 고칠 이유가 없다.
         static let ink = Color(light: 0x191A17, dark: 0xEAF1EC)
         static let ink2 = Color(light: 0x3F413B, dark: 0xD8E3DC)
-        static let inkMuted = Color(light: 0x5F6159, dark: 0xC3D2C9)
-        static let inkFaint = Color(light: 0x6E7069, dark: 0xA7BAAE)
-        static let inkGhost = Color(light: 0x8B8D85, dark: 0x8CA396)
+        static let inkMuted = Color(light: 0x54564E, dark: 0xC3D2C9)
+        static let inkFaint = Color(light: 0x65675F, dark: 0xA7BAAE)
+        static let inkGhost = Color(light: 0x737569, dark: 0x8CA396)
         static let neutralBar = Color(light: 0xC9C8C2, dark: 0x3D5548)
         /// 뜻을 싣지 않은 **채워진 막대** — 선수 상세의 평범한 능력치(10–14) 같은 것.
         ///
