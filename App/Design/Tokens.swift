@@ -331,22 +331,6 @@ extension Text {
     }
 }
 
-extension String {
-    /// 이 낱말 뒤에 붙는 주격 조사 — `이` 또는 `가`.
-    ///
-    /// 문자열을 끼워 넣고 조사를 고정으로 적으면 받침 있는 낱말에서 깨진다.
-    /// 「안정형 센터백**가** 보는 속성」이 실제로 그랬다. 한글 음절은
-    /// `(코드 - 0xAC00) % 28`이 0이 아니면 받침이 있다.
-    ///
-    /// 한글이 아닌 글자로 끝나면 `가`로 둔다 — 라틴 표기의 받침은 소리로 정해지는데
-    /// 그 판단은 여기서 할 수 없고, 틀린 조사보다 무난한 조사가 낫다.
-    var subjectParticle: String {
-        guard let last = unicodeScalars.last else { return "가" }
-        guard (0xAC00...0xD7A3).contains(last.value) else { return "가" }
-        return (last.value - 0xAC00) % 28 == 0 ? "가" : "이"
-    }
-}
-
 /// 디자인의 대문자 라벨 — 11px, 자간 0.06em, 대문자.
 struct UppercaseLabel: View {
     let text: String
