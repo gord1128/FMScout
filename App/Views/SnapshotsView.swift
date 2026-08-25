@@ -196,7 +196,7 @@ struct SnapshotRow: View {
         confirm(FMConfirm(
             title: "\(String(describing: ref.date)) 스냅샷을 지울까요?",
             message: FMConfirm.message(
-                "이 날짜는 다시 읽을 수 없음.",
+                "지나간 인게임 날짜라 다시 못 읽음.",
                 "변화 화면이 이 스냅샷을 기준으로 쓰고 있었다면 기준도 사라짐."),
             verb: "지우기",
             destructive: true,

@@ -399,7 +399,7 @@ private struct ConnectionSettings: View {
                 title: "스냅샷을 전부 지울까요?",
                 message: FMConfirm.message(
                     "\(model.snapshots.count)벌을 모두 지움.",
-                    "지나간 인게임 날짜는 다시 읽을 수 없음. 변화 화면의 비교 기준도 사라짐."),
+                    "지나간 인게임 날짜라 다시 못 읽음. 변화 화면의 비교 기준도 사라짐."),
                 verb: "지우기",
                 accessibilityVerb: "스냅샷 전부 지우기",
                 action: { model.deleteAllSnapshots() }))
