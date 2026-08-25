@@ -10,7 +10,7 @@ struct SearchView: View {
     @Bindable var model: AppModel
 
     /// 결과는 모델이 들고 있다. 탭을 옮겼다 돌아와도 조건이 그대로면 다시 찾지 않는다.
-    private var hits: [PlayerHit] { model.searchHits }
+    private var hits: [PlayerHit] { model.sortedHits }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -184,6 +184,7 @@ struct SearchView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
+                columnHeader
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(hits, id: \.player.id) { hit in
@@ -199,7 +200,49 @@ struct SearchView: View {
     }
 }
 
+extension SearchView {
+    /// 열 머리글. **없는 동안 화면에서 가장 큰 숫자가 무엇인지 아무 데도 없었다** —
+    /// 85.1이 무엇의 점수인지, 옆의 `—` 열이 무엇인지 말해 주지 않았다.
+    /// 누르면 그 열로 줄을 세운다(스탯 표와 같은 손놀림).
+    fileprivate var columnHeader: some View {
+        HStack(spacing: 0) {
+            UppercaseLabel(text: "선수")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            SortHandle(title: "나이", active: model.searchSort == .age, alignment: .leading) {
+                model.searchSort = .age
+            }
+            .frame(width: HitRow.ageWidth)
+            UppercaseLabel(text: "가장 맞는 역할")
+                .frame(width: HitRow.roleWidth, alignment: .leading)
+            SortHandle(title: "적합도", active: model.searchSort == .score) {
+                model.searchSort = .score
+            }
+            .frame(width: HitRow.scoreWidth)
+            SortHandle(title: "성장", active: model.searchSort == .growth) {
+                model.searchSort = .growth
+            }
+            .frame(width: HitRow.growthWidth)
+            SortHandle(title: "가이드 가치", active: model.searchSort == .value) {
+                model.searchSort = .value
+            }
+            .frame(width: HitRow.valueWidth)
+            Text("").frame(width: HitRow.actionWidth)
+        }
+        .padding(.horizontal, 24).padding(.vertical, 8)
+        .background(FM.C.sunken)
+        .overlay(alignment: .bottom) { Rectangle().fill(FM.C.border).frame(height: 1) }
+    }
+}
+
 struct HitRow: View {
+    /// 머리글과 줄이 **같은 값을 봐야** 어긋나지 않는다.
+    static let ageWidth: CGFloat = 54
+    static let roleWidth: CGFloat = 140
+    static let scoreWidth: CGFloat = 60
+    static let growthWidth: CGFloat = 60
+    static let valueWidth: CGFloat = 76
+    static let actionWidth: CGFloat = 56
+
     let model: AppModel
     let hit: PlayerHit
     @State private var hovering = false
@@ -216,21 +259,21 @@ struct HitRow: View {
 
             Text(hit.age.map { "\($0)세" } ?? "—")
                 .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
-                .frame(width: 54, alignment: .leading)
+                .frame(width: HitRow.ageWidth, alignment: .leading)
             Text(hit.role.koreanName)
                 .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
-                .frame(width: 140, alignment: .leading).lineLimit(1)
+                .frame(width: HitRow.roleWidth, alignment: .leading).lineLimit(1)
             Text(String(format: "%.1f", hit.score))
                 .font(FM.F.mono(14, .semibold)).foregroundStyle(FM.C.ink)
-                .frame(width: 60, alignment: .trailing).fixedSize()
+                .frame(width: HitRow.scoreWidth, alignment: .trailing).fixedSize()
             Text(hit.growth.map { String(format: "↗%.1f", $0) } ?? "—")
                 .font(FM.F.mono(13))
                 .foregroundStyle(hit.growth == nil ? FM.C.neutralBar : FM.C.accent)
-                .frame(width: 60, alignment: .trailing).fixedSize()
+                .frame(width: HitRow.growthWidth, alignment: .trailing).fixedSize()
             Text(hit.player.guideValue > 0
                  ? model.money(hit.player.guideValue) : "—")
                 .font(FM.F.mono(13)).foregroundStyle(FM.C.inkMuted)
-                .frame(width: 76, alignment: .trailing).fixedSize()
+                .frame(width: HitRow.valueWidth, alignment: .trailing).fixedSize()
 
             HStack(spacing: 6) {
                 ShortlistPicker(model: model, player: hit.player) {
@@ -251,7 +294,7 @@ struct HitRow: View {
                 }
                 .buttonStyle(.plain).fmTooltip("비교에 올리기")
             }
-            .frame(width: 56, alignment: .trailing)
+            .frame(width: HitRow.actionWidth, alignment: .trailing)
         }
         .padding(.horizontal, 24).padding(.vertical, 13)
         .background(hovering ? FM.C.sunken : FM.C.surface)

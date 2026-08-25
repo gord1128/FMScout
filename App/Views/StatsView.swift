@@ -421,27 +421,11 @@ struct StatsView: View {
             Text("출전").font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
                 .frame(width: StatRow.minutesWidth, alignment: .trailing)
             ForEach(model.statColumns) { c in
-                Button {
+                SortHandle(title: c.koreanName, active: model.statColumn == c) {
                     model.statColumn = c
                     run()
-                } label: {
-                    HStack(spacing: 3) {
-                        Spacer(minLength: 0)
-                        Text(c.koreanName)
-                            .font(FM.F.sans(11, model.statColumn == c ? .semibold : .regular))
-                            .foregroundStyle(model.statColumn == c ? FM.C.accent : FM.C.inkMuted)
-                            .lineLimit(1)
-                        // 줄 세우는 열임을 글자만으로 말하지 않는다 — 색은 흑백 화면에서 사라진다.
-                        if model.statColumn == c {
-                            Text("▾").font(FM.F.sans(9)).foregroundStyle(FM.C.accent)
-                        }
-                    }
-                    .frame(width: StatRow.cellWidth, alignment: .trailing)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityValue(model.statColumn == c ? "내림차순 정렬 중" : "누르면 이 열로 정렬")
+                .frame(width: StatRow.cellWidth)
             }
             // 줄마다 나타나는 `비교`·`담기`가 서는 자리. 머리글은 비워 둔다.
             Text("").frame(width: StatRow.actionWidth)

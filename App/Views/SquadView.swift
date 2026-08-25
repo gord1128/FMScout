@@ -54,11 +54,17 @@ struct SquadView: View {
                 HStack(spacing: 0) {
                     UppercaseLabel(text: "#").frame(width: 34, alignment: .leading)
                     UppercaseLabel(text: "선수").frame(maxWidth: .infinity, alignment: .leading)
-                    UppercaseLabel(text: "나이").frame(width: 52, alignment: .leading)
+                    SortHandle(title: "나이", active: sort == .age, alignment: .leading) {
+                        sort = .age
+                    }
+                    .frame(width: 52)
                     UppercaseLabel(text: "역할").frame(width: 150, alignment: .leading)
-                    UppercaseLabel(text: "적합도").frame(width: 92, alignment: .trailing)
-                    UppercaseLabel(text: "성장").frame(width: 56, alignment: .trailing)
-                    UppercaseLabel(text: "주급").frame(width: 84, alignment: .trailing)
+                    SortHandle(title: "적합도", active: sort == .score) { sort = .score }
+                        .frame(width: 92)
+                    SortHandle(title: "성장", active: sort == .growth) { sort = .growth }
+                        .frame(width: 56)
+                    SortHandle(title: "주급", active: sort == .value) { sort = .value }
+                        .frame(width: 84)
                 }
                 .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 6)
                 .overlay(alignment: .bottom) {
@@ -74,8 +80,17 @@ struct SquadView: View {
         }
     }
 
+    /// 어느 열로 세울까. 스탯·검색과 같은 손놀림을 쓴다 — **나이만 오름차순이 기본**이다.
+    @State private var sort: AppModel.HitSort = .score
+
     private var entries: [TransferPlan.Entry] {
-        (model.plan?.entries ?? []).sorted { $0.percentile > $1.percentile }
+        let all = model.plan?.entries ?? []
+        switch sort {
+        case .score: return all.sorted { $0.percentile > $1.percentile }
+        case .age: return all.sorted { ($0.age ?? .max) < ($1.age ?? .max) }
+        case .growth: return all.sorted { ($0.growth ?? -.infinity) > ($1.growth ?? -.infinity) }
+        case .value: return all.sorted { $0.player.weeklyWage > $1.player.weeklyWage }
+        }
     }
 
     // ── 아래 팀 ──────────────────────────────────────────────────────────────
@@ -143,14 +158,20 @@ struct SquadRow: View {
             Text(entry.role.koreanName)
                 .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
                 .frame(width: 150, alignment: .leading).lineLimit(1)
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                Bar(value: entry.percentile / 100).frame(width: 34)
+            // **숫자와 막대는 다른 값이다** — 숫자는 적합도 원값, 막대는 견주는 무리 안에서의
+            // 백분위다. 34pt 막대로는 79.6과 70.7이 같은 길이로 보여서 자리만 차지했다.
+            // 스탯 표와 같은 어법으로 맞춘다: 원값 하나 + 그 아래 백분위 트랙.
+            VStack(alignment: .trailing, spacing: 4) {
                 Text(String(format: "%.1f", entry.score))
                     .font(FM.F.mono(14, .semibold)).foregroundStyle(FM.C.ink)
-                .lineLimit(1).fixedSize()
+                    .lineLimit(1).fixedSize()
+                Bar(value: entry.percentile / 100, height: 4).frame(width: 64)
             }
             .frame(width: 92, alignment: .trailing)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("적합도")
+            .accessibilityValue(String(format: "%.1f, 상위 %d 백분위",
+                                       entry.score, Int(entry.percentile.rounded())))
             // 잠재 능력이 아니라 성장 여지. 이 컬럼이 디자인의 '잠재'를 대신한다.
             Text(entry.growth.map { String(format: "↗%.1f", $0) } ?? "—")
                 .font(FM.F.mono(13))

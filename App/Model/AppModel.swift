@@ -112,6 +112,35 @@ final class AppModel {
     private var searchGeneration = 0
     /// 지금 답하고 있거나 답한 질문. 같은 질문이면 다시 묻지 않는다 — 화면을 떠났다
     /// 돌아오는 것은 새 질문이 아니다.
+    /// 검색 결과를 어느 열로 세울까.
+    ///
+    /// **스탯은 되는데 검색은 안 됐다.** 같은 표를 두 벌의 규칙으로 쓰던 자리다.
+    /// 다시 찾지 않고 이미 받은 결과를 세우기만 한다 — 조건이 그대로면 순서만 바뀐다.
+    enum HitSort: String, CaseIterable {
+        case score, age, growth, value
+
+        var koreanName: String {
+            switch self {
+            case .score: "적합도"
+            case .age: "나이"
+            case .growth: "성장"
+            case .value: "가이드 가치"
+            }
+        }
+    }
+
+    var searchSort: HitSort = .score
+
+    /// 세워 놓은 결과. **나이만 오름차순이 기본이다** — 스탯 표와 같은 규칙이다.
+    var sortedHits: [PlayerHit] {
+        switch searchSort {
+        case .score: searchHits            // 킷이 이미 적합도 순으로 준다
+        case .age: searchHits.sorted { ($0.age ?? .max) < ($1.age ?? .max) }
+        case .growth: searchHits.sorted { ($0.growth ?? -.infinity) > ($1.growth ?? -.infinity) }
+        case .value: searchHits.sorted { $0.player.guideValue > $1.player.guideValue }
+        }
+    }
+
     private var searched: (query: PlayerQuery, date: FMDate?)?
 
     /// 조건이 바뀌었으면 다시 찾는다. 안 바뀌었으면 아무 일도 하지 않는다.

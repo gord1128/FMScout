@@ -17,7 +17,10 @@ struct TransferBoardView: View {
                     }
                     ForEach(TransferPlan.Verdict.allCases, id: \.self) { v in
                         let group = plan.players(v)
-                        if !group.isEmpty { VerdictCard(verdict: v, entries: group) }
+                        if !group.isEmpty {
+                            VerdictCard(verdict: v, entries: group,
+                                        scope: plan.scope.label)
+                        }
                     }
                 }
                 if let r = model.renewals, !r.toExtend.isEmpty || !r.toCashIn.isEmpty {
@@ -38,6 +41,8 @@ struct TransferBoardView: View {
 struct VerdictCard: View {
     let verdict: TransferPlan.Verdict
     let entries: [TransferPlan.Entry]
+    /// 견주는 무리. 줄마다 반복되던 것을 카드 머리에 한 번만 적는다.
+    let scope: String
 
     private var tone: StatusPill.Tone {
         switch verdict {
@@ -54,6 +59,11 @@ struct VerdictCard: View {
                 HStack(spacing: 9) {
                     StatusPill(text: verdict.koreanName, tone: tone)
                     Text("\(entries.count)명").font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                    Spacer(minLength: 8)
+                    // 줄마다 반복되던 기준을 여기 한 번만 적는다. 같은 값이 모든 줄에
+                    // 있으면 그것은 줄의 정보가 아니라 표의 정보다.
+                    Text("\(scope) 안에서의 순위")
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 }
                 ForEach(entries, id: \.player.id) { e in
                     VStack(alignment: .leading, spacing: 3) {
