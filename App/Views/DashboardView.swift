@@ -41,7 +41,7 @@ struct DashboardBody: View {
 
     private var hero: some View {
         VStack(spacing: 16) {
-            Text("무엇을 찾고 계신가요?")
+            Text("무엇이든 묻기")
                 .font(FM.F.sans(22, .semibold)).foregroundStyle(FM.C.ink)
             AskField(model: model, text: $question) {
                 let q = question
@@ -89,9 +89,9 @@ struct DashboardBody: View {
                     // 적으면 거짓말이 되므로, 판정이 나온 뒤에만 없다고 말한다.
                     if let analysis = model.analysis, analysis.concerns.isEmpty {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("평균 아래인 자리가 없습니다")
+                            Text("평균 아래인 자리 없음")
                                 .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink2)
-                            Text("열한 자리 모두 같은 기준의 클럽 중간값 위입니다.")
+                            Text("열한 자리 모두 같은 기준 클럽의 중간값 위.")
                                 .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -118,9 +118,9 @@ struct DashboardBody: View {
                     Text("영입 후보").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
                     if let plan = model.plan, plan.incoming.isEmpty {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("추린 후보가 없습니다")
+                            Text("추린 후보 없음")
                                 .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink2)
-                            Text("지금 기준으로 우리보다 나은 선수를 못 찾았습니다.")
+                            Text("지금 기준으로 우리보다 나은 선수를 못 찾음.")
                                 .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                                 .fixedSize(horizontal: false, vertical: true)
                             // **실제로 있는 조작만 가리킨다.** 가라고만 하고 갈 길을 안 주면
@@ -135,7 +135,7 @@ struct DashboardBody: View {
                     // 다섯 명 늘어놓으면 둘이 어긋난 것처럼 읽힌다. 무엇을 추린 목록인지 밝힌다.
                     if let plan = model.plan, !plan.incoming.isEmpty,
                        plan.incoming.allSatisfy({ !$0.fillsWeakness }) {
-                        Text("약점을 메우는 영입이 아니라 주전을 한 단계 올리는 후보입니다.")
+                        Text("약점을 메우는 영입이 아니라 주전을 한 단계 올리는 후보.")
                             .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                             .fixedSize(horizontal: false, vertical: true)
                     }

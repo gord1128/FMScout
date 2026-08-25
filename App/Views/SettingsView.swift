@@ -90,7 +90,7 @@ private struct ConnectionSettings: View {
         VStack(alignment: .leading, spacing: 26) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("게임 연결").font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
-                Text("FMScout은 세이브 파일을 열지 않고 실행 중인 게임의 메모리를 읽습니다.")
+                Text("세이브 파일을 열지 않고 실행 중인 게임의 메모리를 읽음.")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
             }
 
@@ -103,9 +103,9 @@ private struct ConnectionSettings: View {
                 SettingsRow(
                     label: "날짜가 바뀌면 다시 읽기",
                     detail: """
-                    인게임 날짜가 넘어가면 스스로 다시 읽습니다 — 버튼을 누를 일이 없어집니다. \
-                    이 창을 보고 있을 때만 뜨므로 경기 중에 끼어들지 않습니다. \
-                    경기 중에는 어차피 바뀌는 값이 없습니다 — 선수 기록은 경기가 끝나야 갱신됩니다.
+                    인게임 날짜가 넘어가면 스스로 다시 읽음 — 버튼을 누를 일이 없어짐. \
+                    이 창을 보고 있을 때만 떠서 경기 중에 끼어들지 않음. \
+                    경기 중에는 어차피 바뀌는 값이 없음 — 선수 기록은 경기가 끝나야 갱신됨.
                     """) {
                         FMToggle(isOn: Binding(get: { model.autoRefresh },
                                                set: { model.autoRefresh = $0 }))
@@ -113,8 +113,8 @@ private struct ConnectionSettings: View {
                 SettingsRow(
                     label: "자동 연결",
                     detail: """
-                    FM26이 꺼져 있으면 대기하다가, 켜지면 연결 표시를 스스로 고칩니다. \
-                    스냅샷은 뜨지 않습니다 — 게임이 막 떴을 때는 아직 세이브를 안 불렀을 때입니다.
+                    FM26이 꺼져 있으면 대기하다가 켜지면 연결 표시를 스스로 고침. \
+                    스냅샷은 안 뜸 — 게임이 막 떴을 때는 아직 세이브를 안 불렀을 때.
                     """) {
                         FMToggle(isOn: Binding(get: { model.waitForGame },
                                                set: { model.waitForGame = $0 }))
@@ -127,7 +127,7 @@ private struct ConnectionSettings: View {
                     }
                 SettingsRow(
                     label: "통화",
-                    detail: "구단 재정과 선수 이적 가치에 함께 적용됩니다. 표시만 바뀌고 원래 값은 그대로입니다.") {
+                    detail: "구단 재정과 선수 이적 가치에 함께 적용. 표시만 바뀌고 원래 값은 그대로.") {
                         FMSegment(options: Currency.all.map { ($0.code, $0.symbol) },
                                   selection: Binding(get: { model.currencyCode },
                                                      set: { model.currencyCode = $0 }))
@@ -150,7 +150,7 @@ private struct ConnectionSettings: View {
                     }
                 SettingsRow(
                     label: "잠재 능력 표시",
-                    detail: "FMScout은 어떤 화면에서도 잠재 능력을 표시하지 않습니다. 끌 수 없는 항목입니다.",
+                    detail: "어떤 화면에서도 잠재 능력을 표시하지 않음. 끌 수 없는 항목.",
                     last: true) {
                         HStack(spacing: 10) {
                             Text("고정").font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
@@ -173,7 +173,7 @@ private struct ConnectionSettings: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 8) {
                     Text("FMProbe").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
-                    Text("게임 안에서 도는 플러그인. 숫자를 읽어 오는 것은 이쪽입니다.")
+                    Text("게임 안에서 도는 플러그인. 숫자를 읽어 오는 쪽.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 }
                 SettingsBlock {
@@ -243,13 +243,13 @@ private struct ConnectionSettings: View {
     private var statusDetail: String {
         switch installer.status {
         case .gameNotFound:
-            "Steam 라이브러리에서 Football Manager 26을 찾지 못했습니다. 폴더를 직접 고르세요."
+            "Steam 라이브러리에서 Football Manager 26을 찾지 못함. 폴더를 직접 고르기."
         case .notInstalled:
-            "BepInEx · .NET 런타임 · FMProbe를 게임 폴더에 넣습니다. 약 90MB. 다른 플러그인은 건드리지 않습니다."
+            "BepInEx · .NET 런타임 · FMProbe를 게임 폴더에 넣음. 약 90MB. 다른 플러그인은 안 건드림."
         case .installed:
-            "게임 폴더에 들어가 있습니다. FM26을 끄고 눌러야 다시 넣을 수 있습니다."
+            "게임 폴더에 들어가 있음. FM26을 꺼야 다시 넣을 수 있음."
         case .outdated(_, let bundled):
-            "앱이 들고 있는 것은 \(bundled)입니다. FM26을 끄고 갱신하세요."
+            "앱이 들고 있는 것은 \(bundled). FM26 끄고 갱신하기."
         }
     }
 
@@ -268,8 +268,8 @@ private struct ConnectionSettings: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "선택"
-        panel.message = "FM 그래픽 폴더를 고르세요 (faces·logos가 들어 있는 폴더)"
+        panel.prompt = "고르기"
+        panel.message = "FM 그래픽 폴더 고르기 (faces·logos가 들어 있는 폴더)"
         if panel.runModal() == .OK, let url = panel.url { model.graphicsFolder = url.path }
     }
 
@@ -278,8 +278,8 @@ private struct ConnectionSettings: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "선택"
-        panel.message = "Football Manager 26 폴더를 고르세요 (fm.app이 들어 있는 폴더)"
+        panel.prompt = "고르기"
+        panel.message = "Football Manager 26 폴더 고르기 (fm.app이 들어 있는 폴더)"
         if panel.runModal() == .OK, let url = panel.url { installer.choose(url) }
     }
 
@@ -316,7 +316,7 @@ private struct ConnectionSettings: View {
         if case .offline(let lastRead) = model.connection, let lastRead {
             parts.append("마지막 읽기 " + Self.readAt.string(from: lastRead))
         }
-        return parts.isEmpty ? "아직 읽어 온 데이터가 없습니다" : parts.joined(separator: " · ")
+        return parts.isEmpty ? "아직 읽어 온 데이터 없음" : parts.joined(separator: " · ")
     }
 
     private var snapshots: some View {
@@ -367,7 +367,7 @@ private struct ConnectionSettings: View {
                     }
                 }
                 if model.snapshots.isEmpty {
-                    Text("스냅샷이 없습니다")
+                    Text("스냅샷 없음")
                         .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16).padding(.vertical, 18)
@@ -377,8 +377,8 @@ private struct ConnectionSettings: View {
                     // 사양의 "보관 개수를 넘기면 오래된 것부터 지웁니다"는 이 앱에 없는
                     // 규칙이다. 지금 사실인 것만 적는다.
                     Text(model.snapshots.isEmpty
-                         ? "읽어 올 때마다 인게임 날짜별로 한 벌씩 쌓입니다. 스스로 지우지는 않습니다."
-                         : "\(model.snapshots.count)벌 · \(size(model.snapshotByteCount)) · 스스로 지우지는 않습니다.")
+                         ? "읽어 올 때마다 인게임 날짜별로 한 벌씩 쌓임. 스스로 지우지 않음."
+                         : "\(model.snapshots.count)벌 · \(size(model.snapshotByteCount)) · 스스로 지우지 않음.")
                         .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
                     Spacer(minLength: 12)
                     // 파괴적 동작은 텍스트로만. 빨간 채움 버튼을 쓰지 않는다.
@@ -398,8 +398,8 @@ private struct ConnectionSettings: View {
             confirm(FMConfirm(
                 title: "스냅샷을 전부 지울까요?",
                 message: FMConfirm.message(
-                    "\(model.snapshots.count)벌을 모두 지웁니다.",
-                    "지나간 인게임 날짜는 다시 읽을 수 없고, 변화 화면의 비교 기준도 함께 사라집니다."),
+                    "\(model.snapshots.count)벌을 모두 지움.",
+                    "지나간 인게임 날짜는 다시 읽을 수 없음. 변화 화면의 비교 기준도 사라짐."),
                 verb: "지우기",
                 accessibilityVerb: "스냅샷 전부 지우기",
                 action: { model.deleteAllSnapshots() }))
@@ -411,7 +411,7 @@ private struct ConnectionSettings: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("FMScout \(appVersion)").font(FM.F.caption).foregroundStyle(FM.C.ink)
                 // 카피가 아니라 제품 약속의 재확인이다. 지우지 말 것.
-                Text("잠재 능력은 어떤 화면에서도 표시하지 않습니다.")
+                Text("잠재 능력은 어떤 화면에서도 표시하지 않음.")
                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
             }
             Spacer(minLength: 12)
@@ -497,7 +497,7 @@ private struct AdvisorSettings: View {
                         }
                     SettingsRow(
                         label: "키 발급",
-                        detail: "Google AI Studio에서 무료로 받습니다. 결제 수단 없이도 하루 한도만큼 씁니다.",
+                        detail: "Google AI Studio에서 무료로 받음. 결제 수단 없이 하루 한도만큼 씀.",
                         last: true) {
                             Link(destination: URL(string: "https://aistudio.google.com/apikey")!) {
                                 Text("aistudio.google.com")
@@ -520,9 +520,9 @@ private struct AdvisorSettings: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("무엇이 나가는가").font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.ink)
                 Text("""
-                질문 문장과, 답하는 데 쓰이는 스쿼드 요약(선수 이름·나이·적합도·계약·가치)이 \
-                구글 서버로 갑니다. 잠재 능력은 나가지 않습니다 — 요약을 만드는 단계에서 \
-                아예 담기지 않습니다. 키를 넣지 않으면 이 요청 자체가 없습니다.
+                질문 문장과 답하는 데 쓰이는 스쿼드 요약(선수 이름·나이·적합도·계약·가치)이 \
+                구글 서버로 나감. 잠재 능력은 안 나감 — 요약을 만드는 단계에서 아예 \
+                담기지 않음. 키를 넣지 않으면 이 요청 자체가 없음.
                 """)
                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                     .fixedSize(horizontal: false, vertical: true)
@@ -534,8 +534,8 @@ private struct AdvisorSettings: View {
             confirm(FMConfirm(
                 title: "저장된 키를 지울까요?",
                 message: FMConfirm.message(
-                    "AI 리포트와 질문창이 꺼집니다.",
-                    "나머지 화면은 그대로 동작하고, 키는 다시 넣을 수 있습니다."),
+                    "AI 리포트와 질문창이 꺼짐.",
+                    "나머지 화면은 그대로 동작함. 키는 다시 넣을 수 있음."),
                 verb: "지우기",
                 accessibilityVerb: "저장된 키 지우기",
                 action: remove))
@@ -543,8 +543,8 @@ private struct AdvisorSettings: View {
     }
 
     private var statusNote: String {
-        if environmentKey != nil { return "환경변수가 잡혀 있습니다" }
-        return stored == nil ? "아직 없습니다 — AI 리포트와 질문창이 꺼져 있습니다" : "저장되어 있습니다"
+        if environmentKey != nil { return "환경변수가 잡혀 있음" }
+        return stored == nil ? "아직 없음 — AI 리포트와 질문창이 꺼져 있음" : "저장되어 있음"
     }
 
     @ViewBuilder
@@ -578,7 +578,7 @@ private struct AdvisorSettings: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(stored == nil ? "키 붙여넣기" : "새 키 붙여넣기")
                         .font(FM.F.body).foregroundStyle(FM.C.ink)
-                    Text("확인은 구글로 짧은 요청을 한 번 보냅니다. 무료 한도에서 한 번 빠집니다.")
+                    Text("확인은 구글로 짧은 요청을 한 번 보냄. 무료 한도에서 한 번 빠짐.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 }
                 HStack(spacing: 10) {
@@ -588,7 +588,7 @@ private struct AdvisorSettings: View {
                     // 자리 표시는 형식을 흉내 내지 않는다. 구글이 내주는 키는 `AIza`로
                     // 시작하는 것도 `AQ.`로 시작하는 것도 있어서, 한쪽만 적어 두면 다른
                     // 쪽을 받은 사람이 자기 키가 잘못된 줄 안다.
-                    SecureField("여기에 붙여넣으세요", text: $draft)
+                    SecureField("여기에 붙여넣기", text: $draft)
                         .textFieldStyle(.plain)
                         .font(FM.F.mono(13))
                         .foregroundStyle(FM.C.ink)
@@ -624,7 +624,7 @@ private struct AdvisorSettings: View {
 
     private func environmentRow(_ key: String) -> some View {
         SettingsRow(
-            label: "환경변수가 이 키를 가립니다",
+            label: "환경변수가 이 키를 가림",
             detail: """
             \(GeminiKey.environmentVariable)에 \(GeminiKey.redacted(key))이(가) 잡혀 있어 \
             앱은 그쪽을 씁니다. 저장된 파일을 쓰려면 환경변수를 지우고 앱을 다시 켜세요.
@@ -639,9 +639,9 @@ private struct AdvisorSettings: View {
     private func resultLine(_ result: CheckResult) -> some View {
         let line: (text: String, color: Color) = switch result {
         case .ok:
-            ("키가 동작합니다. AI 리포트와 질문창이 켜졌습니다.", FM.C.accent)
+            ("키가 동작함. AI 리포트와 질문창이 켜짐.", FM.C.accent)
         case .quota:
-            ("오늘 무료 한도를 다 썼습니다. 키는 그대로 저장해 두었습니다.",
+            ("오늘 무료 한도를 다 씀. 키는 그대로 저장해 둠.",
              FM.C.warn)
         case .failed(let message):
             (message, FM.C.danger)
@@ -659,7 +659,7 @@ private struct AdvisorSettings: View {
         do {
             try GeminiKey.save(key)
         } catch {
-            result = .failed("저장하지 못했습니다: \(error.localizedDescription)")
+            result = .failed("저장하지 못함: \(error.localizedDescription)")
             return
         }
         draft = ""
@@ -673,7 +673,7 @@ private struct AdvisorSettings: View {
         do {
             try GeminiKey.remove()
         } catch {
-            result = .failed("지우지 못했습니다: \(error.localizedDescription)")
+            result = .failed("지우지 못함: \(error.localizedDescription)")
             return
         }
         stored = nil
@@ -700,16 +700,16 @@ private struct AdvisorSettings: View {
 
     private func reason(for error: Error) -> String {
         guard case AdvisorError.http(let status, _) = error else {
-            return "확인하지 못했습니다: \(error.localizedDescription)"
+            return "확인하지 못함: \(error.localizedDescription)"
         }
         return switch status {
         case 400, 401, 403:
-            "키가 거부됐습니다 (HTTP \(status)). 붙여넣을 때 앞뒤가 잘리지 않았는지 확인하세요."
+            "키가 거부됨. 붙여넣을 때 앞뒤가 잘리지 않았는지 확인하기."
         case 404:
-            "이 키로는 \(GeminiAdvisor.defaultModels[0]) 모델을 쓸 수 없습니다. "
-            + "Google AI Studio에서 키를 다시 받아 보세요."
+            "이 키로는 \(GeminiAdvisor.defaultModels[0]) 모델을 쓸 수 없음. "
+            + "Google AI Studio에서 키를 다시 받기."
         default:
-            "확인 요청이 실패했습니다 (HTTP \(status))."
+            "확인 요청 실패 (HTTP \(status)). 잠시 뒤 다시 누르기."
         }
     }
 }
@@ -730,12 +730,12 @@ private struct AboutSettings: View {
             }
 
             section("약속") {
-                entry("잠재 능력도 현재 능력도 원값을 보이지 않습니다.",
-                      "FMScout이 메모리를 읽는 어려운 길을 택한 이유입니다. 화면에 나오는 것은 역할 적합도뿐입니다.")
-                entry("없는 숫자를 지어내지 않습니다.",
-                      "값을 모르는 것과 값이 작은 것은 다릅니다. 모르면 칸을 비우는 대신 칸을 없앱니다.")
-                entry("순위를 섞지 않습니다.",
-                      "덮는 자리 전부에서 얻는 개선 폭의 합 하나로 셉니다. 나이·예산·성장은 사실로 표시하고 순위에는 넣지 않습니다.",
+                entry("잠재 능력도 현재 능력도 원값을 보이지 않음.",
+                      "메모리를 읽는 어려운 길을 택한 이유. 화면에 나오는 것은 역할 적합도뿐.")
+                entry("없는 숫자를 지어내지 않음.",
+                      "값을 모르는 것과 값이 작은 것은 다름. 모르면 칸을 비우는 대신 칸을 없앰.")
+                entry("순위를 섞지 않음.",
+                      "커버하는 자리 전부에서 얻는 개선 폭의 합 하나로 셈. 나이·예산·성장은 표시만 하고 순위엔 안 넣음.",
                       last: true)
             }
 
@@ -762,17 +762,17 @@ private struct AboutSettings: View {
 
             // 이 앱이 **게임 폴더에 넣어 주는** 남의 소프트웨어. 담아서 배포하는 이상
             // 저작권 표시와 라이선스 전문을 함께 내는 것이 의무다.
-            section("함께 설치하는 것", note: "FMProbe 설치를 누르면 게임 폴더에 들어갑니다") {
-                entry("BepInEx 6.0.0-be.755 · UnityDoorstop", "LGPL-2.1 · 고치지 않은 배포본 그대로입니다.",
+            section("함께 설치하는 것", note: "FMProbe 설치를 누르면 게임 폴더에 들어감") {
+                entry("BepInEx 6.0.0-be.755 · UnityDoorstop", "LGPL-2.1 · 고치지 않은 배포본 그대로.",
                       link: "https://github.com/BepInEx/BepInEx")
                 entry("Harmony · Cpp2IL · AsmResolver · AssetRipper.CIL/.Primitives · Disarm",
-                      "MIT · BepInEx 배포본 안에 함께 들어 있습니다.")
+                      "MIT · BepInEx 배포본 안에 함께 들어 있음.")
                 entry("Dobby", "Apache-2.0", link: "https://github.com/jmpews/Dobby")
                 entry(".NET 런타임 (arm64)", "MIT", link: "https://github.com/dotnet/runtime")
                 entry("run_bepinex_arm64.sh",
                       """
-                      BepInEx의 실행 스크립트를 arm64 네이티브로 고친 것입니다. \
-                      고친 내용은 파일 맨 위 주석에 있고, 셸 스크립트라 배포본이 곧 소스입니다.
+                      BepInEx의 실행 스크립트를 arm64 네이티브로 고친 것. \
+                      고친 내용은 파일 맨 위 주석에 있음. 셸 스크립트라 배포본이 곧 소스.
                       """)
                 HStack {
                     Button("이 소프트웨어들의 라이선스 전문 보기") { showingThirdParty = true }
@@ -788,14 +788,14 @@ private struct AboutSettings: View {
             // 담지는 않지만 딛고 선 것들. 남의 것을 딛은 자리는 적어 두는 편이 맞다.
             section("출처") {
                 entry("JelmerBouma1985/fm-ai-assistent",
-                      "구단 재정 오프셋이 이 저장소의 공개 기록에서 나왔습니다. 오프셋은 코드가 아니라 사실이고, 옮겨 온 코드는 없습니다.",
+                      "구단 재정 오프셋이 이 저장소의 공개 기록에서 나옴. 오프셋은 코드가 아니라 사실 — 옮겨 온 코드는 없음.",
                       link: "https://github.com/JelmerBouma1985/fm-ai-assistent")
                 entry("FMSuperScout",
-                      "선수와 스태프를 vtable로 가르는 방법을 참고했습니다.")
+                      "선수와 스태프를 vtable로 가르는 방법을 참고함.")
                 entry("Google Gemini API",
                       """
-                      AI 리포트와 질문에만 씁니다. 키를 넣었을 때만 동작하며, \
-                      그때는 질문과 재료가 구글 서버로 나갑니다. 나머지 화면은 전부 이 기계 안에서 셉니다.
+                      AI 리포트와 질문에만 씀. 키를 넣었을 때만 동작하고, \
+                      그때는 질문과 재료가 구글 서버로 나감. 나머지 화면은 전부 이 기계 안에서 셈.
                       """,
                       last: true)
             }
@@ -860,7 +860,7 @@ private struct LicenseSheet: View {
     private var text: String {
         guard let url = Bundle.main.url(forResource: resource, withExtension: "txt"),
               let body = try? String(contentsOf: url, encoding: .utf8) else {
-            return "번들에서 \(resource).txt를 찾지 못했습니다."
+            return "번들에서 \(resource).txt를 찾지 못함."
         }
         return body
     }
@@ -997,7 +997,7 @@ struct FMToggle: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isToggle)
         .accessibilityValue(isOn ? "켜짐" : "꺼짐")
-        .accessibilityHint(locked ? "끌 수 없는 항목입니다" : "")
+        .accessibilityHint(locked ? "끌 수 없는 항목" : "")
     }
 }
 

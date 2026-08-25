@@ -32,11 +32,11 @@ struct ReportView: View {
                     if plan?.incoming.isEmpty ?? true {
                         Card {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("기준을 넓혀 보세요")
+                                Text("기준 넓히기")
                                     .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
-                                Text(markdown: "후보는 **우리 이하 명성 클럽**에서만 추립니다. "
-                                     + "그 울타리를 넓히면 살 수 없는 선수까지 섞이므로, "
-                                     + "지금 없다는 것은 그 안에서 없다는 뜻입니다.")
+                                Text(markdown: "후보는 **우리 이하 네임밸류 클럽**에서만 추림. "
+                                     + "울타리를 넓히면 살 수 없는 선수까지 섞임 — "
+                                     + "지금 없다는 건 그 안에 없다는 뜻.")
                                     .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -88,7 +88,7 @@ struct ReportView: View {
     /// 헤드라인·리드는 **규칙 엔진이 쓴다.** 모델이 없어도 리포트가 성립해야 하고,
     /// 여기 들어갈 사실은 이미 계산이 끝나 있다.
     private var headline: String {
-        guard let plan, let first = plan.incoming.first else { return "지금은 보강할 자리가 없습니다" }
+        guard let plan, let first = plan.incoming.first else { return "지금은 보강할 자리 없음" }
         let where_ = first.positions.map(\.koreanName).joined(separator: "·")
         // 약점이 없는 세이브에서도 목록이 찬다. 그때 「먼저 채운다」고 하면 있지도 않은
         // 구멍을 말하는 것이 된다 — 1순위가 무엇을 하는 영입인지에 따라 갈라 쓴다.
@@ -105,15 +105,15 @@ struct ReportView: View {
         let upgrades = plan.incoming.filter { !$0.fillsWeakness }.count
         // 뒤처지는 자리가 없으면 빈 문자열에 조사만 붙어 「가 뒤처집니다」가 된다.
         var out = weak.isEmpty
-            ? "\(plan.scope.label) 기준으로 뒤처지는 자리는 없습니다. "
-            : "\(plan.scope.label) 기준으로 \(weak)\(weak.subjectParticle) 뒤처집니다. "
-        out += "우리 이하 명성 클럽에서 선수 \(n)명을 추렸습니다. "
+            ? "\(plan.scope.label) 기준으로 뒤처지는 자리 없음. "
+            : "\(plan.scope.label) 기준으로 \(weak)\(weak.subjectParticle) 뒤처짐. "
+        out += "우리 이하 네임밸류 클럽에서 \(n)명 추림. "
         if upgrades > 0 {
             out += upgrades == n
-                ? "구멍을 메우는 영입이 아니라 주전을 한 단계 올리는 영입입니다. "
-                : "그중 \(upgrades)명은 구멍이 아니라 주전을 한 단계 올리는 영입입니다. "
+                ? "약점을 메우는 영입이 아니라 주전을 한 단계 올리는 영입. "
+                : "그중 \(upgrades)명은 약점이 아니라 주전을 한 단계 올리는 영입. "
         }
-        return out + "각 후보에는 지금 등록이 가능한지까지 붙였습니다."
+        return out + "후보마다 지금 등록되는지도 붙임."
     }
 
     private func write() async {
@@ -164,25 +164,22 @@ struct ReportView: View {
             .buttonStyle(.plain)
             .accessibilityValue(showRationale ? "펼쳐짐" : "접힘")
             if showRationale {
-            factor("순위 기준", "한 명이 덮는 자리 **전부**에서 지금 우리 최고 대비 얻는 "
-                   + "개선 폭을 더한 값입니다. 자리를 더 덮는 것은 그 자체로 우선하지 않고 "
-                   + "실제로 가져오는 만큼만 값어치를 갖습니다. 가중치는 쓰지 않습니다 — "
-                   + "아래 항목들은 후보를 추리거나 설명하는 데 쓰이고 순위에는 들어가지 않습니다.")
-            factor("전술 적합도", "역할별 가중치를 건 능력치 점수. 메타 계층(가속·속도가 가장 무겁다)을 "
-                   + "적용해 0~100으로 정규화합니다. 개선 폭이 여기서 나옵니다.")
+            factor("순위 기준", "지금 스쿼드 대비 얼마나 나아지는지 그 폭만 봄. "
+                   + "여러 자리 커버해도 가중치 **없음** — 실제 이득만큼만 반영. "
+                   + "아래 항목은 후보를 추리거나 설명할 뿐 순위엔 안 들어감.")
+            factor("전술 적합도", "역할별 가중치를 건 능력치 점수. 메타 계층(가속·속도가 가장 무거움) "
+                   + "적용해 0~100으로 정규화. 개선 폭이 여기서 나옴.")
             factor("성장 여지", "23세 이하만. 포지션군 성장 곡선과 나이별 실현 계수로 "
-                   + "도달 가능한 역할 점수를 냅니다. **표시만 하고 순위에는 넣지 않습니다.**")
-            factor("등록 가능 여부", "대회 등록 규정으로 판정합니다. 정원·비EU 쿼터·외국인 "
-                   + "골키퍼 금지까지 봅니다.")
-            factor("나이", "순위에는 넣지 않습니다. 대신 **몇 해나 쓸 수 있는지**를 함께 냅니다 — "
-                   + "역할이 요구하는 속성에 나이를 먹여 보고, 그 나이의 평균 잔여 커리어로 "
-                   + "상한을 둡니다. 속도를 쓰는 역할은 크게 깎이고 판단을 쓰는 역할은 거의 "
-                   + "깎이지 않습니다. 한 시점의 자료로 만든 **추정치**입니다.")
-            factor("예산", "이적료를 이적 예산과, 주급을 우리 급여 서열과 견줍니다. "
-                   + "사실로 표시할 뿐 점수로 넣지는 않습니다 — 예산을 넘는 선수도 "
-                   + "팔고 나면 살 수 있기 때문입니다.")
-            factor("현실성", "우리보다 명성이 높은 클럽 선수는 기본적으로 뺍니다. "
-                   + "점수가 아니라 걸러내기입니다.")
+                   + "도달 가능한 역할 점수를 냄. **표시만 하고 순위엔 안 들어감.**")
+            factor("등록 가능 여부", "대회 등록 규정으로 확인. 정원·비EU 쿼터·외국인 "
+                   + "골키퍼 금지까지 봄.")
+            factor("나이", "순위엔 안 들어감. 대신 **몇 년 더 쓸 수 있는지**를 따로 냄 — "
+                   + "역할이 요구하는 속성에 나이를 먹이고, 그 나이의 평균 잔여 커리어로 "
+                   + "상한을 둠. 스피드형은 많이 깎이고 판단형은 거의 안 깎임. "
+                   + "어디까지나 **추정치**.")
+            factor("예산", "이적료는 이적 예산과, 주급은 우리 급여 서열과 견줌. "
+                   + "표시만 하고 점수엔 안 넣음 — 예산 넘는 선수도 팔고 나면 살 수 있음.")
+            factor("현실성", "우리보다 네임밸류 높은 클럽 선수는 기본 제외. 점수 아니라 필터링.")
             VStack(alignment: .leading, spacing: 6) {
                 Divider().overlay(FM.C.borderSoft)
                 Text(provenance).font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
@@ -209,7 +206,7 @@ struct ReportView: View {
         let n = model.snapshot?.players.count ?? 0
         let budget = model.budget.map { " 이적 예산 \(model.money($0.transfer))." } ?? ""
         return "출처: 인게임 \(date) 스냅샷 · 선수 \(n.formatted())명.\(budget) "
-            + "순위는 능력치로만 셉니다. 시즌 기록은 읽지만 이 계산에는 넣지 않습니다."
+            + "순위는 능력치로만 셈. 시즌 기록은 읽지만 이 계산엔 안 넣음."
     }
 }
 
@@ -272,24 +269,24 @@ struct CandidateCard: View {
     private var argument: String {
         // 약점인지 아닌지는 바로 아래 표가 말한다. 여기서 또 적으면 리드까지 셋이 된다.
         var parts: [String] = []
-        parts.append("현재 우리 최고보다 " + String(format: "%.1f", target.improvement) + "점 높습니다.")
+        parts.append("현재 우리 최고보다 " + String(format: "%.1f", target.improvement) + "점 높음.")
         if let g = target.projected.map({ $0 - target.score }), g > 0 {
-            parts.append("성장 여지가 " + String(format: "%.1f", g) + "점 더 남아 있습니다.")
+            parts.append("성장 여지가 " + String(format: "%.1f", g) + "점 더 남음.")
         }
         if target.positions.count > 1 {
-            parts.append("한 명으로 \(target.positions.count)자리를 덮습니다.")
+            parts.append("한 명으로 \(target.positions.count)자리 커버.")
         }
         if let m = target.monthsLeftOnContract, m <= 12 {
-            parts.append("계약이 \(m)개월 남아 협상 여지가 큽니다.")
+            parts.append("계약 \(m)개월 남음 — 협상 여지 큼.")
         }
         if let y = target.usefulYears, y <= 2 {
-            parts.append("다만 이 수준을 유지하는 기간이 \(y)년 정도로 짧습니다.")
+            parts.append("다만 이 수준을 유지하는 기간이 \(y)년으로 짧음.")
         }
         if !target.solvesSuccession {
-            parts.append("이 자리 주전도 서른을 넘겨서, 이 영입은 같은 문제를 한 번 더 미룹니다.")
+            parts.append("이 자리 주전도 서른 넘음 — 같은 문제를 한 번 더 미루는 영입.")
         }
         if !target.canRegister {
-            parts.append("다만 지금은 등록할 수 없습니다.")
+            parts.append("다만 지금은 등록 불가.")
         }
         if let b = model.budget, let note = b.note(for: target.player, squad: model.snapshot?.squad ?? []) {
             parts.append(note + ".")

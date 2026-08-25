@@ -30,9 +30,9 @@ struct SnapshotsView: View {
                             .disabled(model.isReadingFromGame)
                         }
                         Text(markdown: """
-                        FMScout은 세이브 파일을 열지 않습니다. **게임에서 읽기**를 누르면 \
-                        실행 중인 게임에 읽기를 요청하고(15초쯤 걸립니다), 결과를 인게임 \
-                        날짜별로 보관합니다. 게임이 꺼져 있으면 마지막 스냅샷을 그대로 봅니다.
+                        세이브 파일을 열지 않음. **게임에서 읽기**를 누르면 실행 중인 게임에 \
+                        읽기를 요청하고(15초쯤 걸림), 결과를 인게임 날짜별로 보관함. \
+                        게임이 꺼져 있으면 마지막 스냅샷을 그대로 봄.
                         """)
                         .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                         .fixedSize(horizontal: false, vertical: true)
@@ -77,10 +77,10 @@ struct SnapshotsView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             Text("""
-                            게임은 표시 통화와 무관하게 모든 금액을 파운드로 저장하고, 위 숫자는 \
-                            그 값을 환산한 것입니다. 환율은 세이브마다 다를 수 있어 화면 표시에만 \
-                            쓰이고 판단에는 들어가지 않습니다. 선수 급여는 우리 선수들 몫만이라 \
-                            주급 예산과 직접 빼면 스태프 급여만큼 어긋납니다.
+                            게임은 표시 통화와 무관하게 모든 금액을 파운드로 저장함 — 위 숫자는 \
+                            그 값을 환산한 것. 환율은 세이브마다 다를 수 있어 화면 표시에만 쓰고 \
+                            판단에는 안 넣음. 선수 급여는 우리 선수들 몫만이라 주급 예산에서 \
+                            그대로 빼면 스태프 급여만큼 어긋남.
                             """)
                             .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                             .fixedSize(horizontal: false, vertical: true)
@@ -106,7 +106,7 @@ struct SnapshotsView: View {
                         }
 
                         if model.snapshots.isEmpty {
-                            Text("스냅샷이 없습니다")
+                            Text("스냅샷 없음")
                                 .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(20)
                         }
@@ -186,7 +186,7 @@ struct SnapshotRow: View {
         .animation(.easeInOut(duration: 0.12), value: hovering)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
-        .accessibilityHint(isOpen ? "" : "누르면 이 날짜로 엽니다")
+        .accessibilityHint(isOpen ? "" : "누르면 이 날짜로 열림")
         .overlay(alignment: .bottom) { Rectangle().fill(FM.C.divider).frame(height: 1) }
     }
 
@@ -196,8 +196,8 @@ struct SnapshotRow: View {
         confirm(FMConfirm(
             title: "\(String(describing: ref.date)) 스냅샷을 지울까요?",
             message: FMConfirm.message(
-                "이 날짜는 다시 읽을 수 없습니다.",
-                "변화 화면이 이 스냅샷을 기준으로 삼고 있었다면 기준도 함께 사라집니다."),
+                "이 날짜는 다시 읽을 수 없음.",
+                "변화 화면이 이 스냅샷을 기준으로 쓰고 있었다면 기준도 사라짐."),
             verb: "지우기",
             destructive: true,
             accessibilityVerb: "이 스냅샷 지우기") { model.deleteSnapshot(ref) })

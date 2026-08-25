@@ -428,9 +428,9 @@ final class AppModel {
                 // **이 문구는 한때 사실이었다.** 프로브가 시즌 기록을 싣기 시작한 뒤로
                 // 경기 기록도 평점도 재정도 앱이 읽는데, 안내만 옛날에 머물러 있었다.
                 askState = .answered(answer.intent.kind == .unsupported
-                    ? "스카우트 진행률이나 경기 중 상황(패스맵 같은 것)은 FMScout이 읽지 "
-                        + "못합니다. 능력치·시즌 기록·계약·전술·재정으로는 답할 수 있습니다."
-                    : "축구 선수단에 대한 질문만 답할 수 있습니다.")
+                    ? "스카우트 진행률과 경기 중 상황(패스맵 등)은 못 읽음. "
+                        + "능력치·시즌 기록·계약·전술·재정은 답할 수 있음."
+                    : "선수단에 대한 질문만 답할 수 있음.")
                 return
             }
             askState = .answered(answer.text)
@@ -674,8 +674,8 @@ final class AppModel {
             if FileManager.default.fileExists(atPath: dump.path) {
                 switch try? store.archive(dumpAt: dump) {
                 case .undatable:
-                    archiveNote = "새로 읽었지만 인게임 날짜를 알아내지 못해 보관하지 못했습니다. "
-                        + "화면은 마지막 스냅샷 그대로입니다."
+                    archiveNote = "새로 읽었지만 인게임 날짜를 못 찾아 보관되지 않음. "
+                        + "화면은 마지막 스냅샷 그대로."
                 default: break
                 }
             }
@@ -694,7 +694,7 @@ final class AppModel {
                                 lastRead: latest.capturedAt, error: archiveNote)
                 } catch {
                     return Read(refs: refs, snapshot: nil, lastRead: nil,
-                                error: "스냅샷을 읽지 못했습니다: \(error.localizedDescription)")
+                                error: "스냅샷을 열지 못함: \(error.localizedDescription)")
                 }
             }
             if FileManager.default.fileExists(atPath: dump.path) {
@@ -703,11 +703,11 @@ final class AppModel {
                                 lastRead: nil, error: nil)
                 } catch {
                     return Read(refs: refs, snapshot: nil, lastRead: nil,
-                                error: "덤프를 읽지 못했습니다: \(error.localizedDescription)")
+                                error: "게임에서 읽어 온 데이터를 열지 못함: \(error.localizedDescription)")
                 }
             }
             return Read(refs: refs, snapshot: nil, lastRead: nil,
-                        error: "아직 읽어 온 데이터가 없습니다. 게임을 켠 뒤 「게임에서 읽기」를 누르세요.")
+                        error: "아직 읽어 온 데이터 없음. 게임 켜고 「게임에서 읽기」 누르기.")
         }.value
         guard !Task.isCancelled else { return }
 
@@ -962,7 +962,7 @@ final class AppModel {
             guard let self else { return }
             self.isLoading = false
             guard let opened else {
-                self.loadError = "그 스냅샷을 읽지 못했습니다."
+                self.loadError = "그 스냅샷을 열지 못함."
                 return
             }
             self.snapshot = opened

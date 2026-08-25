@@ -117,14 +117,14 @@ struct EmptyStateView: View {
             if model.isLoading {
                 ProgressView().controlSize(.small)
                 Text("스냅샷을 읽는 중…").font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
-                Text("선수 6만 명이 넘는 세이브라 몇 초 걸립니다.")
+                Text("선수 6만 명이 넘는 세이브라 몇 초 걸림.")
                     .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
             } else {
-                Text("아직 읽어 온 데이터가 없습니다")
+                Text("아직 읽어 온 데이터 없음")
                     .font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
                 Text("""
-                FM26에서 세이브를 불러온 뒤 아래를 누르면 읽어 옵니다.
-                한 번 읽어 두면 게임을 꺼도 계속 볼 수 있습니다.
+                FM26에서 세이브를 불러온 뒤 아래를 누르면 읽어 옴.
+                한 번 읽어 두면 게임을 꺼도 계속 볼 수 있음.
                 """)
                 .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)

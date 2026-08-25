@@ -21,7 +21,7 @@ struct ChangesView: View {
                                     .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                             }
                             Spacer(minLength: 8)
-                            Text("기준을 바꾸려면 게임 연결에서 스냅샷을 여세요")
+                            Text("기준을 바꾸려면 게임 연결에서 스냅샷 열기")
                                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                         }
                         .padding(.horizontal, 16).padding(.vertical, 10)
@@ -36,7 +36,7 @@ struct ChangesView: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text("신규 \(d.arrivals.count)명")
                                     .font(FM.F.cardTitle).foregroundStyle(FM.C.ink)
-                                Text("지난 스냅샷에 없던 선수 — 유스 입단이나 뉴젠입니다")
+                                Text("지난 스냅샷에 없던 선수 — 유스 입단이나 뉴젠")
                                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                                 ForEach(d.arrivals.prefix(12), id: \.id) { p in
                                     HStack {
@@ -69,8 +69,8 @@ struct ChangesView: View {
                         }
                     }
                     if Self.hasUntranslatedName(d) {
-                        Text("이름이 한글과 라틴으로 섞여 있는 것은 잘못된 것이 아닙니다 — "
-                             + "게임이 만든 선수(유스·뉴젠)에는 한글 표기가 없어 원문 그대로 나옵니다.")
+                        Text("이름이 한글과 라틴으로 섞여 있는 것은 오류가 아님 — "
+                             + "게임이 만든 선수(유스·뉴젠)에는 한글 표기가 없어 원문 그대로 나옴.")
                             .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 2)
@@ -78,11 +78,11 @@ struct ChangesView: View {
                 } else {
                     Card {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("비교할 스냅샷이 없습니다")
+                            Text("비교할 스냅샷 없음")
                                 .font(FM.F.cardTitle).foregroundStyle(FM.C.ink)
                             Text("""
-                            성장 추적은 서로 다른 인게임 날짜의 스냅샷이 둘 이상 있어야 합니다.
-                            게임을 진행한 뒤 덤프를 다시 뜨면 자동으로 쌓입니다.
+                            성장 추적은 인게임 날짜가 다른 스냅샷이 둘 이상 있어야 함.
+                            게임을 진행한 뒤 다시 읽으면 자동으로 쌓임.
                             """)
                             .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                             .fixedSize(horizontal: false, vertical: true)
@@ -131,7 +131,7 @@ struct ChangesView: View {
                         // 없었다. 점수만 바뀌고 능력치는 그대로인 경우인데, 말해 주지
                         // 않으면 자료가 빠진 것처럼 보인다.
                         if c.attributes.isEmpty {
-                            Text("능력치는 그대로입니다")
+                            Text("능력치는 그대로")
                                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                         } else {
                             Text(c.attributes.prefix(4)

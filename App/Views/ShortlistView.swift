@@ -28,10 +28,10 @@ struct ShortlistView: View {
         confirm(FMConfirm(
             title: "「\(name)」 목록을 지울까요?",
             message: l.entries.isEmpty
-                ? FMConfirm.message("비어 있는 목록입니다.")
+                ? FMConfirm.message("비어 있는 목록.")
                 : FMConfirm.message(
-                    "담아 둔 선수 \(l.entries.count)명이 함께 지워집니다.",
-                    "선수 자체는 게임에 그대로 있고, 다른 목록에도 담아 두었다면 그쪽은 남습니다."),
+                    "담아 둔 선수 \(l.entries.count)명도 함께 지워짐.",
+                    "선수는 게임에 그대로 남음. 다른 목록에 담아 둔 것도 그대로."),
             verb: "지우기",
             accessibilityVerb: "\(l.name) 목록 지우기",
             action: { model.deleteShortlist(l.id) }))
@@ -60,7 +60,7 @@ struct ShortlistView: View {
                         delete: { ask(l) })
             }
             if model.shortlistSaveFailed {
-                Text("목록을 저장하지 못했습니다. 앱을 껐다 켜면 최근 변경이 사라집니다.")
+                Text("목록을 저장하지 못함. 앱을 껐다 켜면 최근 변경이 사라짐.")
                     .font(FM.F.meta).foregroundStyle(FM.C.danger)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 4)
@@ -119,8 +119,8 @@ struct ShortlistView: View {
                 }
             } else {
                 VStack(spacing: 8) {
-                    Text("비어 있습니다").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
-                    Text("어느 화면에서든 선수 옆의 별을 누르면 이 목록에 담깁니다.")
+                    Text("비어 있음").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+                    Text("어느 화면에서든 선수 옆 별을 누르면 여기 담김.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -165,7 +165,7 @@ private struct ListRow: View {
             .buttonStyle(.plain)
             .disabled(!canDelete)
             .opacity(hovering ? 1 : 0)
-            .fmTooltip(canDelete ? "목록 지우기" : "마지막 목록은 지울 수 없습니다")
+            .fmTooltip(canDelete ? "목록 지우기" : "마지막 목록은 지울 수 없음")
             .frame(width: 14)
         }
         .padding(.horizontal, 12).padding(.vertical, 10)

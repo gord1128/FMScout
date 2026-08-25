@@ -210,7 +210,7 @@ struct PlayerDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("선호 플레이").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
             if player.traits.isEmpty {
-                Text("선호하는 플레이가 없습니다")
+                Text("선호 플레이 없음")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
             } else {
                 ForEach(player.traits, id: \.self) { t in
@@ -294,7 +294,7 @@ struct PlayerDetailView: View {
                     Text(ahead.career)
                         .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(FMCopy.agedEstimate + " 속도를 쓰는 역할일수록 크게 깎입니다.")
+                    Text(FMCopy.agedEstimate + " 스피드형 역할일수록 크게 깎임.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -302,7 +302,7 @@ struct PlayerDetailView: View {
                 .overlay(RoundedRectangle(cornerRadius: FM.R.tile)
                     .stroke(FM.C.borderSoft, lineWidth: 1))
             } else {
-                Text("성장 구간을 지났거나, 이 자리에서 더 오를 여지가 보이지 않습니다.")
+                Text("성장 구간을 지났거나 이 자리에서 더 오를 여지가 없음.")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -331,8 +331,8 @@ struct PlayerDetailView: View {
         let then = player.projectedRating(for: rating.role, in: 3, age: age,
                                           growth: curves.growth, aging: curves.aging).score
         let career = left >= 6
-            ? "이 나이대는 아직 은퇴가 이유가 되지 않습니다."
-            : "이 나이·포지션의 평균 잔여 커리어는 \(String(format: "%.0f", left))년입니다."
+            ? "이 나이대는 아직 은퇴를 셈에 넣지 않음."
+            : "이 나이·포지션의 평균 잔여 커리어 \(String(format: "%.0f", left))년."
         return (rating.score, then, rating.role.koreanName, career)
     }
 
@@ -356,11 +356,11 @@ struct PlayerDetailView: View {
                     gapBars(v)
                 } else {
                     // 표본이 얇으면 판정을 내지 않는다. 여기서 0을 그리면 "못한다"로 읽힌다.
-                    Text("아직 견줄 만큼 뛰지 않았습니다")
+                    Text("아직 견줄 만큼 뛰지 않음")
                         .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                 }
             } else {
-                Text("이번 시즌 출전 기록이 없습니다")
+                Text("이번 시즌 출전 기록 없음")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
             }
         }
@@ -411,9 +411,9 @@ struct PlayerDetailView: View {
     /// 격차를 숫자로만 두면 뜻이 안 온다. 다만 몇 경기짜리 표본인지도 함께 말한다.
     private func gapSentence(_ v: ProductionVerdict) -> String {
         let who = "\(v.role.koreanName) 기준 \(v.sampleSize)명"
-        if v.gap >= Self.gapThreshold { return "능력치가 말하는 것보다 잘하고 있습니다 (\(who))." }
-        if v.gap <= -Self.gapThreshold { return "능력치만큼 해내지 못하고 있습니다 (\(who))." }
-        return "능력치와 해낸 것이 대체로 맞습니다 (\(who))."
+        if v.gap >= Self.gapThreshold { return "능력치가 말하는 것보다 잘하고 있음 (\(who))." }
+        if v.gap <= -Self.gapThreshold { return "능력치만큼 해내지 못하고 있음 (\(who))." }
+        return "능력치와 해낸 것이 대체로 맞음 (\(who))."
     }
 
     private var verdict: ProductionVerdict? {
@@ -708,7 +708,7 @@ struct PlayerDetailView: View {
             contract
             Divider().overlay(FM.C.divider)
             Text("비슷한 선수").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
-            Text(markdown: "능력치의 **모양**이 닮은 순서입니다 — 총합이 아니라 무엇을 잘하는가 기준.")
+            Text(markdown: "능력치의 **모양**이 닮은 순서 — 총합이 아니라 무엇을 잘하는가 기준.")
                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(similar, id: \.player.id) { s in

@@ -56,8 +56,8 @@ struct StatsView: View {
                         }
                         // 남의 도구도 같은 함정을 밟았는지 똑같은 경고를 갖고 있다.
                         if model.statQuery.minMinutes == nil {
-                            Text("출전 시간이 적은 선수가 90분당 순위를 왜곡합니다 — "
-                                 + "열두 분 뛰고 패스 서른 번 한 선수가 1등이 됩니다.")
+                            Text("출전 시간이 적은 선수가 90분당 순위를 왜곡함 — "
+                                 + "열두 분 뛰고 패스 서른 번 한 선수가 1등이 됨.")
                                 .font(FM.F.meta).foregroundStyle(FM.C.warn)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -79,9 +79,8 @@ struct StatsView: View {
                         // 리그를 안 걸면 393개 리그의 1등이 위에 몰린다. 그게 왜 그런지
                         // 말해 주지 않으면 정렬이 고장 난 것처럼 보인다.
                         if model.statQuery.leagues.isEmpty {
-                            Text("리그를 고르지 않으면 리그마다의 1등이 먼저 옵니다 — "
-                                 + "백분위가 다 100%이기 때문입니다. 90분당 패스 시도가 약한 "
-                                 + "리그와 강한 리그 사이에 두 배 넘게 차이 납니다.")
+                            Text("리그를 고르지 않으면 리그마다의 1등이 먼저 옴 — 백분위가 다 100%. "
+                                 + "90분당 패스 시도는 약한 리그와 강한 리그 사이에 두 배 넘게 차이 남.")
                                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -104,8 +103,8 @@ struct StatsView: View {
                         // 무슨 기준으로 걸렀는지 말해 주지 않으면, 왼쪽 풀백이 왜 중앙
                         // 수비 표에 없는지(또는 있는지) 알 수가 없다.
                         if !model.statQuery.positions.isEmpty {
-                            Text(markdown: "**숙련도 최고치를 주 포지션으로 봅니다** — 그 자리도 "
-                                 + "소화할 수 있는 선수가 아니라, 그 자리가 주 자리인 선수만 나옵니다.")
+                            Text(markdown: "**숙련도 최고치를 주 포지션으로 봄** — 그 자리도 소화할 수 있는 선수가 "
+                                 + "아니라 그 자리가 주 자리인 선수만 나옴.")
                                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -138,7 +137,7 @@ struct StatsView: View {
                             if model.statColumns.count == 1,
                                StatColumn.all.filter({ $0.group == g })
                                    .contains(model.statColumns[0]) {
-                                Text("열이 하나는 있어야 합니다 — 다른 지표를 먼저 고르세요.")
+                                Text("열이 하나는 있어야 함 — 다른 지표를 먼저 고르기.")
                                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -295,7 +294,7 @@ struct StatsView: View {
             // `비교`·`담기` 가 없는 것으로 보인다 — 스크롤 막대는 손을 대야 나타난다.
             .overlay(alignment: .bottomTrailing) {
                 if fixed + name > geo.size.width {
-                    Text("옆으로 밀면 지표와 「비교」·「담기」가 더 있습니다")
+                    Text("옆으로 밀면 지표와 「비교」·「담기」가 더 있음")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(FM.C.surface, in: Capsule())
@@ -329,8 +328,7 @@ struct StatsView: View {
             // 상한에서 다섯째를 누르면 버튼만 눌리고 아무 일도 안 일어난다 — 고장으로
             // 읽힌다. 무엇을 해야 담기는지를 그 자리에서 말한다.
             if let name = model.compareRejected {
-                Text(markdown: "「\(name)」 — 비교는 넷까지입니다. "
-                     + "트레이에서 하나를 빼고 다시 담으세요.")
+                Text(markdown: "「\(name)」 — 비교는 넷까지. 트레이에서 하나를 빼고 다시 담기.")
                     .font(FM.F.meta).foregroundStyle(FM.C.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -350,12 +348,12 @@ struct StatsView: View {
             // 것을 조건 탓으로 읽고 조건을 푼다 — 풀어도 안 돌아온다.
             if model.statDroppedBySort > 0 {
                 Text(markdown: "「\(model.statColumn.koreanName)」에 값이 없는 "
-                     + "**\(model.statDroppedBySort)명**은 이 정렬에서 빠졌습니다. "
-                     + "다른 열로 정렬하면 —로 돌아옵니다.")
+                     + "**\(model.statDroppedBySort)명**은 이 정렬에서 빠짐. "
+                     + "다른 열로 정렬하면 —로 돌아옴.")
             }
             Text(markdown: "압박·인터셉트·스프린트·이동 거리·키 패스가 **—** 인 것은 그 선수가 "
-                 + "안 했다는 뜻이 아니라, **그 리그가 그 지표를 기록하지 않는다**는 뜻입니다. "
-                 + "세이브에 그 리그를 불러오면 값이 생깁니다. 패스·태클·슈팅은 어디서나 기록됩니다.")
+                 + "안 했다는 뜻이 아니라 **그 리그가 그 지표를 기록하지 않는다**는 뜻. "
+                 + "세이브에 그 리그를 불러오면 값이 생김. 패스·태클·슈팅은 어디서나 기록됨.")
         }
         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
         .fixedSize(horizontal: false, vertical: true)
@@ -401,8 +399,8 @@ struct StatsView: View {
                           selection: Binding(get: { model.statMode },
                                              set: { model.statMode = $0; run() }))
             }
-            Text(markdown: "**백분위는 그 선수 자신의 리그 안**에서 매깁니다 — "
-                 + "원값만으로는 리그를 가로질러 견줄 수 없습니다.")
+            Text(markdown: "**백분위는 그 선수 자신의 리그 안**에서 매김 — "
+                 + "원값만으로는 리그를 가로질러 견줄 수 없음.")
                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 .fixedSize(horizontal: false, vertical: true)
             if !model.statQuery.tokens.isEmpty {
@@ -457,7 +455,7 @@ struct StatsView: View {
                 .background(FM.C.sunken, in: RoundedRectangle(cornerRadius: FM.R.input))
                 .overlay(RoundedRectangle(cornerRadius: FM.R.input)
                     .stroke(FM.C.borderSoft, lineWidth: 1))
-            Text("점을 누르면 비교에 올라갑니다 · 두 번 누르면 선수 상세가 열립니다")
+            Text("점을 누르면 비교에 올라감 · 두 번 누르면 선수 상세가 열림")
                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
         }
         .padding(.horizontal, 24).padding(.vertical, 16)
@@ -470,19 +468,19 @@ struct StatsView: View {
                 ProgressView().controlSize(.small)
                 Text("찾는 중…").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
             } else {
-                Text("이 지표로 볼 수 있는 선수가 없습니다")
+                Text("이 지표로 볼 수 있는 선수 없음")
                     .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                 // 왜 비었는지 말해 주지 않으면 사용자는 고장으로 읽는다. 이 지표는
                 // 세이브에 불러온 리그에서만 기록되므로 조건을 푸는 것으로는 안 채워진다.
                 if model.statColumn.isUniversal {
                     Text(markdown: "압박·스프린트·이동 거리 같은 지표는 **세이브에 불러온 "
-                         + "리그에서만** 기록됩니다. 조건을 풀어도 안 채워지고, 다음 세이브에서 "
-                         + "리그를 더 불러야 생깁니다.")
+                         + "리그에서만** 기록됨. 조건을 풀어도 안 채워짐 — 다음 세이브에서 "
+                         + "리그를 더 불러야 생김.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 360)
                 } else {
-                    Text("가장 좁은 조건을 하나 풀어 보세요.")
+                    Text("가장 좁은 조건을 하나 풀어 보기.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 }
             }
@@ -613,7 +611,7 @@ struct StatRow: View {
         }
         .animation(.easeInOut(duration: 0.12), value: hovering)
         .frame(width: Self.actionWidth, alignment: .trailing)
-        .accessibilityHint(compared ? "비교에 \(model.comparing.count)명 담겨 있습니다" : "")
+        .accessibilityHint(compared ? "비교에 \(model.comparing.count)명 담겨 있음" : "")
     }
 
     /// 한 칸 — 원값 하나와 그 아래 백분위 트랙.
@@ -642,16 +640,16 @@ struct StatRow: View {
     }
 
     private func tooltip(_ c: StatColumn, _ x: StatTable.Cell?) -> String {
-        guard let x else { return "\(c.koreanName) — 이 리그는 이 지표를 기록하지 않습니다" }
+        guard let x else { return "\(c.koreanName) — 이 리그는 이 지표를 기록하지 않음" }
         guard let p = x.percentile else {
-            return "\(c.koreanName) \(c.text(x.value, basis: basis)) — 리그 표본이 얇아 백분위를 매기지 않았습니다"
+            return "\(c.koreanName) \(c.text(x.value, basis: basis)) — 리그 표본이 얇아 백분위 없음"
         }
         return "\(c.koreanName) \(c.text(x.value, basis: basis)) · 리그 \(Int(p.rounded())) 백분위"
     }
 
     /// 소리로 읽는 값. **`—`를 그대로 읽히게 두지 않는다** — 줄표는 뜻이 아니다.
     private func spoken(_ c: StatColumn, _ x: StatTable.Cell?) -> String {
-        guard let x else { return "값 없음, 이 리그는 이 지표를 기록하지 않습니다" }
+        guard let x else { return "값 없음, 이 리그는 이 지표를 기록하지 않음" }
         guard let p = x.percentile else { return c.text(x.value, basis: basis) }
         return "\(c.text(x.value, basis: basis)), 리그 \(Int(p.rounded())) 백분위"
     }
@@ -816,8 +814,8 @@ struct ScatterPlot: View {
         .animation(.easeOut(duration: 0.12), value: unitNotice)
         .onChange(of: model.statPointsArePercentile) { _, now in
             unitNotice = now
-                ? "리그가 여럿이라 백분위로 바뀌었습니다"
-                : "리그가 하나로 줄어 원값으로 바뀌었습니다"
+                ? "리그가 여럿이라 백분위로 바뀜"
+                : "리그가 하나로 줄어 원값으로 바뀜"
             let shown = unitNotice
             Task {
                 try? await Task.sleep(for: .seconds(5))

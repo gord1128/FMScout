@@ -11,7 +11,7 @@ struct TransferBoardView: View {
                 if let plan = model.plan {
                     if plan.needsOutgoingBeforeIncoming {
                         Card {
-                            Text("등록 정원이 찼습니다 — 영입하려면 먼저 자리를 비워야 합니다.")
+                            Text("등록 정원 꽉 참 — 영입하려면 먼저 자리 비우기.")
                                 .font(FM.F.body).foregroundStyle(FM.C.warn)
                         }
                     }
@@ -117,7 +117,7 @@ struct SuccessionCard: View {
                 }
 
                 if succession.openings.isEmpty {
-                    Text("지금 전술이 쓰는 자리 중 \(succession.horizon)년 안에 비는 곳은 없습니다.")
+                    Text("지금 전술이 쓰는 자리 중 \(succession.horizon)년 안에 비는 곳 없음.")
                         .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                 } else {
                     ForEach(succession.openings, id: \.position) { slot in
@@ -148,7 +148,7 @@ struct SuccessionCard: View {
                     .buttonStyle(.plain)
                     Text(slot.age.map { "\($0)세" } ?? "")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
-                    StatusPill(text: slot.needsSigning ? "영입 필요" : "물려받을 사람 있음",
+                    StatusPill(text: slot.needsSigning ? "영입 필요" : "물려받을 선수 있음",
                                tone: slot.needsSigning ? .danger : .warn)
                 }
                 Text(detail(slot)).font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
@@ -167,13 +167,13 @@ struct SuccessionCard: View {
     private func detail(_ slot: Succession.Slot) -> String {
         var bits = [String]()
         bits.append(slot.scoreThen == nil
-                    ? "\(succession.horizon)년 뒤에는 이 나이대가 대부분 뛰지 않습니다"
-                    : "\(succession.horizon)년 뒤 이 자리를 감당하기 어려워집니다")
+                    ? "\(succession.horizon)년 뒤 이 나이대는 대부분 은퇴"
+                    : "\(succession.horizon)년 뒤 이 자리를 감당하기 어려움")
         if let h = slot.heir {
-            bits.append("물려받을 사람: \(h.player.displayName) "
+            bits.append("물려받을 선수: \(h.player.displayName) "
                         + "\(h.age.map { "\($0)세" } ?? "") \(String(format: "%.1f", h.scoreThen))")
         } else {
-            bits.append("우리 안에 물려받을 사람이 없습니다")
+            bits.append("우리 안에 물려받을 선수 없음")
         }
         return bits.joined(separator: " · ")
     }
@@ -198,7 +198,7 @@ struct RenewalCard: View {
                     Spacer()
                 }
                 if !renewals.toExtend.isEmpty {
-                    group("먼저 묶을 사람", renewals.toExtend, tone: .ok)
+                    group("먼저 묶을 선수", renewals.toExtend, tone: .ok)
                 }
                 if !renewals.toCashIn.isEmpty {
                     group("값이 남아 있을 때 정리", renewals.toCashIn, tone: .warn)
@@ -263,8 +263,8 @@ struct LesserKnownCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("덜 알려진 선수").font(FM.F.cardTitle).foregroundStyle(FM.C.ink)
-                    Text("세계 명성 상위 10% 밖에서 찾았습니다. 오늘 우리 최고보다 낫거나, "
-                         + "몇 해 뒤에 나을 사람입니다.")
+                    Text("세계 네임밸류 상위 10% 밖에서 찾음. 오늘 우리 최고보다 낫거나 "
+                         + "몇 해 뒤에 나을 선수.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -368,8 +368,8 @@ struct ExpiringTargetsCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("곧 계약이 끝나는 선수").font(FM.F.cardTitle).foregroundStyle(FM.C.ink)
-                    Text("우리가 약한 자리에서, 계약이 1년 안에 끝나는 후보입니다. "
-                         + "만료일을 모르는 선수는 빠집니다.")
+                    Text("우리가 약한 자리에서 계약이 1년 안에 끝나는 후보. "
+                         + "만료일 모르는 선수는 제외.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                         .fixedSize(horizontal: false, vertical: true)
                 }

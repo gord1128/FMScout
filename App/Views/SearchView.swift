@@ -92,7 +92,7 @@ struct SearchView: View {
                                 run()
                             }
                         }
-                        Text("가이드 가치를 모르는 선수는 여기서 빠집니다 — 값이 없는 것과 싼 것은 다릅니다.")
+                        Text("가이드 가치를 모르는 선수는 여기서 빠짐 — 값이 없는 것과 싼 것은 다름.")
                             .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -119,7 +119,7 @@ struct SearchView: View {
                         Chip(text: "리저브·유스 포함", selected: model.query.includeYouth) {
                             model.query.includeYouth.toggle(); run()
                         }
-                        Text("유스는 등번호가 없어 이 조건을 켜지 않으면 이름으로도 찾히지 않습니다.")
+                        Text("유스는 등번호가 없음 — 이 조건을 켜야 이름으로도 찾힘.")
                             .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -155,7 +155,7 @@ struct SearchView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    TextField("이름으로 검색 — 한글·라틴 모두 됩니다", text: $model.query.text)
+                    TextField("이름으로 검색 — 한글·라틴 모두 됨", text: $model.query.text)
                         .textFieldStyle(.plain)
                         .font(FM.F.sans(14))
                         .onSubmit(run)
@@ -203,9 +203,9 @@ struct SearchView: View {
                         ProgressView().controlSize(.small)
                         Text("찾는 중…").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                     } else {
-                        Text("조건에 맞는 선수가 없습니다")
+                        Text("조건에 맞는 선수 없음")
                             .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
-                        Text("가장 좁은 조건을 하나 풀어 보세요.")
+                        Text("가장 좁은 조건을 하나 풀어 보기.")
                             .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                     }
                 }

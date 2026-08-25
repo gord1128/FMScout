@@ -39,9 +39,9 @@ struct CompareView: View {
 
     private var empty: some View {
         VStack(spacing: 10) {
-            Text("비교할 선수를 2명 이상 고르세요")
+            Text("비교할 선수를 2명 이상 고르기")
                 .font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
-            Text("선수 검색이나 스탯에서 줄에 손을 올리면 나타나는 「비교」를 누르면 여기 올라옵니다.")
+            Text("선수 검색이나 스탯에서 줄에 손을 올리면 「비교」가 나타남 — 누르면 여기 올라옴.")
                 .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
         }
         // 두 문장을 한가운데 놓느라 화면 전체가 비었다. 위쪽에 붙인다.

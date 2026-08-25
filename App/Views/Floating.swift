@@ -34,7 +34,7 @@ struct FMConfirm: Identifiable {
     /// 그 한마디가 이 창의 요점이라, 나머지 문장과 같은 무게로 흘러가면 읽히지 않는다.
     static func message(_ before: String, _ after: String = "") -> Text {
         var text = Text(before.isEmpty ? "" : before + " ")
-        text = text + Text("되돌릴 수 없습니다.")
+        text = text + Text("되돌릴 수 없음.")
             .foregroundColor(FM.C.danger).fontWeight(.semibold)
         return after.isEmpty ? text : text + Text(" " + after)
     }
