@@ -80,7 +80,8 @@ struct StatsView: View {
                         // 말해 주지 않으면 정렬이 고장 난 것처럼 보인다.
                         if model.statQuery.leagues.isEmpty {
                             Text("리그를 고르지 않으면 리그마다의 1등이 먼저 옵니다 — "
-                                 + "백분위가 다 100%이기 때문입니다. 그 안에서는 센 리그 순입니다.")
+                                 + "백분위가 다 100%이기 때문입니다. 90분당 패스 시도가 약한 "
+                                 + "리그와 강한 리그 사이에 두 배 넘게 차이 납니다.")
                                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -294,7 +295,7 @@ struct StatsView: View {
             // `비교`·`담기` 가 없는 것으로 보인다 — 스크롤 막대는 손을 대야 나타난다.
             .overlay(alignment: .bottomTrailing) {
                 if fixed + name > geo.size.width {
-                    Text("옆으로 밀면 지표와 «비교·담기»가 더 있습니다")
+                    Text("옆으로 밀면 지표와 「비교」·「담기」가 더 있습니다")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(FM.C.surface, in: Capsule())
@@ -400,9 +401,8 @@ struct StatsView: View {
                           selection: Binding(get: { model.statMode },
                                              set: { model.statMode = $0; run() }))
             }
-            Text(markdown: "**백분위는 그 선수 자신의 리그 안**에서 매깁니다 — 90분당 패스 "
-                 + "시도가 약한 리그와 강한 리그 사이에 두 배 넘게 차이 나서, 원값만으로는 "
-                 + "리그를 가로질러 견줄 수 없습니다. 열 머리글을 누르면 그 열로 줄을 세웁니다.")
+            Text(markdown: "**백분위는 그 선수 자신의 리그 안**에서 매깁니다 — "
+                 + "원값만으로는 리그를 가로질러 견줄 수 없습니다.")
                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 .fixedSize(horizontal: false, vertical: true)
             if !model.statQuery.tokens.isEmpty {

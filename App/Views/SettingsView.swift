@@ -150,7 +150,7 @@ private struct ConnectionSettings: View {
                     }
                 SettingsRow(
                     label: "잠재 능력 표시",
-                    detail: "FMScout은 어떤 화면에서도 잠재 능력을 보여주지 않습니다. 끌 수 없는 항목입니다.",
+                    detail: "FMScout은 어떤 화면에서도 잠재 능력을 표시하지 않습니다. 끌 수 없는 항목입니다.",
                     last: true) {
                         HStack(spacing: 10) {
                             Text("고정").font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
@@ -731,7 +731,7 @@ private struct AboutSettings: View {
 
             section("약속") {
                 entry("잠재 능력도 현재 능력도 원값을 보이지 않습니다.",
-                      "이 앱이 메모리를 읽는 어려운 길을 택한 이유입니다. 화면에 나오는 것은 역할 적합도뿐입니다.")
+                      "FMScout이 메모리를 읽는 어려운 길을 택한 이유입니다. 화면에 나오는 것은 역할 적합도뿐입니다.")
                 entry("없는 숫자를 지어내지 않습니다.",
                       "값을 모르는 것과 값이 작은 것은 다릅니다. 모르면 칸을 비우는 대신 칸을 없앱니다.")
                 entry("순위를 섞지 않습니다.",
@@ -788,7 +788,7 @@ private struct AboutSettings: View {
             // 담지는 않지만 딛고 선 것들. 남의 것을 딛은 자리는 적어 두는 편이 맞다.
             section("출처") {
                 entry("JelmerBouma1985/fm-ai-assistent",
-                      "구단 재정 오프셋이 이 저장소의 공개 기록에서 나왔습니다. 오프셋은 사실이지 코드가 아니라 옮겨 온 코드는 없습니다.",
+                      "구단 재정 오프셋이 이 저장소의 공개 기록에서 나왔습니다. 오프셋은 코드가 아니라 사실이고, 옮겨 온 코드는 없습니다.",
                       link: "https://github.com/JelmerBouma1985/fm-ai-assistent")
                 entry("FMSuperScout",
                       "선수와 스태프를 vtable로 가르는 방법을 참고했습니다.")

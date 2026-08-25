@@ -26,7 +26,7 @@ struct ShortlistView: View {
         // 이름이 길어도 대화상자가 넓어지거나 제목이 세 줄이 되면 안 된다.
         let name = l.name.count > 24 ? l.name.prefix(24) + "…" : l.name[...]
         confirm(FMConfirm(
-            title: "‘\(name)’ 목록을 지울까요?",
+            title: "「\(name)」 목록을 지울까요?",
             message: l.entries.isEmpty
                 ? FMConfirm.message("비어 있는 목록입니다.")
                 : FMConfirm.message(
@@ -120,7 +120,7 @@ struct ShortlistView: View {
             } else {
                 VStack(spacing: 8) {
                     Text("비어 있습니다").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
-                    Text("선수 검색에서 별을 누르면 여기 담깁니다.")
+                    Text("어느 화면에서든 선수 옆의 별을 누르면 이 목록에 담깁니다.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

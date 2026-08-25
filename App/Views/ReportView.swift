@@ -196,7 +196,7 @@ struct ReportView: View {
         let n = model.snapshot?.players.count ?? 0
         let budget = model.budget.map { " 이적 예산 \(model.money($0.transfer))." } ?? ""
         return "출처: 인게임 \(date) 스냅샷 · 선수 \(n.formatted())명.\(budget) "
-            + "경기 기록은 읽지 못해 계산에 들어가지 않습니다."
+            + "순위는 능력치로만 셉니다. 시즌 기록은 읽지만 이 계산에는 넣지 않습니다."
     }
 }
 
@@ -266,8 +266,7 @@ struct CandidateCard: View {
             parts.append("계약이 \(m)개월 남아 협상 여지가 큽니다.")
         }
         if let y = target.usefulYears, y <= 2 {
-            parts.append("다만 이 수준을 유지하는 기간이 \(y)년 정도로 짧습니다 — "
-                         + "나이와 그 나이의 평균 잔여 커리어를 함께 본 값입니다.")
+            parts.append("다만 이 수준을 유지하는 기간이 \(y)년 정도로 짧습니다.")
         }
         if !target.solvesSuccession {
             parts.append("이 자리 주전도 서른을 넘겨서, 이 영입은 같은 문제를 한 번 더 미룹니다.")

@@ -294,8 +294,7 @@ struct PlayerDetailView: View {
                     Text(ahead.career)
                         .font(FM.F.caption).foregroundStyle(FM.C.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("나이를 먹인 역할 점수와 그 나이·포지션의 평균 잔여 커리어를 함께 본 "
-                         + "추정입니다. 속도를 쓰는 역할일수록 크게 깎입니다.")
+                    Text(FMCopy.agedEstimate + " 속도를 쓰는 역할일수록 크게 깎입니다.")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                         .fixedSize(horizontal: false, vertical: true)
                 }

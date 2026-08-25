@@ -428,7 +428,7 @@ final class AppModel {
                 // **이 문구는 한때 사실이었다.** 프로브가 시즌 기록을 싣기 시작한 뒤로
                 // 경기 기록도 평점도 재정도 앱이 읽는데, 안내만 옛날에 머물러 있었다.
                 askState = .answered(answer.intent.kind == .unsupported
-                    ? "스카우트 진행률이나 경기 중 상황(패스맵 같은 것)은 이 앱이 읽지 "
+                    ? "스카우트 진행률이나 경기 중 상황(패스맵 같은 것)은 FMScout이 읽지 "
                         + "못합니다. 능력치·시즌 기록·계약·전술·재정으로는 답할 수 있습니다."
                     : "축구 선수단에 대한 질문만 답할 수 있습니다.")
                 return
@@ -707,7 +707,7 @@ final class AppModel {
                 }
             }
             return Read(refs: refs, snapshot: nil, lastRead: nil,
-                        error: "아직 읽어 온 데이터가 없습니다. 게임을 켠 뒤 ‘게임에서 읽기’를 누르세요.")
+                        error: "아직 읽어 온 데이터가 없습니다. 게임을 켠 뒤 「게임에서 읽기」를 누르세요.")
         }.value
         guard !Task.isCancelled else { return }
 

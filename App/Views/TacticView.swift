@@ -53,7 +53,7 @@ struct TacticView: View {
             guard let p = pendingPreset else { return }
             pendingPreset = nil
             confirm(FMConfirm(
-                title: "‘\(p.name)’ 포메이션으로 바꿀까요?",
+                title: "「\(p.name)」 포메이션으로 바꿀까요?",
                 message: FMConfirm.message("지금 골라 둔 역할과 옮겨 둔 자리가 사라집니다."),
                 verb: "바꾸기",
                 accessibilityVerb: "\(p.name) 포메이션으로 바꾸기",
@@ -548,7 +548,7 @@ struct TacticView: View {
 
                 HStack(spacing: 10) {
                     scoreCard("공 소유 시 적합도", fill.score(in: .inPossession), warn: false)
-                    scoreCard("공 미소유 시 점수", fill.score(in: .outOfPossession),
+                    scoreCard("공 미소유 시 적합도", fill.score(in: .outOfPossession),
                               warn: dropsSharply(fill))
                 }
 

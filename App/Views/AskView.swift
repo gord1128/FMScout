@@ -112,7 +112,7 @@ struct AnswerPanel: View {
             }
             // 동명이인이 있으면 누구를 골랐는지 밝힌다. 조용히 하나를 고르면 틀렸을 때 알 수 없다.
             ForEach(model.resolved.filter { $0.players.count > 1 }, id: \.name) { r in
-                Text("‘\(r.name)’ 후보 \(r.players.count)명 — "
+                Text("「\(r.name)」 후보 \(r.players.count)명 — "
                      + r.players.map { "\($0.displayName)(\($0.club ?? "무소속"))" }
                         .joined(separator: ", "))
                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)

@@ -126,8 +126,7 @@ struct SuccessionCard: View {
                 }
 
                 Divider().overlay(FM.C.borderSoft)
-                Text("나이를 먹인 역할 점수와, 그 나이·포지션의 평균 잔여 커리어를 함께 본 "
-                     + "추정입니다. 한 시점의 데이터베이스로 만든 값이라 정확한 예언이 아닙니다.")
+                Text(FMCopy.agedEstimate)
                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                     .fixedSize(horizontal: false, vertical: true)
             }
