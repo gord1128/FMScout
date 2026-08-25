@@ -643,6 +643,9 @@ final class AppModel {
             // 다 읽을 때까지 기다린다 — 여기서 놓아 버리면 버튼이 먼저 살아나고,
             // 사용자는 아직 옛 스냅샷인 화면을 새것으로 읽는다.
             await reload()
+        } catch is CancellationError {
+            // **취소는 실패가 아니다.** 사용자가 그만뒀거나 다음 읽기가 이걸 밀어낸 것이고,
+            // 그때 화면에 빨간 줄이 남으면 고장으로 읽힌다. 아무 말도 하지 않는다.
         } catch {
             loadError = (error as? ProbeBridge.Failure)?.description ?? error.localizedDescription
         }
