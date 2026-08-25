@@ -34,7 +34,7 @@ struct ReportView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("기준을 넓혀 보세요")
                                     .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
-                                Text("후보는 **우리 이하 명성 클럽**에서만 추립니다. "
+                                Text(markdown: "후보는 **우리 이하 명성 클럽**에서만 추립니다. "
                                      + "그 울타리를 넓히면 살 수 없는 선수까지 섞이므로, "
                                      + "지금 없다는 것은 그 안에서 없다는 뜻입니다.")
                                     .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)

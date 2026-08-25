@@ -708,7 +708,7 @@ struct PlayerDetailView: View {
             contract
             Divider().overlay(FM.C.divider)
             Text("비슷한 선수").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
-            Text("능력치의 **모양**이 닮은 순서입니다 — 총합이 아니라 무엇을 잘하는가 기준.")
+            Text(markdown: "능력치의 **모양**이 닮은 순서입니다 — 총합이 아니라 무엇을 잘하는가 기준.")
                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(similar, id: \.player.id) { s in

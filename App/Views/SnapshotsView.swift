@@ -29,7 +29,7 @@ struct SnapshotsView: View {
                             }
                             .disabled(model.isReadingFromGame)
                         }
-                        Text("""
+                        Text(markdown: """
                         FMScout은 세이브 파일을 열지 않습니다. **게임에서 읽기**를 누르면 \
                         실행 중인 게임에 읽기를 요청하고(15초쯤 걸립니다), 결과를 인게임 \
                         날짜별로 보관합니다. 게임이 꺼져 있으면 마지막 스냅샷을 그대로 봅니다.
