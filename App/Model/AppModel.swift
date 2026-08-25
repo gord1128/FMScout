@@ -438,6 +438,10 @@ final class AppModel {
                 return
             }
             askState = .answered(answer.text)
+        } catch is CancellationError {
+            // 조언자가 다시 물어보는 사이에 취소될 수 있다(킷의 `sendRetrying`).
+            // 취소는 실패가 아니므로 Swift 런타임 문구를 답변 자리에 눕히지 않는다.
+            askState = .idle
         } catch {
             askState = .failed(error.localizedDescription)
         }
