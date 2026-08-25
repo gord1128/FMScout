@@ -227,7 +227,13 @@ final class AppModel {
 
     func loadShortlists() {
         shortlists = shortlistStore.load()
-        if activeShortlistID == nil { activeShortlistID = shortlists.first?.id }
+        // **담아 둔 것이 있는 목록을 먼저 연다.** 첫째 목록을 그냥 고르면, 선수가 든
+        // 목록이 둘 있는데도 0명짜리가 열려 첫 화면이 「비어 있습니다」가 된다.
+        // 전부 비었을 때만 빈 목록을 보여 준다 — 그때는 그것이 사실이다.
+        if activeShortlistID == nil {
+            activeShortlistID = shortlists.first { !$0.entries.isEmpty }?.id
+                ?? shortlists.first?.id
+        }
     }
 
     /// 마지막 저장이 실패했으면 그 사실. 담기·빼기가 디스크에 안 써졌는데 화면만

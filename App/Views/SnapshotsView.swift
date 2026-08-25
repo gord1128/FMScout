@@ -61,7 +61,12 @@ struct SnapshotsView: View {
                             HStack(alignment: .top, spacing: 28) {
                                 figure("이적 예산", model.money(budget.transfer))
                                 figure("주급 예산", model.wage(budget.wage))
-                                figure("잔고", model.money(budget.balance))
+                                // 적자를 중립 잉크로 적으면, 의미색을 갖춘 앱이 정작 가장
+                                // 큰 경고를 아무 말 없이 지나간다. **색만으로 말하지 않게**
+                                // 낱말을 함께 둔다.
+                                figure("잔고", model.money(budget.balance),
+                                       tone: budget.balance < 0 ? FM.C.danger : nil,
+                                       note: budget.balance < 0 ? "적자" : nil)
                                 figure("선수 급여", model.wage(budget.playerWageBill))
                             }
                             Text("""
@@ -130,10 +135,14 @@ struct SnapshotsView: View {
         return f
     }()
 
-    private func figure(_ label: String, _ value: String) -> some View {
+    private func figure(_ label: String, _ value: String,
+                        tone: Color? = nil, note: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label).font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
-            Text(value).font(FM.F.mono(17)).foregroundStyle(FM.C.ink)
+            Text(value).font(FM.F.mono(17)).foregroundStyle(tone ?? FM.C.ink)
+            if let note {
+                Text(note).font(FM.F.sans(11, .semibold)).foregroundStyle(tone ?? FM.C.inkFaint)
+            }
         }
     }
 }

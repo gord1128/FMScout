@@ -9,6 +9,8 @@ import FMScoutKit
 struct DashboardBody: View {
     let model: AppModel
     @Binding var question: String
+    /// 빈 상태가 가리키는 화면으로 실제로 건너갈 수 있게 한다.
+    @Environment(\.goToRegion) private var goToRegion
 
     var body: some View {
         ScrollView {
@@ -83,6 +85,17 @@ struct DashboardBody: View {
             Card {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("스쿼드 약점").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
+                    // **아직 못 읽은 것과 없는 것은 다르다.** 읽는 중에 "없습니다"라고
+                    // 적으면 거짓말이 되므로, 판정이 나온 뒤에만 없다고 말한다.
+                    if let analysis = model.analysis, analysis.concerns.isEmpty {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("평균 아래인 자리가 없습니다")
+                                .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink2)
+                            Text("열한 자리 모두 같은 기준의 클럽 중간값 위입니다.")
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                     ForEach(model.analysis?.concerns.prefix(4) ?? [], id: \.position) { r in
                         HStack(spacing: 10) {
                             Text(r.position.koreanName)
@@ -103,6 +116,21 @@ struct DashboardBody: View {
             Card {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("영입 후보").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
+                    if let plan = model.plan, plan.incoming.isEmpty {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("추린 후보가 없습니다")
+                                .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink2)
+                            Text("지금 기준으로 우리보다 나은 선수를 못 찾았습니다.")
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                                .fixedSize(horizontal: false, vertical: true)
+                            // **실제로 있는 조작만 가리킨다.** 가라고만 하고 갈 길을 안 주면
+                            // 시킨 대로 갔는데 아무것도 없는 것과 같아진다.
+                            Button("AI 리포트에서 기준 넓히기") { goToRegion(.report) }
+                                .buttonStyle(.plain)
+                                .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.accent)
+                                .padding(.top, 2)
+                        }
+                    }
                     ForEach(Array((model.plan?.incoming.prefix(5) ?? []).enumerated()),
                             id: \.element.player.id) { i, t in
                         HStack(spacing: 10) {

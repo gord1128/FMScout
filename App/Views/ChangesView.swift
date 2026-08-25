@@ -48,6 +48,13 @@ struct ChangesView: View {
                             }
                         }
                     }
+                    if Self.hasUntranslatedName(d) {
+                        Text("이름이 한글과 라틴으로 섞여 있는 것은 잘못된 것이 아닙니다 — "
+                             + "게임이 만든 선수(유스·뉴젠)에는 한글 표기가 없어 원문 그대로 나옵니다.")
+                            .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 2)
+                    }
                 } else {
                     Card {
                         VStack(alignment: .leading, spacing: 8) {
@@ -66,6 +73,18 @@ struct ChangesView: View {
             .padding(.horizontal, FM.S.screenH).padding(.vertical, FM.S.screenV)
         }
         .background(FM.C.appBG)
+    }
+
+    /// 한글 표기가 없는 선수가 이 화면에 섞여 있는가.
+    ///
+    /// 게임이 만든 선수는 표기를 지어낼 수 없어 원문 그대로 나온다. 한 목록에서 표기가
+    /// 갈리면 자료가 깨진 것처럼 보이므로, **실제로 섞였을 때만** 그 사실을 한 번 말한다.
+    private static func hasUntranslatedName(_ d: SnapshotDiff) -> Bool {
+        func isLatin(_ name: String) -> Bool {
+            !name.unicodeScalars.contains { (0xAC00...0xD7A3).contains($0.value) }
+        }
+        let shown = d.improved.prefix(12) + d.declined.prefix(12)
+        return shown.contains { isLatin($0.player.displayName) }
     }
 
     private func changeCard(_ title: String, _ changes: [SnapshotDiff.Change],
@@ -88,7 +107,13 @@ struct ChangesView: View {
                                 .font(FM.F.mono(13, .semibold))
                                 .foregroundStyle(up ? FM.C.accent : FM.C.danger)
                         }
-                        if !c.attributes.isEmpty {
+                        // 대부분의 줄은 왜 움직였는지 말하는데 어떤 줄은 그 줄이 통째로
+                        // 없었다. 점수만 바뀌고 능력치는 그대로인 경우인데, 말해 주지
+                        // 않으면 자료가 빠진 것처럼 보인다.
+                        if c.attributes.isEmpty {
+                            Text("능력치는 그대로입니다")
+                                .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                        } else {
                             Text(c.attributes.prefix(4)
                                 .map { "\($0.attribute.koreanName) \($0.before)→\($0.after)" }
                                 .joined(separator: " · "))

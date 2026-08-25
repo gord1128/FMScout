@@ -5,6 +5,9 @@ struct RootView: View {
     @Bindable var model: AppModel
     @State private var section: Region = .dashboard
     @State private var question = ""
+    /// 창의 크기. **시트를 여기에 묶는다** — 시트는 창을 볼 수 없어서, 창이 재서
+    /// 알려 주지 않으면 자기 이상 크기를 그대로 쓴다.
+    @State private var windowSize: CGSize = .zero
 
     var body: some View {
         // 셸은 1b 하나뿐이다. 사이드바 워크스페이스(1a)와 둘 사이 토글, 저장된 셸 선호는
@@ -18,6 +21,7 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
         // 구역을 아는 것은 여기뿐이다. 화면 안에서 다른 구역으로 건너갈 길을 열어 둔다.
         .environment(\.goToRegion, RegionRouter { section = $0 })
         // 확인창은 창을 통째로 덮어야 한다 — 화면 조각에 붙이면 상단 바가 막 밖에 남는다.
@@ -41,17 +45,28 @@ struct RootView: View {
                 Divider().overlay(FM.C.border)
                 PlayerDetailView(model: model, player: box.player)
             }
-            // **창보다 큰 시트를 고정 크기로 두지 않는다.** 1080×760은 최소 창(1100×700)의
-            // 내용 높이보다 60pt 높아서, 창을 줄여 둔 상태에서 열면 아래가 잘리고
-            // 「선호 플레이」 절이 통째로 화면 밖에 남았다. 창이 주는 만큼 쓴다.
-            .frame(minWidth: 900, idealWidth: 1080, maxWidth: .infinity,
-                   minHeight: 560, idealHeight: 760, maxHeight: .infinity)
+            // **창보다 큰 시트를 두지 않는다.** 1080×760은 최소 창(1100×700)의 내용
+            // 높이보다 60pt 높아서, 창을 줄여 둔 상태에서 열면 아래가 화면 밖에 남는다 —
+            // 안이 스크롤되어도 잘린 것은 뷰포트라 그 부분에 닿을 수가 없다.
+            //
+            // 유연한 프레임(`idealHeight`)으로는 안 된다. 시트는 자기 이상 크기를 그대로
+            // 쓰므로 창을 재서 **그 안에 묶어** 줘야 한다.
+            .frame(width: sheetSize.width, height: sheetSize.height)
             // 시트는 뒤의 것을 덮으므로 창의 호스트가 그린 판은 여기 가려진다.
             // 시트 안에서 뜨는 팝오버는 시트가 직접 들고 있어야 잘리지 않는다.
             .fmFloatingHost()
         }
     }
 
+    /// 시트가 쓸 크기. 설계 크기(1080×760)를 넘지 않고, 창보다 크지도 않다.
+    /// 창을 아직 못 쟀으면 설계 크기를 쓴다 — 첫 프레임에 찌그러져 보이지 않게.
+    private var sheetSize: CGSize {
+        guard windowSize.width > 0, windowSize.height > 0 else {
+            return CGSize(width: 1080, height: 760)
+        }
+        return CGSize(width: min(1080, max(720, windowSize.width - 20)),
+                      height: min(760, max(520, windowSize.height - 20)))
+    }
 }
 
 /// 구역 열 개의 본문. **대시보드도 여기를 지난다.**
