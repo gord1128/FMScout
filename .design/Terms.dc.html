@@ -1,0 +1,142 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      margin: 0;
+      background: #F6F6F4;
+      color: #191A17;
+      font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #14653F; text-decoration: none; }
+    a:hover { color: #0E4A2D; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+    .row { display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC }
+    .no { width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px; flex-shrink: 0 }
+    .ttl { font-size: 14px; font-weight: 600 }
+    .tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px }
+    .now { font-size: 13px; line-height: 1.65; color: #5F6159 }
+    .fix { font-size: 13px; line-height: 1.65; margin-top: 5px }
+    .at { font-size: 11px; color: #8B8D85; margin-top: 7px }
+    .card { background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 4px 20px 6px }
+  </style>
+</helmet>
+
+<div style="padding: 40px 44px 48px; box-sizing: border-box">
+  <div class="mono" style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8B8D85; margin-bottom: 6px">한 개념에 한 단어</div>
+  <h1 style="margin: 0 0 10px; font-size: 26px; font-weight: 600; line-height: 1.3">용어 통일표</h1>
+  <p style="margin: 0 0 26px; font-size: 15px; line-height: 1.65; color: #5F6159; max-width: 820px; text-wrap: pretty">
+    <code class="mono" style="font-size: 14px">DESIGN.md</code> §2가 「가장 많이 깨지는 축」이라고 적어 둔 자리입니다. 개별 문장은 다 멀쩡해서, <b>화면을 옮길 때만</b> 걸립니다. 오른쪽이 정할 말입니다.
+  </p>
+
+  <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; overflow: hidden">
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; gap: 0; background: #FAFAF8; border-bottom: 1px solid #E4E3DE; padding: 10px 20px">
+      <div style="font-size: 11px; letter-spacing: 0.06em; color: #5F6159">개념</div>
+      <div style="font-size: 11px; letter-spacing: 0.06em; color: #5F6159">지금 화면에 있는 말</div>
+      <div style="font-size: 11px; letter-spacing: 0.06em; color: #14653F; font-weight: 600">정할 말</div>
+      <div style="font-size: 11px; letter-spacing: 0.06em; color: #5F6159">번호</div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline">
+      <div style="font-size: 13px; font-weight: 600">비교에 넣다</div>
+      <div style="font-size: 13px; color: #B4432F">담기 · 비교 담김 · 비교에 담깁니다 · 여기 올라옵니다</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">올리기 · 내리기</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">22</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline; background: #FAFAF8">
+      <div style="font-size: 13px; font-weight: 600">관심 목록에 넣다</div>
+      <div style="font-size: 13px; color: #5F6159">담기 · 빼기 · 담깁니다 · 담김</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">담기 · 빼기</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">22</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline">
+      <div style="font-size: 13px; font-weight: 600">값을 없애다</div>
+      <div style="font-size: 13px; color: #B4432F">지우기 · 초기화</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">지우기</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">23</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline; background: #FAFAF8">
+      <div style="font-size: 13px; font-weight: 600">목록에서 덜다</div>
+      <div style="font-size: 13px; color: #B4432F">빼기 · 모두 빼기 · 비우기</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">빼기 · 모두 빼기</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">23</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline">
+      <div style="font-size: 13px; font-weight: 600">원래대로 돌리다</div>
+      <div style="font-size: 13px; color: #B4432F">초기화</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">되돌리기</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">23</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline; background: #FAFAF8">
+      <div style="font-size: 13px; font-weight: 600">만들다</div>
+      <div style="font-size: 13px; color: #B4432F">생성 · 만들기</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">만들기</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">24</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline">
+      <div style="font-size: 13px; font-weight: 600">고르다</div>
+      <div style="font-size: 13px; color: #B4432F">선택 · 고르기</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">고르기</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">26</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline; background: #FAFAF8">
+      <div style="font-size: 13px; font-weight: 600">읽어 둔 자료</div>
+      <div style="font-size: 13px; color: #C77E1E">스냅샷 · 보관된 스냅샷 · 보관 위치</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">스냅샷</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">—</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline">
+      <div style="font-size: 13px; font-weight: 600">앱 자신</div>
+      <div style="font-size: 13px; color: #B4432F">이 앱 · FMScout</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">FMScout</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">27</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline; background: #FAFAF8">
+      <div style="font-size: 13px; font-weight: 600">조언 기능</div>
+      <div style="font-size: 13px; color: #B4432F">AI 리포트 · AI 브리핑 · AI 요약 · AI 조언 · AI</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">AI 리포트 · AI 브리핑</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">24</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline">
+      <div style="font-size: 13px; font-weight: 600">0–100 점수</div>
+      <div style="font-size: 13px; color: #B4432F">적합도 · 역할 점수 · 점수 · 도달 전망</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">적합도</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">08</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; border-bottom: 1px solid #F2F1EC; align-items: baseline; background: #FAFAF8">
+      <div style="font-size: 13px; font-weight: 600">선수의 값</div>
+      <div style="font-size: 13px; color: #B4432F">이적 가치 · 가이드 가치</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">가이드 가치</div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">28</div>
+    </div>
+    <div style="display: grid; grid-template-columns: 168px minmax(0, 1fr) 176px 128px; padding: 13px 20px; align-items: baseline">
+      <div style="font-size: 13px; font-weight: 600">담아 둔 선수</div>
+      <div style="font-size: 13px; color: #C77E1E">관심 선수 · 목록 · 담을 목록</div>
+      <div style="font-size: 13px; font-weight: 600; color: #14653F">관심 선수 <span style="font-weight: 400; color: #6E7069">(구역)</span> · 목록 <span style="font-weight: 400; color: #6E7069">(그 안의 낱개)</span></div>
+      <div class="mono" style="font-size: 12px; color: #8B8D85">—</div>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 14px; margin-top: 18px">
+    <div style="flex-grow: 1; background: #E7F2EB; border: 1px solid #BDE0CB; border-radius: 9px; padding: 14px 16px">
+      <div style="font-size: 13px; font-weight: 600; color: #14653F; margin-bottom: 4px">이 표는 한 번에 적용한다</div>
+      <div style="font-size: 13px; line-height: 1.65; color: #3F413B">낱말을 하나씩 고치면 <b>고치는 동안 앱이 더 섞입니다</b>. 열세 줄을 한 커밋으로 바꾸고, 바꾼 표를 §2에 붙여 다음 화면이 참고하게 합니다.</div>
+    </div>
+    <div style="flex-grow: 1; background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 9px; padding: 14px 16px">
+      <div style="font-size: 13px; font-weight: 600; margin-bottom: 4px">붉은 줄이 새로 생긴 것</div>
+      <div style="font-size: 13px; line-height: 1.65; color: #5F6159">여덟 줄은 <b>2026-08-14 전수 검토 뒤에 붙은 화면</b>에서 왔습니다. 검토가 틀린 게 아니라, 그 뒤로 화면이 넷 늘었습니다.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

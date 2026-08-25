@@ -122,9 +122,24 @@ struct StatsView: View {
 
                 ForEach(StatColumn.Group.allCases, id: \.self) { g in
                     group(g.rawValue) {
-                        FlowChips(items: StatColumn.all.filter { $0.group == g }) { c in
-                            Chip(text: c.koreanName, selected: model.statColumns.contains(c)) {
-                                toggle(c)
+                        VStack(alignment: .leading, spacing: 6) {
+                            FlowChips(items: StatColumn.all.filter { $0.group == g }) { c in
+                                // 마지막 하나 남은 열은 끌 수 없다. 눌러도 아무 일이 없으면
+                                // 고장으로 읽히므로 **누를 수 없다는 것을 보이게** 한다.
+                                let locked = model.statColumns == [c]
+                                Chip(text: c.koreanName,
+                                     selected: model.statColumns.contains(c)) {
+                                    toggle(c)
+                                }
+                                .disabled(locked)
+                                .opacity(locked ? 0.5 : 1)
+                            }
+                            if model.statColumns.count == 1,
+                               StatColumn.all.filter({ $0.group == g })
+                                   .contains(model.statColumns[0]) {
+                                Text("열이 하나는 있어야 합니다 — 다른 지표를 먼저 고르세요.")
+                                    .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
@@ -261,7 +276,7 @@ struct StatsView: View {
                     columnHeader(nameWidth: name)
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            ForEach(Array(rows.prefix(200).enumerated()),
+                            ForEach(Array(rows.enumerated()),
                                     id: \.element.id) { i, row in
                                 StatRow(model: model, rank: i + 1, row: row,
                                         columns: model.statColumns, sortBy: model.statColumn,
@@ -520,9 +535,12 @@ struct StatRow: View {
                 EmblemView(model: model, player: row.player)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
+                        // **`fixedSize` 를 걸지 않는다.** 이상 폭을 그대로 쓰겠다는 뜻이라
+                        // `lineLimit(1)` 이 무력화되고, 서른다섯 자짜리 이름이 열 밖으로
+                        // 나가 나이 칸을 덮는다(이 세이브에 스물다섯 자 이상이 71명 있다).
                         Text(row.player.displayName)
                             .font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
-                            .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                            .lineLimit(1).truncationMode(.tail)
                         // **행 배경이 아니라 라벨이다** — 배경은 hover와 겹쳐서, 우리 선수
                         // 줄에 손을 올리면 표시가 사라진 것처럼 보인다.
                         if mine {
@@ -749,7 +767,7 @@ struct ScatterPlot: View {
                             // 사이에서 색만으로는 안 찾아진다. 담아 둔 점도 테를 두른다.
                             Circle()
                                 .fill(mine ? FM.C.warn : FM.C.accent)
-                                .opacity(hovered == nil || hovered == p.id ? 0.8 : 0.3)
+                                .opacity(hovered == nil || hovered == p.id ? 0.8 : 0.45)
                                 .frame(width: mine ? 13 : 9, height: mine ? 13 : 9)
                                 .overlay {
                                     Circle().stroke(FM.C.surface, lineWidth: mine ? 2 : 0)

@@ -88,7 +88,7 @@ struct ReportView: View {
         let weak = analysis.concerns.prefix(3).map { $0.position.koreanName }
             .joined(separator: ", ")
         let n = plan.incoming.count
-        return "\(plan.scope.label) 기준으로 \(weak)가 뒤처집니다. "
+        return "\(plan.scope.label) 기준으로 \(weak)\(weak.subjectParticle) 뒤처집니다. "
             + "우리 이하 명성 클럽에서 그 자리를 메울 수 있는 선수 \(n)명을 추렸고, "
             + "각 후보에는 지금 등록이 가능한지까지 붙였습니다."
     }

@@ -1,0 +1,156 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      margin: 0;
+      background: #F6F6F4;
+      color: #191A17;
+      font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #14653F; text-decoration: none; }
+    a:hover { color: #0E4A2D; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+    .row { display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC }
+    .no { width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px; flex-shrink: 0 }
+    .ttl { font-size: 14px; font-weight: 600 }
+    .tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px }
+    .now { font-size: 13px; line-height: 1.65; color: #5F6159 }
+    .fix { font-size: 13px; line-height: 1.65; margin-top: 5px }
+    .at { font-size: 11px; color: #8B8D85; margin-top: 7px }
+    .card { background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 4px 20px 6px }
+  </style>
+</helmet>
+
+<div style="padding: 40px 44px 48px; max-width: 980px; box-sizing: border-box">
+  <div class="mono" style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8B8D85; margin-bottom: 6px">22 – 29 · 문구</div>
+  <h1 style="margin: 0 0 10px; font-size: 26px; font-weight: 600; line-height: 1.3">낱말이 어긋난 여덟 자리</h1>
+  <p style="margin: 0 0 28px; font-size: 15px; line-height: 1.65; color: #5F6159; max-width: 760px; text-wrap: pretty">
+    사용자에게 나가는 문자열 106개를 <code class="mono" style="font-size: 14px">DESIGN.md</code> §2의 기준과 하나씩 대조했습니다. 2026-08-14 전수 검토 뒤에 <b>새로 붙은 화면들</b>(스탯 · 산점도 · 비교 트레이 · 시즌 기록)이 그 검토를 안 거쳤고, 어긋남이 거기 몰려 있습니다.
+  </p>
+
+  <div style="background: #FDF2E2; border: 1px solid #E7B25E; border-radius: 9px; padding: 14px 16px; margin-bottom: 30px">
+    <div style="font-size: 13px; font-weight: 600; color: #C77E1E; margin-bottom: 4px">기준 자체는 다시 정하지 않습니다</div>
+    <div style="font-size: 13px; line-height: 1.65; color: #5F6159">서술 <code class="mono" style="font-size: 12px">~습니다</code> · 지시 <code class="mono" style="font-size: 12px">~하세요</code> · 버튼 <code class="mono" style="font-size: 12px">~기</code> 명사형 · 라벨은 조사 없는 명사 · 에러는 두 문장 이내. 아래는 전부 <b>그 기준을 화면이 아직 안 따라온 자리</b>입니다.</div>
+  </div>
+
+  <div class="card">
+
+    <div class="row">
+      <div class="mono no">22</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div class="ttl">「담기」가 서로 다른 두 곳을 가리킨다</div>
+          <div class="tag" style="color: #B4432F; background: #FBEAE6">한 개념에 한 단어</div>
+        </div>
+        <div class="now">스탯 표 한 줄에 <b>「비교」와 「담기」가 나란히</b> 있는데, 둘 다 무언가에 담는 동작입니다. 담긴 뒤의 표시는 「비교 담김」이고, 산점도 아래 문장은 「점을 누르면 <b>비교에 담깁니다</b>」인데, 관심 선수 쪽도 「관심 선수에 <b>담기</b>」·「여기 <b>담깁니다</b>」입니다. 어제 비교 트레이가 들어오면서 두 개념이 같은 동사를 쓰게 됐습니다.</div>
+        <div class="fix"><b style="color: #14653F">고칠 것</b> — <b>「담기」는 관심 선수 전용</b>으로 못박고, 비교는 이미 쓰고 있는 말로 통일한다: 선수 비교 빈 상태가 「여기 <b>올라옵니다</b>」라고 적고 있으니 <b>「올리기 / 내리기」</b>가 그쪽 어휘다. 「비교 담김」 → 「비교에 올림」.</div>
+        <div class="mono at">StatsView.swift:448 · :573 · :584 · ShortlistPicker.swift:35 · CompareView.swift:42</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="mono no">23</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div class="ttl">없애는 동작에 네 단어를 쓴다 — 그중 둘은 규칙 위반</div>
+          <div class="tag" style="color: #B4432F; background: #FBEAE6">한 개념에 한 단어</div>
+        </div>
+        <div class="now">「빼기」·「모두 빼기」(비교) · 「비우기」(스탯 트레이) · 「지우기」(전술) · 「필터 <b>초기화</b>」(검색) · 「포메이션 <b>초기화</b>」(전술). 전술 화면 하나에 <b>「전술 지우기」와 「포메이션 초기화」가 같이</b> 있습니다. 게다가 「초기화」는 버튼을 <code class="mono" style="font-size: 12px">~기</code> 명사형으로 쓰는 규칙에도 어긋납니다.</div>
+        <div class="fix"><b style="color: #14653F">고칠 것</b> — <b>값을 없애는 것은 「지우기」</b>, 목록에서 하나를 덜어내는 것은 <b>「빼기」</b>, 원래 값으로 돌리는 것은 <b>「되돌리기」</b>. 「필터 초기화」→「필터 지우기」, 「포메이션 초기화」→「포메이션 되돌리기」, 스탯의 「비우기」→「모두 빼기」(선수 비교와 같은 말).</div>
+        <div class="mono at">SearchView.swift:109 · TacticView.swift:116 · :165 · StatsView.swift:296 · CompareView.swift:30</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="mono no">24</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div class="ttl">AI가 다섯 개의 이름을 갖는다</div>
+          <div class="tag" style="color: #B4432F; background: #FBEAE6">한 개념에 한 단어</div>
+        </div>
+        <div class="now">구역 이름은 <b>AI 리포트</b>, 대시보드 카드는 <b>AI 브리핑</b>, 그 화면의 버튼은 <b>AI 요약 생성</b>, 설정의 절은 <b>AI 조언</b>, 질문창 앞의 라벨은 그냥 <b>AI</b>입니다. 다섯이 같은 것인지 다른 것인지 화면만 봐서는 알 수 없습니다.</div>
+        <div class="fix"><b style="color: #14653F">고칠 것</b> — 기능이 둘(브리핑을 <b>쓰는 것</b>과 질문에 <b>답하는 것</b>)이라면 이름도 둘이면 됩니다. 설정의 절 이름을 구역 이름과 맞추고, 「생성」은 「만들기」로(<code class="mono" style="font-size: 12px">~기</code> 규칙).</div>
+        <div class="mono at">Region.swift · DashboardView.swift:175 · ReportView.swift · SettingsView.swift:474 · AskView.swift:13</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="mono no">25</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div class="ttl">빈 상태가 <b>없는 것</b>을 가리킨다 — 기준을 만든 그 사고가 되풀이됐다</div>
+          <div class="tag" style="color: #B4432F; background: #FBEAE6">빈 상태</div>
+        </div>
+        <div class="now">선수 비교는 「선수 검색에서 <b>비교 아이콘</b>을 누르면」이라고 하는데, 검색 화면의 그것은 <b>이름표 없는 기호</b>이고 지금은 스탯에 「비교」라는 <b>글자 버튼</b>이 따로 있습니다. 관심 선수는 「선수 검색에서 <b>별</b>을 누르면」이라는데 별은 스탯·선수 상세에도 있습니다. 그리고 <b>둘 다 거기로 가는 버튼이 없습니다</b> — 시킨 대로 가야 하는데 갈 길을 안 줍니다.</div>
+        <div class="fix"><b style="color: #14653F">고칠 것</b> — 문장이 <b>화면에 실제로 있는 이름</b>을 부르게 하고(기호가 아니라 글자 버튼을 가리킨다), 그 화면으로 가는 버튼을 빈 상태 안에 둔다. 옆 판에 두 화면의 지금과 제안이 있습니다.</div>
+        <div class="mono at">CompareView.swift:42 · ShortlistView.swift:102 — DESIGN.md §2가 기록한 바로 그 사고</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="mono no">26</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div class="ttl">한 화면에서 「선택」과 「고르기」를 같이 쓴다</div>
+          <div class="tag" style="color: #14653F; background: #E7F2EB">문구</div>
+        </div>
+        <div class="now">선수 비교의 부제는 「0명 <b>선택</b> · 최대 4명」인데, 그 아래 빈 상태는 「2명 이상 <b>고르세요</b>」입니다. 한자어 명사와 고유어 동사가 한 화면에 있습니다.</div>
+        <div class="fix"><b style="color: #14653F">고칠 것</b> — 앱의 다른 문장이 전부 「고르다」 계열이므로 「선택」을 버린다. 부제는 22번대로 「비교에 올린 2명 · 최대 4명」.</div>
+        <div class="mono at">CompareView.swift:25 · :40</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="mono no">27</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div class="ttl">같은 사실을 두 화면이 다른 문장으로 말한다</div>
+          <div class="tag" style="color: #14653F; background: #E7F2EB">문구</div>
+        </div>
+        <div class="now">게임 연결은 「<b>이 앱은</b> 세이브 파일을 열지 않습니다」, 설정은 「<b>FMScout은</b> 세이브 파일을 열지 않고 실행 중인 게임의 메모리를 읽습니다」. 같은 사실이고, 자기를 부르는 이름마저 갈립니다.</div>
+        <div class="fix"><b style="color: #14653F">고칠 것</b> — 문장을 <b>하나만 두고 두 화면이 같은 것을 쓴다</b>. 자칭은 「FMScout」으로 통일(설정의 다른 문장들이 이미 그렇습니다).</div>
+        <div class="mono at">SnapshotsView.swift:33 · SettingsView.swift:93</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="mono no">28</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div class="ttl">「이적 가치」로 거르는데 표에 나오는 값은 「가이드 가치」다</div>
+          <div class="tag" style="color: #C77E1E; background: #FDF2E2">라벨</div>
+        </div>
+        <div class="now">검색 필터의 제목은 「이적 가치」이고 안내도 「<b>이적 가치</b>를 모르는 선수는 여기서 빠집니다」인데, 표에 찍히는 금액은 게임의 <b>가이드 가치</b>입니다(이적 가치는 이 세이브에서 전원 0이라 쓸 수 없습니다). 라벨과 값의 출처가 다른 이름입니다.</div>
+        <div class="fix"><b style="color: #14653F">고칠 것</b> — 필터도 표도 <b>「가이드 가치」</b>로. 값이 없는 선수가 빠진다는 안내는 그대로 두되 같은 이름을 쓴다.</div>
+        <div class="mono at">SearchView.swift:76 — 값의 출처는 gv</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0">
+      <div class="mono no">29</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div class="ttl">마침표 규칙이 성문화돼 있지 않아 갈린다</div>
+          <div class="tag" style="color: #5F6159; background: #F1F1EE">기준에 없음</div>
+        </div>
+        <div class="now">화면에는 <b>이미 규칙이 있습니다</b> — 빈 상태의 제목에는 마침표가 없고(「조건에 맞는 선수가 없습니다」) 그 아래 설명에는 있습니다(「가장 좁은 조건을 하나 풀어 보세요.」). 그런데 선수 상세의 세 문장은 제목 자리인데 마침표가 붙어 있습니다.</div>
+        <div class="fix"><b style="color: #14653F">고칠 것</b> — 새 규칙을 정하는 게 아니라 <b>이미 지키고 있는 규칙을 §2에 적는다</b>. 그리고 어긋난 세 곳을 맞춘다.</div>
+        <div class="mono at">PlayerDetailView.swift:206 · :353 · :357</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

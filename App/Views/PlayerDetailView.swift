@@ -54,7 +54,12 @@ struct PlayerDetailView: View {
                     EmblemView(model: model, player: player, size: 16)
                     Text(metaLine).font(FM.F.sans(14)).foregroundStyle(FM.C.inkMuted).lineLimit(2)
                 }
-                Text(player.fullName).font(FM.F.meta).foregroundStyle(FM.C.inkGhost).lineLimit(1)
+                // 원문 이름은 **한글 표기가 따로 있을 때만** 뜻이 있다. 게임이 만든 선수는
+                // 표기가 없어 표시 이름이 곧 원문이라, 같은 글자가 두 줄로 찍혔다.
+                if player.fullName != player.displayName {
+                    Text(player.fullName)
+                        .font(FM.F.meta).foregroundStyle(FM.C.inkGhost).lineLimit(1)
+                }
             }
             Spacer(minLength: 12)
             // 1440px 설계를 1080 시트에 넣은 자리라 이 줄은 늘 빠듯하다. 숫자 칸이 먼저
@@ -65,7 +70,7 @@ struct PlayerDetailView: View {
                 // 이 앱이 메모리를 읽는 어려운 길을 택한 이유가 애초에 그 숫자를 안 보는 것이었다.
                 // 사용자가 알아야 하는 것은 원값이 아니라 역할 안에서의 적합도다.
                 stat("적합도", rating.map { String(format: "%.1f", $0.score) } ?? "—", accent: true)
-                stat("이적 가치", player.guideValue > 0
+                stat("가이드 가치", player.guideValue > 0
                      ? model.money(player.guideValue) : "—")
                 stat("주급", player.weeklyWage > 0 ? model.wage(player.weeklyWage) : "—")
                 if let share = budgetShare {
@@ -166,7 +171,7 @@ struct PlayerDetailView: View {
                 Text("능력치").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
                 // 목록이 짧아진 이유를 화면에 적는다. 적지 않으면 속성이 사라진 것으로 읽힌다.
                 if let role = rating?.role {
-                    Text("\(role.koreanName)가 보는 속성")
+                    Text("\(role.koreanName)\(role.koreanName.subjectParticle) 보는 속성")
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 }
             }

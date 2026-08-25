@@ -108,6 +108,8 @@ final class AppModel {
     private(set) var searchHits: [PlayerHit] = []
     private(set) var isSearching = false
     private var searchTask: Task<Void, Never>?
+    /// 몇 번째 검색인가. 결과를 받은 작업이 **아직 최신인지** 가리는 데 쓴다.
+    private var searchGeneration = 0
     /// 지금 답하고 있거나 답한 질문. 같은 질문이면 다시 묻지 않는다 — 화면을 떠났다
     /// 돌아오는 것은 새 질문이 아니다.
     private var searched: (query: PlayerQuery, date: FMDate?)?
@@ -120,11 +122,16 @@ final class AppModel {
         searched = (query, snapshot.date)
         searchTask?.cancel()
         isSearching = true
+        searchGeneration &+= 1
+        let gen = searchGeneration
         searchTask = Task { [weak self] in
             let hits = await Task.detached(priority: .userInitiated) {
                 snapshot.search(query)
             }.value
-            guard !Task.isCancelled, let self else { return }
+            guard let self, gen == self.searchGeneration else { return }
+            // **세대가 같으면 내가 마지막 작업이다** — 취소됐든 아니든 스피너는 내가 끈다.
+            // `Task.isCancelled` 로만 갈라 놓으면, 뒤에 켜 줄 작업이 없는 취소에서
+            // 스피너가 영영 남는다. 나를 밀어낸 작업이 있으면 그쪽이 자기 것을 끈다.
             self.searchHits = hits
             self.isSearching = false
         }
@@ -167,6 +174,7 @@ final class AppModel {
     private(set) var statRows: [StatTable.Row] = []
     private(set) var isComputingStats = false
     private var statTask: Task<Void, Never>?
+    private var statGeneration = 0
     private var computedStats: (PlayerQuery, [String], StatColumn, StatBasis, FMDate?)?
 
     /// 마지막으로 기본 리그를 걸어 준 리그. **어느 세이브에 걸었는지를 기억해야** 다른
@@ -189,6 +197,8 @@ final class AppModel {
         computedStats = key
         statTask?.cancel()
         isComputingStats = true
+        statGeneration &+= 1
+        let gen = statGeneration
         let q = statQuery, cols = statColumns, col = statColumn, basis = statBasis
         let scatter = statMode == "scatter", x = statX, y = statY
         statTask = Task { [weak self] in
@@ -199,7 +209,7 @@ final class AppModel {
                     : (grid: snapshot.statGrid(q, columns: cols, sortBy: col, basis: basis),
                        s: (points: [StatTable.Point](), percentile: false))
             }.value
-            guard !Task.isCancelled, let self else { return }
+            guard let self, gen == self.statGeneration else { return }
             self.statGrid = out.grid.rows
             self.statDroppedBySort = out.grid.droppedBySort
             self.statPoints = out.s.points
@@ -220,8 +230,17 @@ final class AppModel {
         if activeShortlistID == nil { activeShortlistID = shortlists.first?.id }
     }
 
+    /// 마지막 저장이 실패했으면 그 사실. 담기·빼기가 디스크에 안 써졌는데 화면만
+    /// 성공한 것처럼 보이면, 앱을 껐다 켠 뒤에야 알게 된다.
+    private(set) var shortlistSaveFailed = false
+
     private func persistShortlists() {
-        try? shortlistStore.save(shortlists)
+        do {
+            try shortlistStore.save(shortlists)
+            shortlistSaveFailed = false
+        } catch {
+            shortlistSaveFailed = true
+        }
     }
 
     /// 어느 목록에든 담겨 있는가. 별을 채울지 정하는 데 쓴다.
@@ -303,8 +322,18 @@ final class AppModel {
             compareRejected = nil
         } else {
             compareRejected = player.displayName
+            // 안내가 영영 남으면 다른 화면으로 옮겨도 따라붙는다. 읽을 만큼만 두고 지운다.
+            let name = player.displayName
+            rejectTask?.cancel()
+            rejectTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(6))
+                guard !Task.isCancelled, let self, self.compareRejected == name else { return }
+                self.compareRejected = nil
+            }
         }
     }
+
+    private var rejectTask: Task<Void, Never>?
 
     func isComparing(_ player: Player) -> Bool {
         comparing.contains { $0.id == player.id }

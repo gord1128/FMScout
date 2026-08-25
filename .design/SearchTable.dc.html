@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      margin: 0;
+      background: #EDEDE9;
+      color: #191A17;
+      font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #14653F; text-decoration: none; }
+    a:hover { color: #0E4A2D; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+    .num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .board { padding: 30px 34px 34px; box-sizing: border-box }
+    .btitle { font-size: 17px; font-weight: 600; margin: 0 0 4px }
+    .bsub { font-size: 13px; line-height: 1.6; color: #6E7069; margin: 0 0 22px; max-width: 900px }
+    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px }
+    .tag { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 10px }
+    .tag-now { color: #B4432F; background: #FBEAE6 }
+    .tag-next { color: #14653F; background: #E7F2EB }
+    .app { background: #F6F6F4; border: 1px solid #E4E3DE; border-radius: 12px; padding: 18px }
+    .card { background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 18px 20px }
+    .note { font-size: 12px; line-height: 1.6; color: #8B8D85; margin-top: 10px }
+  </style>
+</helmet>
+
+<div class="board">
+  <div style="display: flex; align-items: center; gap: 9px; margin-bottom: 4px">
+    <span class="mono" style="font-size: 12px; color: #8B8D85">08 · 09</span>
+    <h2 class="btitle">선수 검색 — 이름 없는 열, 세울 수 없는 줄</h2>
+  </div>
+  <p class="bsub">선수단과 스탯에는 머리글이 있습니다. 검색에만 없어서, 화면에서 가장 큰 숫자가 무엇인지 알 길이 없습니다.</p>
+
+  <div class="cols">
+
+    <div>
+      <span class="tag tag-now">지금</span>
+      <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; overflow: hidden">
+        <div style="display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid #F2F1EC">
+          <div style="flex-grow: 1; min-width: 0">
+            <div style="font-size: 14px; font-weight: 600">엘링 홀란</div>
+            <div style="font-size: 12px; color: #6E7069; margin-top: 2px">맨체스터 시티 · 잉글랜드 프리미어 리그</div>
+          </div>
+          <div class="num" style="width: 44px; font-size: 13px; color: #5F6159">27세</div>
+          <div style="width: 84px; font-size: 13px; color: #5F6159">포처</div>
+          <div class="num" style="width: 50px; font-size: 14px; font-weight: 600; text-align: right">85.1</div>
+          <div class="num" style="width: 42px; font-size: 13px; color: #C9C8C2; text-align: right">—</div>
+          <div class="num" style="width: 78px; font-size: 13px; color: #5F6159; text-align: right">₩3354억</div>
+          <div style="width: 46px; text-align: right; color: #C9C8C2; font-size: 14px">☆ ◫</div>
+        </div>
+        <div style="display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid #F2F1EC">
+          <div style="flex-grow: 1; min-width: 0">
+            <div style="font-size: 14px; font-weight: 600">마르틴 외데고르</div>
+            <div style="font-size: 12px; color: #6E7069; margin-top: 2px">아스날 · 잉글랜드 프리미어 리그</div>
+          </div>
+          <div class="num" style="width: 44px; font-size: 13px; color: #5F6159">28세</div>
+          <div style="width: 84px; font-size: 13px; color: #5F6159">전진형 플메</div>
+          <div class="num" style="width: 50px; font-size: 14px; font-weight: 600; text-align: right">84.4</div>
+          <div class="num" style="width: 42px; font-size: 13px; color: #C9C8C2; text-align: right">—</div>
+          <div class="num" style="width: 78px; font-size: 13px; color: #5F6159; text-align: right">₩2507억</div>
+          <div style="width: 46px; text-align: right; color: #C9C8C2; font-size: 14px">☆ ◫</div>
+        </div>
+        <div style="display: flex; align-items: center; padding: 14px 18px">
+          <div style="flex-grow: 1; min-width: 0">
+            <div style="font-size: 14px; font-weight: 600">킬리안 음바페</div>
+            <div style="font-size: 12px; color: #6E7069; margin-top: 2px">레알 마드리드 CF · 스페인 라리가</div>
+          </div>
+          <div class="num" style="width: 44px; font-size: 13px; color: #5F6159">28세</div>
+          <div style="width: 84px; font-size: 13px; color: #5F6159">와이드 포워드</div>
+          <div class="num" style="width: 50px; font-size: 14px; font-weight: 600; text-align: right">84.2</div>
+          <div class="num" style="width: 42px; font-size: 13px; color: #C9C8C2; text-align: right">—</div>
+          <div class="num" style="width: 78px; font-size: 13px; color: #5F6159; text-align: right">₩4896억</div>
+          <div style="width: 46px; text-align: right; color: #C9C8C2; font-size: 14px">☆ ◫</div>
+        </div>
+      </div>
+      <div class="note"><b>85.1</b>은 무엇인가 — 어느 역할 기준인가, 100점 만점인가. <span class="num">—</span>만 채워진 열은 무슨 열인가. 마우스를 올리기 전에는 답이 없습니다.</div>
+    </div>
+
+    <div>
+      <span class="tag tag-next">제안</span>
+      <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; overflow: hidden">
+        <div style="display: flex; align-items: center; padding: 9px 18px; background: #FAFAF8; border-bottom: 1px solid #E4E3DE">
+          <div style="flex-grow: 1; font-size: 11px; letter-spacing: 0.06em; color: #5F6159">선수</div>
+          <div style="width: 44px; font-size: 11px; letter-spacing: 0.06em; color: #5F6159">나이</div>
+          <div style="width: 84px; font-size: 11px; letter-spacing: 0.06em; color: #5F6159">가장 맞는 역할</div>
+          <div style="width: 50px; font-size: 11px; letter-spacing: 0.06em; color: #14653F; font-weight: 600; text-align: right">적합도 <span class="num">▾</span></div>
+          <div style="width: 42px; font-size: 11px; letter-spacing: 0.06em; color: #5F6159; text-align: right">성장</div>
+          <div style="width: 78px; font-size: 11px; letter-spacing: 0.06em; color: #5F6159; text-align: right">가이드 가치</div>
+          <div style="width: 46px"></div>
+        </div>
+        <div style="display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid #F2F1EC">
+          <div style="flex-grow: 1; min-width: 0">
+            <div style="font-size: 14px; font-weight: 600">엘링 홀란</div>
+            <div style="font-size: 12px; color: #6E7069; margin-top: 2px">맨체스터 시티 · 잉글랜드 프리미어 리그</div>
+          </div>
+          <div class="num" style="width: 44px; font-size: 13px; color: #5F6159">27</div>
+          <div style="width: 84px; font-size: 13px; color: #5F6159">포처</div>
+          <div class="num" style="width: 50px; font-size: 14px; font-weight: 600; text-align: right">85.1</div>
+          <div class="num" style="width: 42px; font-size: 13px; color: #C9C8C2; text-align: right">—</div>
+          <div class="num" style="width: 78px; font-size: 13px; color: #5F6159; text-align: right">₩3354억</div>
+          <div style="width: 46px; text-align: right; color: #C9C8C2; font-size: 14px">☆ ◫</div>
+        </div>
+        <div style="display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid #F2F1EC; background: #FAFAF8">
+          <div style="flex-grow: 1; min-width: 0">
+            <div style="font-size: 14px; font-weight: 600">마르틴 외데고르</div>
+            <div style="font-size: 12px; color: #6E7069; margin-top: 2px">아스날 · 잉글랜드 프리미어 리그</div>
+          </div>
+          <div class="num" style="width: 44px; font-size: 13px; color: #5F6159">28</div>
+          <div style="width: 84px; font-size: 13px; color: #5F6159">전진형 플메</div>
+          <div class="num" style="width: 50px; font-size: 14px; font-weight: 600; text-align: right">84.4</div>
+          <div class="num" style="width: 42px; font-size: 13px; color: #C9C8C2; text-align: right">—</div>
+          <div class="num" style="width: 78px; font-size: 13px; color: #5F6159; text-align: right">₩2507억</div>
+          <div style="width: 46px; text-align: right; color: #14653F; font-size: 14px">☆ ◫</div>
+        </div>
+        <div style="display: flex; align-items: center; padding: 14px 18px">
+          <div style="flex-grow: 1; min-width: 0">
+            <div style="font-size: 14px; font-weight: 600">킬리안 음바페</div>
+            <div style="font-size: 12px; color: #6E7069; margin-top: 2px">레알 마드리드 CF · 스페인 라리가</div>
+          </div>
+          <div class="num" style="width: 44px; font-size: 13px; color: #5F6159">28</div>
+          <div style="width: 84px; font-size: 13px; color: #5F6159">와이드 포워드</div>
+          <div class="num" style="width: 50px; font-size: 14px; font-weight: 600; text-align: right">84.2</div>
+          <div class="num" style="width: 42px; font-size: 13px; color: #C9C8C2; text-align: right">—</div>
+          <div class="num" style="width: 78px; font-size: 13px; color: #5F6159; text-align: right">₩4896억</div>
+          <div style="width: 46px; text-align: right; color: #C9C8C2; font-size: 14px">☆ ◫</div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; margin-top: 10px; font-size: 12px; line-height: 1.65; color: #6E7069">
+        <span style="color: #14653F; font-weight: 600">성장이 전부 —인 이유</span>
+        <span>24세가 넘으면 성장 전망을 내지 않습니다. 열 아래에 그 한 줄을 두면 「빈 열」이 「해당 없는 열」이 됩니다.</span>
+      </div>
+      <div class="note">머리글이 스탯과 <b>같은 컴포넌트</b>입니다 — 누르면 그 열로 줄을 세우고 <span class="num">▾</span>가 어느 열인지 말합니다. 표 세 장이 한 벌의 규칙을 씁니다.</div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

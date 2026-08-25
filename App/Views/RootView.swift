@@ -41,7 +41,11 @@ struct RootView: View {
                 Divider().overlay(FM.C.border)
                 PlayerDetailView(model: model, player: box.player)
             }
-            .frame(width: 1080, height: 760)
+            // **창보다 큰 시트를 고정 크기로 두지 않는다.** 1080×760은 최소 창(1100×700)의
+            // 내용 높이보다 60pt 높아서, 창을 줄여 둔 상태에서 열면 아래가 잘리고
+            // 「선호 플레이」 절이 통째로 화면 밖에 남았다. 창이 주는 만큼 쓴다.
+            .frame(minWidth: 900, idealWidth: 1080, maxWidth: .infinity,
+                   minHeight: 560, idealHeight: 760, maxHeight: .infinity)
             // 시트는 뒤의 것을 덮으므로 창의 호스트가 그린 판은 여기 가려진다.
             // 시트 안에서 뜨는 팝오버는 시트가 직접 들고 있어야 잘리지 않는다.
             .fmFloatingHost()

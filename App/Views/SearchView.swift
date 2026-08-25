@@ -54,7 +54,7 @@ struct SearchView: View {
                     }
                 }
 
-                group("이적 가치") {
+                group("가이드 가치") {
                     VStack(alignment: .leading, spacing: 6) {
                         FlowChips(items: [10, 25, 50, 100]) { m in
                             Chip(text: "\(model.money(m * 1_000_000)) 이하",
@@ -73,7 +73,7 @@ struct SearchView: View {
                                 run()
                             }
                         }
-                        Text("이적 가치를 모르는 선수는 여기서 빠집니다 — 값이 없는 것과 싼 것은 다릅니다.")
+                        Text("가이드 가치를 모르는 선수는 여기서 빠집니다 — 값이 없는 것과 싼 것은 다릅니다.")
                             .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -235,8 +235,10 @@ struct HitRow: View {
             HStack(spacing: 6) {
                 ShortlistPicker(model: model, player: hit.player) {
                     Image(systemName: model.isShortlisted(hit.player) ? "star.fill" : "star")
+                        // 비활성 아이콘에 `neutralBar` 를 쓰면 흰 바탕에서 대비가
+                        // 1.68:1 이라 아이콘이 있는지조차 안 보인다(비텍스트 기준 3:1).
                         .foregroundStyle(model.isShortlisted(hit.player)
-                                         ? FM.C.accent : FM.C.neutralBar)
+                                         ? FM.C.accent : FM.C.inkGhost)
                 }
                 .fixedSize()
                 Button {
@@ -245,7 +247,7 @@ struct HitRow: View {
                     Image(systemName: model.comparing.contains { $0.id == hit.player.id }
                           ? "square.split.2x1.fill" : "square.split.2x1")
                         .foregroundStyle(model.comparing.contains { $0.id == hit.player.id }
-                                         ? FM.C.accent : FM.C.neutralBar)
+                                         ? FM.C.accent : FM.C.inkGhost)
                 }
                 .buttonStyle(.plain).fmTooltip("비교에 추가")
             }

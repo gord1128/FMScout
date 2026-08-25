@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      margin: 0;
+      background: #F6F6F4;
+      color: #191A17;
+      font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #14653F; text-decoration: none; }
+    a:hover { color: #0E4A2D; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+    .row { display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC }
+    .no { width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px; flex-shrink: 0 }
+    .ttl { font-size: 14px; font-weight: 600 }
+    .tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px }
+    .now { font-size: 13px; line-height: 1.65; color: #5F6159 }
+    .fix { font-size: 13px; line-height: 1.65; margin-top: 5px }
+    .at { font-size: 11px; color: #8B8D85; margin-top: 7px }
+    .card { background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 4px 20px 6px }
+  </style>
+</helmet>
+
+<div style="padding: 30px 34px 34px; box-sizing: border-box">
+  <div style="display: flex; align-items: center; gap: 9px; margin-bottom: 4px">
+    <span class="mono" style="font-size: 12px; color: #8B8D85">25</span>
+    <h2 style="font-size: 17px; font-weight: 600; margin: 0">빈 상태가 화면에 없는 것을 가리킨다</h2>
+  </div>
+  <p style="margin: 0 0 22px; font-size: 13px; line-height: 1.6; color: #6E7069; max-width: 900px">
+    <code class="mono" style="font-size: 12px">DESIGN.md</code> §2에 이 규칙이 생긴 계기가 바로 이 두 화면이었습니다. 문장은 그때 고쳐졌지만, 그 뒤 <b>스탯이 생기면서 가리키는 대상이 다시 어긋났습니다</b>.
+  </p>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px">
+
+    <div>
+      <span style="font-size: 11px; font-weight: 600; color: #B4432F; background: #FBEAE6; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 10px">지금</span>
+
+      <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; overflow: hidden; margin-bottom: 14px">
+        <div style="padding: 14px 20px; border-bottom: 1px solid #E4E3DE">
+          <div style="font-size: 17px; font-weight: 600">선수 비교</div>
+          <div style="font-size: 13px; color: #6E7069; margin-top: 2px">0명 선택 · 최대 4명</div>
+        </div>
+        <div style="background: #F6F6F4; padding: 56px 20px; text-align: center">
+          <div style="font-size: 15px; font-weight: 600; color: #6E7069">비교할 선수를 2명 이상 고르세요</div>
+          <div style="font-size: 13px; color: #8B8D85; margin-top: 6px">선수 검색에서 비교 아이콘을 누르면 여기 올라옵니다.</div>
+        </div>
+      </div>
+
+      <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; overflow: hidden">
+        <div style="padding: 14px 20px; border-bottom: 1px solid #E4E3DE">
+          <div style="font-size: 17px; font-weight: 600">새 목록</div>
+          <div style="font-size: 13px; color: #6E7069; margin-top: 2px">0명</div>
+        </div>
+        <div style="background: #F6F6F4; padding: 44px 20px; text-align: center">
+          <div style="font-size: 15px; font-weight: 600; color: #6E7069">비어 있습니다</div>
+          <div style="font-size: 13px; color: #8B8D85; margin-top: 6px">선수 검색에서 별을 누르면 여기 담깁니다.</div>
+        </div>
+      </div>
+
+      <div style="font-size: 12px; line-height: 1.6; color: #8B8D85; margin-top: 12px">
+        「비교 아이콘」과 「별」은 <b>이름표가 없는 기호</b>입니다. 스탯에는 「비교」라는 글자 버튼이 따로 생겼고, 별은 세 화면에 있습니다. 그리고 <b>가라고 한 곳으로 가는 버튼이 없습니다.</b>
+      </div>
+    </div>
+
+    <div>
+      <span style="font-size: 11px; font-weight: 600; color: #14653F; background: #E7F2EB; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 10px">제안</span>
+
+      <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; overflow: hidden; margin-bottom: 14px">
+        <div style="padding: 14px 20px; border-bottom: 1px solid #E4E3DE">
+          <div style="font-size: 17px; font-weight: 600">선수 비교</div>
+        </div>
+        <div style="background: #F6F6F4; padding: 30px 20px 34px">
+          <div style="max-width: 420px">
+            <div style="font-size: 15px; font-weight: 600">비교에 올린 선수가 없습니다</div>
+            <div style="font-size: 13px; line-height: 1.65; color: #5F6159; margin-top: 6px">선수 검색이나 스탯에서 줄에 손을 올리면 <b>「비교」</b>가 나타납니다. 넷까지 올릴 수 있습니다.</div>
+            <div style="display: flex; gap: 8px; margin-top: 14px">
+              <div style="font-size: 13px; font-weight: 600; color: #FFFFFF; background: #14653F; padding: 8px 16px; border-radius: 8px">선수 검색 열기</div>
+              <div style="font-size: 13px; font-weight: 600; color: #14653F; background: #FFFFFF; border: 1px solid #BDE0CB; padding: 8px 16px; border-radius: 8px">스탯 열기</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; overflow: hidden">
+        <div style="padding: 14px 20px; border-bottom: 1px solid #E4E3DE">
+          <div style="font-size: 17px; font-weight: 600">새 목록</div>
+          <div style="font-size: 13px; color: #6E7069; margin-top: 2px">0명</div>
+        </div>
+        <div style="background: #F6F6F4; padding: 26px 20px 30px">
+          <div style="max-width: 420px">
+            <div style="font-size: 15px; font-weight: 600">아직 담은 선수가 없습니다</div>
+            <div style="font-size: 13px; line-height: 1.65; color: #5F6159; margin-top: 6px">어느 화면에서든 선수 옆의 <b>별</b>을 누르면 이 목록에 담깁니다.</div>
+            <div style="display: flex; gap: 8px; margin-top: 14px">
+              <div style="font-size: 13px; font-weight: 600; color: #FFFFFF; background: #14653F; padding: 8px 16px; border-radius: 8px">선수 검색 열기</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size: 12px; line-height: 1.6; color: #8B8D85; margin-top: 12px">
+        문장이 <b>화면에 실제로 있는 글자</b>(「비교」·별)를 부르고, <b>가라고 한 곳으로 가는 버튼</b>이 문장 옆에 있습니다. 빈 화면을 세로로 다 쓰지 않고 위쪽에 붙였습니다(21번).
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,410 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      margin: 0;
+      background: #F6F6F4;
+      color: #191A17;
+      font-family: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #14653F; text-decoration: none; }
+    a:hover { color: #0E4A2D; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+  </style>
+</helmet>
+
+<div style="padding: 44px 48px 56px; max-width: 1000px; box-sizing: border-box">
+
+  <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px">
+    <div class="mono" style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #8B8D85">FMScout · v0.8.0 · 2026-08-25</div>
+  </div>
+  <h1 style="margin: 0 0 10px; font-size: 26px; font-weight: 600; line-height: 1.3">화면이 사용자에게 지우는 짐 29가지</h1>
+  <p style="margin: 0 0 28px; font-size: 15px; line-height: 1.65; color: #5F6159; max-width: 720px; text-wrap: pretty">
+    열한 개 구역을 실제로 띄워 놓고 돌아본 결과입니다. 2차로 화면 넷을 더 보고, 사용자에게 나가는 문자열 106개를 <code class="mono" style="font-size: 13px">DESIGN.md</code> §2의 문구 기준과 대조했습니다. 「고칠 것」은 전부 이 앱이 이미 쓰고 있는 어휘 안에서만 적었습니다 — 새 색도, 새 컴포넌트도 없습니다.
+  </p>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 36px">
+    <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 16px 18px">
+      <div class="mono" style="font-size: 26px; font-weight: 600; color: #B4432F; line-height: 1.1">7</div>
+      <div style="font-size: 13px; font-weight: 600; margin-top: 6px">앱이 거짓을 말하는 자리</div>
+      <div style="font-size: 12px; color: #8B8D85; margin-top: 2px">빈 카드 · 겹친 이름 · 닿지 않는 버튼</div>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 16px 18px">
+      <div class="mono" style="font-size: 26px; font-weight: 600; color: #C77E1E; line-height: 1.1">6</div>
+      <div style="font-size: 13px; font-weight: 600; margin-top: 6px">읽는 데 드는 비용</div>
+      <div style="font-size: 12px; color: #8B8D85; margin-top: 2px">빈 폭 · 반복 문자열 · 없는 머리글</div>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 16px 18px">
+      <div class="mono" style="font-size: 26px; font-weight: 600; color: #14653F; line-height: 1.1">12</div>
+      <div style="font-size: 13px; font-weight: 600; margin-top: 6px">말이 겹치거나 비는 자리</div>
+      <div style="font-size: 12px; color: #8B8D85; margin-top: 2px">한 개념에 네 단어 · 없는 것을 가리키는 빈 상태</div>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 16px 18px">
+      <div class="mono" style="font-size: 26px; font-weight: 600; color: #5F6159; line-height: 1.1">4</div>
+      <div style="font-size: 13px; font-weight: 600; margin-top: 6px">손이 닿지 않는 범위</div>
+      <div style="font-size: 12px; color: #8B8D85; margin-top: 2px">단축키 · 조작 없는 목록</div>
+    </div>
+  </div>
+
+  <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #8B8D85; margin: 0 0 4px">먼저 — 앱이 거짓을 말하는 자리</div>
+  <p style="margin: 0 0 14px; font-size: 13px; color: #6E7069; line-height: 1.6">화면이 있는 사실을 감추거나, 없는 사실을 만들거나, 넣어 둔 조작에 손이 닿지 않습니다. 나머지 열셋과 달리 이건 취향 문제가 아닙니다.</p>
+
+  <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 4px 20px 6px; margin-bottom: 34px">
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">01</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">대시보드 카드 둘이 비면 제목만 남는다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #B4432F; background: #FBEAE6; padding: 2px 7px; border-radius: 4px">결함</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">「스쿼드 약점」과 「영입 후보」는 목록이 비면 <b>빈 상태 문구가 없어</b> 제목 하나만 떠 있습니다. 앱의 첫 화면이 고장 난 것처럼 보이고, 이 앱 자신의 문구 기준(빈 상태는 다음에 할 일을 가리킨다)을 정면으로 어깁니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 카드마다 <b>무엇이 없고 무엇을 하면 채워지는지</b> 한 줄. 약점은 「지금 기준에서 평균 아래인 자리가 없습니다」, 후보는 「추린 후보가 없습니다」 + AI 리포트로 가는 링크.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">DashboardView.swift:85 · :105 — ForEach(… ?? []) 에 빈 분기가 없다</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">02</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">전술 잔디의 이름표가 서로 겹친다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #B4432F; background: #FBEAE6; padding: 2px 7px; border-radius: 4px">결함</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">수비 라인 넷이 세로로 붙는 포메이션에서 「조르조 스칼비니 72.1 −1.8」이 아래 토큰에 잘립니다. 가장 자주 보는 자리의 점수가 안 읽힙니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 산점도에 오늘 넣은 밀어내기를 그대로. 겹치면 한 칸씩 밀고, 토큰 아래 두 줄(이름 / 점수+델타)을 좁을 때 한 줄로 접는다.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">TacticView.swift — 피치 토큰 이름표</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">03</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">관심 선수가 빈 목록을 기본으로 연다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #B4432F; background: #FBEAE6; padding: 2px 7px; border-radius: 4px">결함</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">선수가 든 목록이 둘 있는데도 0명짜리 「새 목록」이 선택된 채 열립니다. 담아 둔 것이 있는데 첫 화면이 「비어 있습니다」입니다. 목록 이름까지 만들기 칸의 안내 문구와 같은 글자입니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 첫 진입은 <b>선수가 든 목록 중 마지막에 담은 것</b>. 전부 비었을 때만 빈 상태를 보여 준다.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">AppModel.swift — activeShortlistID 초기값</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">04</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">스탯의 「비교」·「담기」가 최소 창에서 스크롤 밖에 있다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #B4432F; background: #FBEAE6; padding: 2px 7px; border-radius: 4px">결함</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">지표를 여섯 개만 골라도 표가 최소 창(1100)보다 넓어져, 오른쪽 끝의 액션 열이 가로 스크롤 밖으로 나갑니다. 오늘 넣은 트레이의 유일한 입구인데 손이 닿지 않습니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 선수 칸(왼쪽)과 액션 열(오른쪽)을 <b>가로 스크롤에 붙박이</b>로. 미는 것은 지표 칸들만.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">StatsView.swift — table (오늘 넣은 가로 스크롤)</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">05</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">−₩4556억 잔고가 중립색으로 적혀 있다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #B4432F; background: #FBEAE6; padding: 2px 7px; border-radius: 4px">결함</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">게임 연결의 재정 네 값 중 잔고만 음수인데 나머지와 같은 잉크입니다. 의미색을 갖춘 앱이 정작 가장 큰 경고를 중립으로 적고 있습니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 음수 잔고는 <code class="mono" style="font-size: 12px">danger</code>로. 색만으로 말하지 않게 「적자」 한 단어를 값 아래 함께.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">SnapshotsView.swift — 구단 재정</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #8B8D85; margin: 0 0 4px">다음 — 읽는 데 드는 비용</div>
+  <p style="margin: 0 0 14px; font-size: 13px; color: #6E7069; line-height: 1.6">표 세 장이 서로 다른 규칙으로 그려져 있습니다. 같은 일을 하는 화면인데 머리글이 있기도 없기도 하고, 정렬이 되기도 안 되기도 합니다.</p>
+
+  <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 4px 20px 6px; margin-bottom: 34px">
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">06</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">이름과 숫자 사이에 화면의 절반이 비어 있다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #C77E1E; background: #FDF2E2; padding: 2px 7px; border-radius: 4px">읽는 비용</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">이적 계획·선수단·검색 모두 이름이 왼쪽 끝, 점수가 오른쪽 끝이고 그 사이 <b>60%가 공백</b>입니다. 줄마다 눈이 화면을 가로지릅니다. 1440px에서는 더 벌어집니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 표 본문에 최대 폭(1040 안팎)을 두고 가운데로 모은다. 창이 넓어지면 표가 넓어지는 게 아니라 여백이 넓어지게.</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">07</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">같은 스물세 글자가 스무 줄에 반복된다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #C77E1E; background: #FDF2E2; padding: 2px 7px; border-radius: 4px">읽는 비용</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">이적 계획의 모든 줄이 「명성 6999~9470 클럽 상위 N%」로 시작합니다. 줄마다 변하는 것은 끝의 N% 하나인데, 눈은 매번 같은 앞부분을 지나야 그 숫자에 닿습니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 기준은 <b>카드 머리에 한 번</b>, 줄에는 「상위 3%」만. 같은 값이 모든 줄에 있으면 그것은 줄의 정보가 아니라 표의 정보다.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">TransferBoardView.swift</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">08</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">선수 검색에만 열 머리글이 없다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #C77E1E; background: #FDF2E2; padding: 2px 7px; border-radius: 4px">읽는 비용</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">화면에서 가장 큰 숫자 <b>85.1</b>이 무엇인지 아무 데도 안 적혀 있습니다. 옆의 「−」 열도, ☆ 옆 아이콘도 이름이 없습니다. 선수단과 스탯에는 머리글이 있으니 규칙이 아니라 빠진 것입니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 선수단과 같은 머리글(나이 · 역할 · 적합도 · 성장 · 가치). 적합도는 <b>어느 역할 기준인지</b>까지 머리글이 말한다.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">SearchView.swift</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">09</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">검색 결과를 정렬할 수 없다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #C77E1E; background: #FDF2E2; padding: 2px 7px; border-radius: 4px">읽는 비용</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">스탯에서는 머리글을 눌러 줄을 세울 수 있는데, 검색에서는 나이로도 가치로도 못 세웁니다. 같은 표를 두 벌의 규칙으로 쓰고 있습니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 08과 한 몸으로. 스탯의 머리글 정렬(<code class="mono" style="font-size: 12px">▾</code> 표시 · <code class="mono" style="font-size: 12px">aria-sort</code>)을 <b>같은 컴포넌트로 꺼내</b> 세 표가 함께 쓴다.</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">10</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">적합도 막대가 79.6과 70.7을 구분해 주지 못한다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #C77E1E; background: #FDF2E2; padding: 2px 7px; border-radius: 4px">읽는 비용</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">선수단의 막대는 0~100을 그리는데 실제 값은 70~80에 몰려 있어, 스무 줄의 막대가 전부 같은 길이로 보입니다. 자리만 차지하고 뜻은 숫자가 혼자 싣고 있습니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 막대의 범위를 <b>화면에 있는 값들의 범위</b>로 자르고 그 사실을 머리글에 적거나, 막대를 빼고 숫자만 둔다. 스탯의 백분위 트랙과 달리 여기 막대는 견줄 기준이 없다.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">SquadView.swift</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #8B8D85; margin: 0 0 4px">그리고 — 말이 겹치거나 비는 자리</div>
+  <p style="margin: 0 0 14px; font-size: 13px; color: #6E7069; line-height: 1.6">문구 기준은 이미 <code class="mono" style="font-size: 12px">DESIGN.md</code> §2에 성문화돼 있습니다. 아래 넷은 그 기준을 화면이 아직 안 따라온 자리입니다.</p>
+
+  <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 4px 20px 6px; margin-bottom: 34px">
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">11</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">AI 리포트 빈 상태가 같은 말을 세 번 한다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #14653F; background: #E7F2EB; padding: 2px 7px; border-radius: 4px">문구</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">제목 「지금은 보강할 자리가 없습니다」 → 본문 「…선수 0명을 추렸고」 → 카드 「지금 보강이 필요한 자리가 없거나…」. 같은 사실을 세 번 말하고, 정작 <b>다음에 할 일은 가리키지 않습니다</b>. 후보가 0명인데 「AI 요약 생성」 버튼은 켜져 있습니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 제목 하나 + 실제로 있는 조작 하나로. 「명성 기준을 넓혀 보기」처럼 이 화면에서 정말 누를 수 있는 것만. 후보가 0명이면 요약 버튼은 끈다.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">ReportView.swift</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">12</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">판단 근거 레일이 접히지 않는다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #14653F; background: #E7F2EB; padding: 2px 7px; border-radius: 4px">문구</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">방법론 여섯 문단이 늘 오른쪽 40%를 차지합니다. 처음 한 번은 값어치가 크지만, 후보가 0명인 화면에서도 같은 자리를 지킵니다 — 본문은 두 문장인데 설명이 여섯 문단입니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 처음 열 때는 펴 두되 <b>접을 수 있게</b> 하고 그 선택을 기억한다. 이건 값어치를 줄이는 게 아니라 두 번째부터의 값어치에 맞추는 것이다.</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">13</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">한 목록 안에서 이름이 한글과 라틴으로 섞인다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #14653F; background: #E7F2EB; padding: 2px 7px; border-radius: 4px">문구</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">변화 화면 한 카드 안에 「Barry Gardiner」·「Paul Betts」와 「아이작 모란」·「로리 피너란」이 섞여 있습니다. <b>게임이 만든 선수(유스·뉴젠)에는 한글 표기가 없어서</b>입니다 — 대시보드 브리핑만의 문제가 아니라 생성 선수가 나오는 모든 화면이 그렇습니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 없는 표기를 지어낼 수는 없으니, <b>섞이는 것이 사고가 아니라는 사실</b>을 한 번 말한다. 유스가 섞이는 목록 아래 「게임이 만든 선수는 한글 표기가 없습니다」 한 줄.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">ChangesView.swift · DashboardView.swift — displayName 이 원문으로 떨어지는 자리</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">14</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">재정 네 값이 어느 라벨의 것인지 순간 헷갈린다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #14653F; background: #E7F2EB; padding: 2px 7px; border-radius: 4px">문구</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">이적 예산 · 주급 예산 · 잔고 · 선수 급여가 한 줄에 붙어 있는데, <b>값과 값 사이가 라벨과 값 사이보다 좁습니다</b>. 근접성이 뒤집혀 있어 ₩69억이 어느 쪽 것인지 한 번 더 봐야 합니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 네 묶음을 같은 간격으로 벌리거나 칸을 나눈다. 라벨–값은 붙이고 묶음 사이를 벌린다.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #8B8D85; margin: 0 0 4px">마지막 — 손이 닿지 않는 범위</div>
+  <p style="margin: 0 0 14px; font-size: 13px; color: #6E7069; line-height: 1.6">더보기 팝오버는 방향키·Home·End·Esc까지 갖췄습니다. 정작 늘 쓰는 자리들이 마우스 전용입니다.</p>
+
+  <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 4px 20px 6px; margin-bottom: 36px">
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">15</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">구역을 옮기는 단축키가 없다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #5F6159; background: #F1F1EE; padding: 2px 7px; border-radius: 4px">범위</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">앱 전체를 통틀어 단축키는 설정(⌘,)과 팝오버 안의 방향키뿐입니다. 하루에 수십 번 오가는 상단 바 다섯 개가 마우스 전용입니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — <code class="mono" style="font-size: 12px">⌘1</code>–<code class="mono" style="font-size: 12px">⌘5</code>로 상단 다섯, <code class="mono" style="font-size: 12px">⌘6</code>으로 더보기. 팝오버 항목에 그 표시를 오른쪽에 적는다(설정의 ⌘, 처럼).</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">16</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">검색창으로 가는 길이 마우스뿐이다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #5F6159; background: #F1F1EE; padding: 2px 7px; border-radius: 4px">범위</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">이름으로 찾는 것이 이 앱에서 가장 잦은 동작인데 <code class="mono" style="font-size: 12px">⌘F</code>가 없습니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — <code class="mono" style="font-size: 12px">⌘F</code>는 선수 검색으로 가서 입력칸에 초점을 준다. 이미 그 화면이면 초점만.</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">17</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">스탯 셀의 정확한 백분위가 툴팁에만 있다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #B4432F; background: #FBEAE6; padding: 2px 7px; border-radius: 4px">결정 필요</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">오늘 넣은 셀 트랙은 정확한 값을 툴팁과 음성으로만 냅니다. 사양(<code class="mono" style="font-size: 12px">7a</code> §2)이 그렇게 적었지만, 이 앱 자신의 규칙은 「<b>툴팁에만 있는 정보를 만들지 않는다</b>」입니다(<code class="mono" style="font-size: 12px">Floating.swift</code>). 둘이 어긋납니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고를 것</b> — ① 규칙을 지킨다: 트랙 옆에 백분위를 작게 상시 노출(원래 기각된 「숫자 둘」로 되돌아갈 위험) · ② 사양을 지키고 규칙 문장을 「값의 정밀도는 예외」로 고쳐 적는다. <b>보스의 결정이 필요합니다.</b></div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">18</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">스냅샷 목록에 조작이 하나도 없다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #5F6159; background: #F1F1EE; padding: 2px 7px; border-radius: 4px">범위</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">여덟 개가 쌓여 있고 크기(29MB)까지 보여 주면서 <b>지울 수가 없습니다</b>. 두 개를 골라 「변화」로 넘기는 길도 여기서는 없습니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 행 hover에 「지우기」(확인창 O — 되돌릴 수 없다), 두 개를 고르면 「변화에서 견주기」. 스탯 트레이와 같은 손놀림.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">SnapshotsView.swift</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #8B8D85; margin: 0 0 4px">2차로 더 본 화면 — 변화 · 선수 비교</div>
+  <p style="margin: 0 0 14px; font-size: 13px; color: #6E7069; line-height: 1.6">1차에서 못 본 네 화면을 마저 열었습니다. 변화 화면에서 둘, 선수 비교에서 하나가 더 나왔습니다.</p>
+
+  <div style="background: #FFFFFF; border: 1px solid #E4E3DE; border-radius: 12px; padding: 4px 20px 6px; margin-bottom: 34px">
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">19</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">변화가 <b>어느 두 스냅샷을</b> 견줬는지 말하지 않는다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #B4432F; background: #FBEAE6; padding: 2px 7px; border-radius: 4px">결함</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">이 화면의 정의가 「스냅샷 두 개 비교」인데, 화면에는 「성장 10명」밖에 없습니다. 열여덟 개가 보관돼 있는데 <b>어느 둘인지도, 바꿀 방법도 없습니다.</b> +1.8이 하루치인지 두 달치인지 알 수 없으면 숫자를 읽을 수가 없습니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 화면 머리에 「2027-09-29 → 2027-10-17 · 18일」을 적고, 두 날짜를 <b>바꿀 수 있게</b> 한다. 게임 연결의 스냅샷 목록에서 두 개를 골라 여기로 넘기는 길(18번)과 같은 기능이다.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">ChangesView.swift</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid #F2F1EC">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">20</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">점수는 올랐는데 이유 줄이 없는 선수가 섞여 있다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #B4432F; background: #FBEAE6; padding: 2px 7px; border-radius: 4px">결함</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">대부분의 줄은 「드리블 10→11 · 오프 더 볼 11→12」로 왜 올랐는지 말하는데, 루카스 베리발·카를로스 발레바는 <b>점수만 오르고 그 줄이 통째로 없습니다</b>. 없는 이유도 안 적혀 있어 데이터가 빠진 것처럼 보입니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 능력치는 그대로인데 점수만 바뀐 경우(나이·역할 기준이 움직인 경우)를 <b>그렇게 적는다</b>. 「능력치는 그대로 — 나이가 한 살 늘었습니다」. 없는 값에 0을 안 그리는 규칙과 같은 결이다.</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">ChangesView.swift</div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 14px; padding: 18px 0">
+      <div class="mono" style="width: 26px; font-size: 12px; color: #8B8D85; padding-top: 3px">21</div>
+      <div style="flex-grow: 1; min-width: 0">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+          <div style="font-size: 14px; font-weight: 600">선수 비교의 빈 화면이 세로 900px을 쓴다</div>
+          <div style="font-size: 11px; font-weight: 600; color: #C77E1E; background: #FDF2E2; padding: 2px 7px; border-radius: 4px">읽는 비용</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #5F6159">두 문장을 한가운데 놓느라 화면 전체가 빕니다. 부제 「0명 선택 · 최대 4명」은 <b>0명일 때 아무 쓸모가 없는 정보</b>입니다 — 상한은 넷을 채웠을 때 알면 됩니다.</div>
+        <div style="font-size: 13px; line-height: 1.65; margin-top: 5px"><b style="color: #14653F">고칠 것</b> — 빈 상태를 위쪽으로 올리고, 부제는 담긴 사람이 있을 때만. 그리고 <b>거기로 가는 버튼</b>을 둔다(23번과 한 몸).</div>
+        <div class="mono" style="font-size: 11px; color: #8B8D85; margin-top: 7px">CompareView.swift:25 · :40</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="background: #FFFFFF; border: 1px solid #BDE0CB; border-radius: 12px; padding: 20px 22px; margin-bottom: 34px">
+    <div style="font-size: 14px; font-weight: 600; margin-bottom: 6px">문구 여덟 건은 옆 페이지에 있습니다</div>
+    <div style="font-size: 13px; line-height: 1.65; color: #5F6159">22–29번은 화면 그림이 아니라 <b>낱말</b> 문제라 따로 묶었습니다. 위 툴바의 페이지에서 <b>「문구」</b>로 넘어가면 용어 통일표와 빈 상태 두 건이 있습니다.</div>
+  </div>
+
+  <div style="background: #14261D; border-radius: 12px; padding: 26px 28px 28px">
+    <div class="mono" style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #C6F04B; margin-bottom: 12px">고칠 순서</div>
+    <p style="margin: 0 0 22px; font-size: 14px; line-height: 1.7; color: #D8E3DC; max-width: 660px; text-wrap: pretty">
+      번호순이 아니라 <b style="color: #FFFFFF">한 번에 손대는 자리끼리</b> 묶었습니다. 2차는 표 세 장을 같은 컴포넌트로 모으는 일이라 따로 하면 세 번 하게 됩니다.
+    </p>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+      <div style="background: #1E3A2C; border: 1px solid #22392C; border-radius: 9px; padding: 16px 18px">
+        <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px">
+          <div style="font-size: 14px; font-weight: 600; color: #FFFFFF">1차 · 반나절</div>
+          <div class="mono" style="font-size: 12px; color: #8CA396">01 · 03 · 05 · 13 · 20</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #D8E3DC">전부 한 화면 안에서 끝나고 서로 안 엮입니다. <b style="color: #FFFFFF">앱이 사실과 다르게 보이는 것을 멈추는</b> 묶음이라 먼저입니다.</div>
+      </div>
+      <div style="background: #1E3A2C; border: 1px solid #22392C; border-radius: 9px; padding: 16px 18px">
+        <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px">
+          <div style="font-size: 14px; font-weight: 600; color: #FFFFFF">2차 · 하루</div>
+          <div class="mono" style="font-size: 12px; color: #8CA396">08 · 09 · 06 · 07 · 10</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #D8E3DC">표 세 장(검색 · 선수단 · 이적 계획)이 <b style="color: #FFFFFF">스탯의 머리글·정렬·밀도를 함께 쓰게</b> 합니다. 컴포넌트 하나를 꺼내는 일이 대부분입니다.</div>
+      </div>
+      <div style="background: #1E3A2C; border: 1px solid #22392C; border-radius: 9px; padding: 16px 18px">
+        <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px">
+          <div style="font-size: 14px; font-weight: 600; color: #FFFFFF">3차 · 반나절씩</div>
+          <div class="mono" style="font-size: 12px; color: #8CA396">02 · 04 · 11 · 12 · 14 · 19 · 21</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #D8E3DC">각각 독립이라 아무 때나 하나씩. <b style="color: #FFFFFF">04는 오늘 넣은 것이 최소 창에서 안 닿는 문제</b>라 이 묶음에서 가장 급합니다.</div>
+      </div>
+      <div style="background: #1E3A2C; border: 1px solid #22392C; border-radius: 9px; padding: 16px 18px">
+        <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px">
+          <div style="font-size: 14px; font-weight: 600; color: #FFFFFF">4차 · 결정 먼저</div>
+          <div class="mono" style="font-size: 12px; color: #8CA396">22 · 23 · 15 · 16 · 18 · 17</div>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; color: #D8E3DC"><b style="color: #FFFFFF">22·23은 낱말을 정하는 일</b>이라 코드보다 먼저 끝납니다. 단축키 셋은 짧고, 17은 사양과 앱 규칙이 어긋난 자리라 결정이 먼저입니다.</div>
+      </div>
+    </div>
+
+    <p style="margin: 22px 0 0; font-size: 13px; line-height: 1.7; color: #8CA396; max-width: 660px">
+      옆의 네 판은 06 · 07 · 08 · 01 · 02를 지금 화면과 나란히 놓은 것이고, 「문구」 페이지에 22–29번이 있습니다. 수치는 실제 세이브(뉴캐슬 유나이티드 · 2027-10-17)에서 그대로 옮겼습니다.
+    </p>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

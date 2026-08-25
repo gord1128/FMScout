@@ -37,6 +37,15 @@ struct ShortlistView: View {
             action: { model.deleteShortlist(l.id) }))
     }
 
+    /// 이름이 있을 때만 만든다. 킷이 빈 이름을 「새 목록」으로 채워 주지만,
+    /// 그건 이름을 안 지은 것이지 「새 목록」이라고 지은 것이 아니다.
+    private func addList() {
+        let name = newListName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        model.addShortlist(named: name)
+        newListName = ""
+    }
+
     private var lists: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("목록").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
@@ -50,11 +59,23 @@ struct ShortlistView: View {
                         select: { model.activeShortlistID = l.id },
                         delete: { ask(l) })
             }
+            if model.shortlistSaveFailed {
+                Text("목록을 저장하지 못했습니다. 앱을 껐다 켜면 최근 변경이 사라집니다.")
+                    .font(FM.F.meta).foregroundStyle(FM.C.danger)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
+            }
             HStack(spacing: 6) {
                 TextField("새 목록", text: $newListName)
                     .textFieldStyle(.plain).font(FM.F.sans(13))
-                    .onSubmit { model.addShortlist(named: newListName); newListName = "" }
-                Button("+") { model.addShortlist(named: newListName); newListName = "" }
+                    .onSubmit(addList)
+                // 빈 칸으로 눌러도 만들어져서 「새 목록」이라는 이름의 목록이 생겼다 —
+                // 이름 칸의 안내 문구와 같은 이름이라 둘을 헷갈리게 만든다.
+                // `.buttonStyle(.plain)` 은 비활성을 스스로 그리지 않으므로 투명도로 말한다.
+                Button("+", action: addList)
+                    .disabled(newListName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .opacity(newListName.trimmingCharacters(in: .whitespaces).isEmpty ? 0.35 : 1)
+                    .accessibilityLabel("새 목록 만들기")
                     .buttonStyle(.plain).foregroundStyle(FM.C.accent)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
