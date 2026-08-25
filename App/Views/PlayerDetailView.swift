@@ -116,7 +116,9 @@ struct PlayerDetailView: View {
             .fill(FM.C.accentSoft)
             .frame(width: 76, height: 76)
             .overlay {
-                if let url = model.portrait(for: player), let img = NSImage(contentsOf: url) {
+                // 파일을 여기서 열지 않는다 — body 는 여러 번 돌고, 얼굴 팩은 외장에
+                // 있을 수 있다. 담아 둔 것을 받아 온다.
+                if let img = ImageCache.portraits.image(model.portrait(for: player)) {
                     Image(nsImage: img)
                         .resizable()
                         // 얼굴 팩은 대개 세로가 길다. fill 로 채우고 넘치는 쪽을 잘라야

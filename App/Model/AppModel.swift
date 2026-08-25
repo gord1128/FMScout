@@ -42,7 +42,7 @@ final class AppModel {
     /// 지금 열려 있는 선수의 지난 시즌들. **한 사람 것만 들고 있는다** — 시즌 파일 하나가
     /// 5MB고, 108,668명 전부를 메모리에 펴 두면 스냅샷을 한 벌 더 드는 셈이 된다.
     private(set) var openPlayerSeasons: [SeasonArchive.Line] = []
-    private var openPlayerSeasonsFor: Player.ID?
+    @ObservationIgnored private var openPlayerSeasonsFor: Player.ID?
 
     /// 선수 시트가 열릴 때 부른다. 같은 선수면 아무 일도 하지 않는다.
     func loadSeasons(for player: Player) async {
@@ -73,13 +73,17 @@ final class AppModel {
             // 좌표는 형태를 보기 위한 것이지 평가에 들어가지 않으므로, 평가에 실제로
             // 관여하는 부분이 바뀌었을 때만 버린다.
             if tactic?.scoringKey != oldValue?.scoringKey {
-                cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil; cachedLesserKnown = nil; cachedExpiring = nil; cachedListed = nil
+                cachedPlan = nil; cachedAnalysis = nil; cachedSuccession = nil; cachedRenewals = nil; cachedCurves = nil; cachedLesserKnown = nil; cachedListed = nil; cachedExpiring = nil
+                // **버렸으면 다시 예열한다.** 버리기만 하고 두면 다음에 계획을 읽는 화면이
+                // 메인 스레드에서 그것을 만든다 — 11만 명 세이브에서 릴리스로 재어 0.59초다.
+                // 역할 하나를 바꾸고 대시보드로 넘어가면 그 자리에서 창이 멎었다.
+                warmUp()
             }
             scheduleTacticSave()
         }
     }
 
-    private var tacticSave: Task<Void, Never>?
+    @ObservationIgnored private var tacticSave: Task<Void, Never>?
 
     /// 같은 이유로 저장도 모아서 한다. 드래그 한 번에 JSON을 수백 번 쓸 일이 아니다.
     /// 앱이 그 사이에 죽으면 마지막 몇 밀리초의 자리 이동을 잃지만, 그건 다시 끌면 된다.
@@ -107,9 +111,9 @@ final class AppModel {
 
     private(set) var searchHits: [PlayerHit] = []
     private(set) var isSearching = false
-    private var searchTask: Task<Void, Never>?
+    @ObservationIgnored private var searchTask: Task<Void, Never>?
     /// 몇 번째 검색인가. 결과를 받은 작업이 **아직 최신인지** 가리는 데 쓴다.
-    private var searchGeneration = 0
+    @ObservationIgnored private var searchGeneration = 0
     /// 지금 답하고 있거나 답한 질문. 같은 질문이면 다시 묻지 않는다 — 화면을 떠났다
     /// 돌아오는 것은 새 질문이 아니다.
     /// 검색 결과를 어느 열로 세울까.
@@ -141,7 +145,7 @@ final class AppModel {
         }
     }
 
-    private var searched: (query: PlayerQuery, date: FMDate?)?
+    @ObservationIgnored private var searched: (query: PlayerQuery, date: FMDate?)?
 
     /// 조건이 바뀌었으면 다시 찾는다. 안 바뀌었으면 아무 일도 하지 않는다.
     func search() {
@@ -202,13 +206,13 @@ final class AppModel {
     private(set) var statDroppedBySort = 0
     private(set) var statRows: [StatTable.Row] = []
     private(set) var isComputingStats = false
-    private var statTask: Task<Void, Never>?
-    private var statGeneration = 0
-    private var computedStats: (PlayerQuery, [String], StatColumn, StatBasis, FMDate?)?
+    @ObservationIgnored private var statTask: Task<Void, Never>?
+    @ObservationIgnored private var statGeneration = 0
+    @ObservationIgnored private var computedStats: (PlayerQuery, [String], StatColumn, StatBasis, FMDate?)?
 
     /// 마지막으로 기본 리그를 걸어 준 리그. **어느 세이브에 걸었는지를 기억해야** 다른
     /// 세이브를 열었을 때 다시 걸 수 있다.
-    private var statLeaguesDefaultedFor: String?
+    @ObservationIgnored private var statLeaguesDefaultedFor: String?
 
     func computeStats() {
         guard let snapshot else { statRows = []; return }
@@ -368,7 +372,7 @@ final class AppModel {
         }
     }
 
-    private var rejectTask: Task<Void, Never>?
+    @ObservationIgnored private var rejectTask: Task<Void, Never>?
 
     func isComparing(_ player: Player) -> Bool {
         comparing.contains { $0.id == player.id }
@@ -456,8 +460,15 @@ final class AppModel {
         cachedPlanDate = snapshot.date
         return p
     }
-    private var cachedPlan: TransferPlan?
-    private var cachedPlanDate: FMDate??
+    /// 파생값 보관함은 **관찰에서 뺀다.**
+    ///
+    /// `plan` 같은 계산 프로퍼티는 화면이 그리는 도중에 이 칸을 읽고, 비어 있으면 그 자리에서
+    /// 채운다. 이 칸이 관찰되면 그 쓰기가 곧 "바뀌었다"는 신호라, SwiftUI가 방금 그리던
+    /// 화면을 무효로 만들고 한 번 더 그린다 — 값은 같은데 패스만 한 번 더 도는 것이다.
+    /// 여기 담기는 것은 전부 스냅샷에서 나오고, 스냅샷이 바뀌면 그쪽이 이미 신호를 낸다.
+    /// 같은 이유로 작업 핸들·세대 카운터 같은 배관도 함께 뺐다.
+    @ObservationIgnored private var cachedPlan: TransferPlan?
+    @ObservationIgnored private var cachedPlanDate: FMDate??
 
     var analysis: SquadAnalysis? {
         guard let snapshot, let plan else { return nil }
@@ -467,8 +478,8 @@ final class AppModel {
         cachedAnalysisDate = snapshot.date
         return a
     }
-    private var cachedAnalysis: SquadAnalysis?
-    private var cachedAnalysisDate: FMDate??
+    @ObservationIgnored private var cachedAnalysis: SquadAnalysis?
+    @ObservationIgnored private var cachedAnalysisDate: FMDate??
 
     var registration: SquadRegistration? { plan?.registration }
 
@@ -484,8 +495,8 @@ final class AppModel {
         cachedAcademyDate = snapshot.date
         return sides
     }
-    private var cachedAcademy: [AcademySide]?
-    private var cachedAcademyDate: FMDate??
+    @ObservationIgnored private var cachedAcademy: [AcademySide]?
+    @ObservationIgnored private var cachedAcademyDate: FMDate??
 
     /// 나이·커리어 곡선. 스냅샷 전체를 훑어 만들므로 한 번만 만들어 돌려 쓴다.
     var curves: (growth: DevelopmentCurve, aging: AgeCurve, careers: CareerCurve)? {
@@ -498,8 +509,8 @@ final class AppModel {
         cachedCurvesDate = snapshot.date
         return c
     }
-    private var cachedCurves: (growth: DevelopmentCurve, aging: AgeCurve, careers: CareerCurve)?
-    private var cachedCurvesDate: FMDate??
+    @ObservationIgnored private var cachedCurves: (growth: DevelopmentCurve, aging: AgeCurve, careers: CareerCurve)?
+    @ObservationIgnored private var cachedCurvesDate: FMDate??
 
     /// 계약이 걸린 선수들의 순서. 이적 계획의 딱지와 달리 **무엇을 먼저 할지**를 말한다.
     var renewals: Renewals? {
@@ -510,8 +521,8 @@ final class AppModel {
         cachedRenewalsDate = snapshot.date
         return r
     }
-    private var cachedRenewals: Renewals?
-    private var cachedRenewalsDate: FMDate??
+    @ObservationIgnored private var cachedRenewals: Renewals?
+    @ObservationIgnored private var cachedRenewalsDate: FMDate??
 
     /// 3년 뒤 비는 자리. 지금 약한 자리(=이적 계획)와는 다른 질문이라 따로 낸다.
     var succession: Succession? {
@@ -522,8 +533,8 @@ final class AppModel {
         cachedSuccessionDate = snapshot.date
         return s
     }
-    private var cachedSuccession: Succession?
-    private var cachedSuccessionDate: FMDate??
+    @ObservationIgnored private var cachedSuccession: Succession?
+    @ObservationIgnored private var cachedSuccessionDate: FMDate??
 
     /// 약한 자리마다, **이름값 밖에서** 찾은 후보들.
     ///
@@ -545,8 +556,8 @@ final class AppModel {
         cachedLesserKnownDate = snapshot.date
         return found
     }
-    private var cachedLesserKnown: [(position: Position, targets: [TransferPlan.Target])]?
-    private var cachedLesserKnownDate: FMDate??
+    @ObservationIgnored private var cachedLesserKnown: [(position: Position, targets: [TransferPlan.Target])]?
+    @ObservationIgnored private var cachedLesserKnownDate: FMDate??
 
     /// 약한 자리마다, **계약이 1년 안에 끝나는** 후보들.
     ///
@@ -569,8 +580,8 @@ final class AppModel {
         cachedExpiringDate = snapshot.date
         return found
     }
-    private var cachedExpiring: [(position: Position, targets: [TransferPlan.Target])]?
-    private var cachedExpiringDate: FMDate??
+    @ObservationIgnored private var cachedExpiring: [(position: Position, targets: [TransferPlan.Target])]?
+    @ObservationIgnored private var cachedExpiringDate: FMDate??
 
     /// 약한 자리마다, **보유 구단이 이적·임대 명단에 올려 둔** 후보들.
     ///
@@ -588,8 +599,8 @@ final class AppModel {
         cachedListedDate = snapshot.date
         return found
     }
-    private var cachedListed: [TransferPlan.Target]?
-    private var cachedListedDate: FMDate??
+    @ObservationIgnored private var cachedListed: [TransferPlan.Target]?
+    @ObservationIgnored private var cachedListedDate: FMDate??
 
     /// 구단 재정. FMProbe 1.28 이전 덤프에는 없으므로 옵셔널이고, 없을 때 화면은
     /// 0을 그리는 대신 그 칸을 통째로 뺀다.
@@ -645,7 +656,7 @@ final class AppModel {
     /// 그동안 창은 통째로 멎어 있었다 — 앱을 켜면 몇 초 동안 아무것도 눌리지 않았다.
     func refresh() { Task { await reload() } }
 
-    private var reloading: Task<Void, Never>?
+    @ObservationIgnored private var reloading: Task<Void, Never>?
 
     func reload() async {
         reloading?.cancel()
@@ -781,7 +792,10 @@ final class AppModel {
         guard let snapshot else { return }
         let tactic = self.tactic
         let key = tactic?.scoringKey
-        Task { [weak self] in
+        // 역할을 연달아 바꾸면 여기가 그만큼 불린다. 지난 예열은 이미 답이 아니므로 접는다 —
+        // 놓아 두면 쓰이지도 않을 계획을 여러 벌 동시에 만들며 코어를 나눠 쓴다.
+        warmTask?.cancel()
+        warmTask = Task { [weak self] in
             let plan = await Task.detached(priority: .utility) {
                 TransferPlan(snapshot: snapshot, tactic: tactic)
             }.value
@@ -791,6 +805,8 @@ final class AppModel {
             self.cachedPlanDate = snapshot.date
         }
     }
+
+    @ObservationIgnored private var warmTask: Task<Void, Never>?
 
     // ── 게임이 켜지고 꺼지는 것을 지켜본다 ──────────────────────────────────
 
@@ -862,8 +878,8 @@ final class AppModel {
         }
     }
 
-    private var launchObserver: (any NSObjectProtocol)?
-    private var quitObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private var launchObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private var quitObserver: (any NSObjectProtocol)?
 
     /// 폴링하지 않는다. 예전에는 5초마다 덤프 파일의 수정 시각을 봤는데, 그 파일은 임시
     /// 파일에 쓰고 이름을 바꾸는 방식이 아니라 **15초 동안 제자리에서 조금씩 써진다**.
@@ -897,7 +913,7 @@ final class AppModel {
 
     // ── 날짜가 바뀌면 알아서 다시 읽기 ──────────────────────────────────────
 
-    private var dateWatch: Task<Void, Never>?
+    @ObservationIgnored private var dateWatch: Task<Void, Never>?
 
     /// 인게임 날짜가 바뀌면 스스로 다시 읽는다. 버튼을 누를 일이 없어진다.
     ///
