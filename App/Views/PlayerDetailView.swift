@@ -413,7 +413,7 @@ struct PlayerDetailView: View {
         let who = "\(v.role.koreanName) 기준 \(v.sampleSize)명"
         if v.gap >= Self.gapThreshold { return "능력치가 말하는 것보다 잘하고 있습니다 (\(who))." }
         if v.gap <= -Self.gapThreshold { return "능력치만큼 해내지 못하고 있습니다 (\(who))." }
-        return "능력치와 실적이 대체로 맞습니다 (\(who))."
+        return "능력치와 해낸 것이 대체로 맞습니다 (\(who))."
     }
 
     private var verdict: ProductionVerdict? {

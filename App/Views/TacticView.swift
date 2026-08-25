@@ -591,7 +591,7 @@ struct TacticView: View {
     private func deltaSentence(_ fill: StartingXI.Fill) -> String {
         guard let d = fill.swing else { return "이 자리를 볼 수 있는 선수가 없습니다." }
         return d >= 0
-            ? "\(signed(d)) · 공 소유 시가 더 강합니다"
+            ? "\(signed(d)) · 공 소유 시에 더 좋습니다"
             : "\(signed(d)) · 공 미소유 시에 떨어집니다"
     }
 

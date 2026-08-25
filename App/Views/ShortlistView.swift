@@ -133,7 +133,7 @@ struct ShortlistView: View {
         let players = list.entries.compactMap { model.player(id: $0.playerID) }
         let total = players.reduce(0) { $0 + $1.guideValue }
         return "\(list.entries.count)명"
-            + (total > 0 ? " · 이적 가치 합계 \(model.money(total))" : "")
+            + (total > 0 ? " · 가이드 가치 합계 \(model.money(total))" : "")
     }
 }
 
