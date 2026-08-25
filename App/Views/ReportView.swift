@@ -90,7 +90,11 @@ struct ReportView: View {
     private var headline: String {
         guard let plan, let first = plan.incoming.first else { return "지금은 보강할 자리가 없습니다" }
         let where_ = first.positions.map(\.koreanName).joined(separator: "·")
-        return "\(where_)를 먼저 채운다"
+        // 약점이 없는 세이브에서도 목록이 찬다. 그때 「먼저 채운다」고 하면 있지도 않은
+        // 구멍을 말하는 것이 된다 — 1순위가 무엇을 하는 영입인지에 따라 갈라 쓴다.
+        return first.fillsWeakness
+            ? "\(where_)\(where_.objectParticle) 먼저 채운다"
+            : "\(where_)\(where_.objectParticle) 한 단계 올린다"
     }
 
     private var lede: String {
@@ -98,9 +102,18 @@ struct ReportView: View {
         let weak = analysis.concerns.prefix(3).map { $0.position.koreanName }
             .joined(separator: ", ")
         let n = plan.incoming.count
-        return "\(plan.scope.label) 기준으로 \(weak)\(weak.subjectParticle) 뒤처집니다. "
-            + "우리 이하 명성 클럽에서 그 자리를 메울 수 있는 선수 \(n)명을 추렸고, "
-            + "각 후보에는 지금 등록이 가능한지까지 붙였습니다."
+        let upgrades = plan.incoming.filter { !$0.fillsWeakness }.count
+        // 뒤처지는 자리가 없으면 빈 문자열에 조사만 붙어 「가 뒤처집니다」가 된다.
+        var out = weak.isEmpty
+            ? "\(plan.scope.label) 기준으로 뒤처지는 자리는 없습니다. "
+            : "\(plan.scope.label) 기준으로 \(weak)\(weak.subjectParticle) 뒤처집니다. "
+        out += "우리 이하 명성 클럽에서 선수 \(n)명을 추렸습니다. "
+        if upgrades > 0 {
+            out += upgrades == n
+                ? "구멍을 메우는 영입이 아니라 주전을 한 단계 올리는 영입입니다. "
+                : "그중 \(upgrades)명은 구멍이 아니라 주전을 한 단계 올리는 영입입니다. "
+        }
+        return out + "각 후보에는 지금 등록이 가능한지까지 붙였습니다."
     }
 
     private func write() async {
@@ -212,7 +225,9 @@ struct CandidateCard: View {
                     Text("\(rank)").font(FM.F.mono(12)).foregroundStyle(FM.C.inkGhost)
                     RoundedRectangle(cornerRadius: FM.R.tile)
                         .fill(FM.C.accentSoft).frame(width: 52, height: 52)
-                        .overlay(Text(String(target.player.displayName.prefix(2)))
+                        // 「콜 파머」의 앞 두 자는 「콜 」이라 뒤에 공백이 남는다.
+                        .overlay(Text(String(target.player.displayName.prefix(2))
+                            .trimmingCharacters(in: .whitespaces))
                             .font(FM.F.mono(15, .semibold)).foregroundStyle(FM.C.accent))
                 }
                 VStack(alignment: .leading, spacing: 8) {
@@ -255,7 +270,9 @@ struct CandidateCard: View {
     /// 근거 문장도 규칙 엔진이 쓴다. 숫자를 문장으로 옮기는 데 모델은 필요 없고,
     /// 모델을 쓰면 그 숫자가 틀릴 수 있다.
     private var argument: String {
-        var parts = ["현재 우리 최고보다 " + String(format: "%.1f", target.improvement) + "점 높습니다."]
+        // 약점인지 아닌지는 바로 아래 표가 말한다. 여기서 또 적으면 리드까지 셋이 된다.
+        var parts: [String] = []
+        parts.append("현재 우리 최고보다 " + String(format: "%.1f", target.improvement) + "점 높습니다.")
         if let g = target.projected.map({ $0 - target.score }), g > 0 {
             parts.append("성장 여지가 " + String(format: "%.1f", g) + "점 더 남아 있습니다.")
         }
@@ -281,7 +298,9 @@ struct CandidateCard: View {
     }
 
     private var tags: [String] {
-        var out = [target.fitness.koreanName]
+        // 목록에 약점을 메우는 영입과 그냥 더 나은 선수가 섞여 있다. 어느 쪽인지 말하지
+        // 않으면 잘 돌아가는 자리의 후보가 구멍처럼 읽힌다.
+        var out = [target.fillsWeakness ? "약점 보강" : "주전 대체", target.fitness.koreanName]
         if let y = target.usefulYears {
             out.append("\(y)년")
         } else {

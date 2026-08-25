@@ -131,6 +131,14 @@ struct DashboardBody: View {
                                 .padding(.top, 2)
                         }
                     }
+                    // 바로 위 카드가 「평균 아래인 자리가 없습니다」라고 말한 다음 후보를
+                    // 다섯 명 늘어놓으면 둘이 어긋난 것처럼 읽힌다. 무엇을 추린 목록인지 밝힌다.
+                    if let plan = model.plan, !plan.incoming.isEmpty,
+                       plan.incoming.allSatisfy({ !$0.fillsWeakness }) {
+                        Text("약점을 메우는 영입이 아니라 주전을 한 단계 올리는 후보입니다.")
+                            .font(FM.F.meta).foregroundStyle(FM.C.inkFaint)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     ForEach(Array((model.plan?.incoming.prefix(5) ?? []).enumerated()),
                             id: \.element.player.id) { i, t in
                         HStack(spacing: 10) {
