@@ -162,7 +162,7 @@ struct TacticView: View {
                     // 옮긴 적이 있을 때만 나온다. 되돌릴 것이 없는데 되돌리기를 두면
                     // 무엇이 사라지는지 모르는 채로 누르게 된다.
                     if tactic.hasMovedSlots() {
-                        Button("포메이션 초기화") {
+                        Button("포메이션 되돌리기") {
                             var t = tactic
                             t.resetLayout()
                             model.tactic = t
@@ -456,7 +456,7 @@ struct TacticView: View {
                 .font(FM.F.sans(13, .semibold)).foregroundStyle(FM.C.ink)
             let rows = xi.swings()
             if rows.isEmpty {
-                Text("두 쪽 점수를 모두 가진 자리가 아직 없습니다.")
+                Text("두 쪽 점수를 모두 가진 자리가 아직 없습니다")
                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
             }
             ForEach(rows, id: \.fill.id) { row in
@@ -513,7 +513,7 @@ struct TacticView: View {
                 }
 
                 HStack(spacing: 10) {
-                    scoreCard("공 소유 시 점수", fill.score(in: .inPossession), warn: false)
+                    scoreCard("공 소유 시 적합도", fill.score(in: .inPossession), warn: false)
                     scoreCard("공 미소유 시 점수", fill.score(in: .outOfPossession),
                               warn: dropsSharply(fill))
                 }
@@ -619,7 +619,7 @@ struct TacticView: View {
                 Text("1군 전체 기준").font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
             }
             if rows.isEmpty {
-                Text("1군에 선수가 없습니다.")
+                Text("1군에 선수가 없습니다")
                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
             }
             ForEach(Array(rows.enumerated()), id: \.element.id) { i, candidate in

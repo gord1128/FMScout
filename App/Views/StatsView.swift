@@ -308,7 +308,7 @@ struct StatsView: View {
                 Spacer(minLength: 8)
                 FMButton(title: "나란히 보기") { goToRegion(.compare) }
                 // **확인창을 띄우지 않는다** — 되돌릴 수 있는 조작은 확인하지 않는다(2n).
-                Button("비우기") { model.clearComparing() }
+                Button("모두 빼기") { model.clearComparing() }
                     .buttonStyle(.plain)
                     .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
             }
@@ -460,7 +460,7 @@ struct StatsView: View {
                 .background(FM.C.sunken, in: RoundedRectangle(cornerRadius: FM.R.input))
                 .overlay(RoundedRectangle(cornerRadius: FM.R.input)
                     .stroke(FM.C.borderSoft, lineWidth: 1))
-            Text("점을 누르면 비교에 담깁니다 · 두 번 누르면 선수 상세가 열립니다")
+            Text("점을 누르면 비교에 올라갑니다 · 두 번 누르면 선수 상세가 열립니다")
                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
         }
         .padding(.horizontal, 24).padding(.vertical, 16)
@@ -471,7 +471,7 @@ struct StatsView: View {
         VStack(spacing: 8) {
             if model.isComputingStats {
                 ProgressView().controlSize(.small)
-                Text("세는 중…").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
+                Text("찾는 중…").font(FM.F.body).foregroundStyle(FM.C.inkFaint)
             } else {
                 Text("이 지표로 볼 수 있는 선수가 없습니다")
                     .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
@@ -588,7 +588,7 @@ struct StatRow: View {
             Spacer(minLength: 0)
             if compared {
                 Button { model.toggleCompare(row.player) } label: {
-                    Text("비교 담김")
+                    Text("비교에 올림")
                         .font(FM.F.sans(12, .semibold)).foregroundStyle(FM.C.accent)
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(FM.C.accentSoft, in: RoundedRectangle(cornerRadius: FM.R.chip))
@@ -596,7 +596,7 @@ struct StatRow: View {
                             .stroke(FM.C.accentBorder, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
-                .fmTooltip("비교에서 빼기")
+                .fmTooltip("비교에서 내리기")
             } else {
                 Button { model.toggleCompare(row.player) } label: {
                     Text("비교").font(FM.F.sans(12, .semibold)).foregroundStyle(FM.C.accent)

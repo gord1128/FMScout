@@ -22,12 +22,14 @@ struct CompareView: View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
                 Text("선수 비교").font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
-                Text("\(model.comparing.count)명 선택 · 최대 4명")
-                    .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                if !model.comparing.isEmpty {
+                    Text("비교에 올린 \(model.comparing.count)명 · 최대 4명")
+                        .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                }
             }
             Spacer()
             if !model.comparing.isEmpty {
-                Button("모두 빼기") { model.comparing.removeAll() }
+                Button("모두 빼기") { model.clearComparing() }
                     .buttonStyle(.plain)
                     .font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.accent)
             }
@@ -39,7 +41,7 @@ struct CompareView: View {
         VStack(spacing: 10) {
             Text("비교할 선수를 2명 이상 고르세요")
                 .font(FM.F.sectionTitle).foregroundStyle(FM.C.ink)
-            Text("선수 검색에서 비교 아이콘을 누르면 여기 올라옵니다.")
+            Text("선수 검색이나 스탯에서 줄에 손을 올리면 나타나는 「비교」를 누르면 여기 올라옵니다.")
                 .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

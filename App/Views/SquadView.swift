@@ -104,7 +104,7 @@ struct SquadView: View {
                         Rectangle().fill(FM.C.dividerStrong).frame(height: 1)
                     }
                     if s.players.isEmpty {
-                        Text("이 팀에서 역할을 잴 수 있는 선수가 없습니다.")
+                        Text("이 팀에서 역할을 잴 수 있는 선수가 없습니다")
                             .font(FM.F.sans(13)).foregroundStyle(FM.C.inkFaint)
                             .padding(20)
                     }

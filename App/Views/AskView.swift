@@ -72,7 +72,7 @@ struct AnswerPanel: View {
                 case .thinking:
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text("생각 중…").font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                        Text("답 쓰는 중…").font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                     }
                 case .answered(let text):
                     Divider().overlay(FM.C.borderSoft)

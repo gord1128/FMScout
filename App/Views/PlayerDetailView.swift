@@ -87,7 +87,9 @@ struct PlayerDetailView: View {
                         .background(FM.C.accent, in: RoundedRectangle(cornerRadius: FM.R.button))
                 }
                 .fixedSize()
-                Button("비교에 추가") { model.toggleCompare(player) }
+                Button(model.isComparing(player) ? "비교에서 내리기" : "비교에 올리기") {
+                    model.toggleCompare(player)
+                }
                     .buttonStyle(.plain)
                     .font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.accent)
             }
@@ -208,7 +210,7 @@ struct PlayerDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("선호 플레이").font(FM.F.sans(14, .semibold)).foregroundStyle(FM.C.ink)
             if player.traits.isEmpty {
-                Text("선호하는 플레이가 없습니다.")
+                Text("선호하는 플레이가 없습니다")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
             } else {
                 ForEach(player.traits, id: \.self) { t in
@@ -355,11 +357,11 @@ struct PlayerDetailView: View {
                     gapBars(v)
                 } else {
                     // 표본이 얇으면 판정을 내지 않는다. 여기서 0을 그리면 "못한다"로 읽힌다.
-                    Text("아직 견줄 만큼 뛰지 않았습니다.")
+                    Text("아직 견줄 만큼 뛰지 않았습니다")
                         .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                 }
             } else {
-                Text("이번 시즌 출전 기록이 없습니다.")
+                Text("이번 시즌 출전 기록이 없습니다")
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
             }
         }

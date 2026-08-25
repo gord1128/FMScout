@@ -16,7 +16,7 @@ struct SettingsView: View {
 
     enum Tab: String, CaseIterable, Identifiable {
         case connection = "게임 연결"
-        case advisor = "AI 조언"
+        case advisor = "AI"
         case about = "정보"
         var id: String { rawValue }
     }
@@ -150,7 +150,7 @@ private struct ConnectionSettings: View {
                     }
                 SettingsRow(
                     label: "잠재 능력 표시",
-                    detail: "이 앱은 어떤 화면에서도 잠재 능력을 보여주지 않습니다. 끌 수 없는 항목입니다.",
+                    detail: "FMScout은 어떤 화면에서도 잠재 능력을 보여주지 않습니다. 끌 수 없는 항목입니다.",
                     last: true) {
                         HStack(spacing: 10) {
                             Text("고정").font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
@@ -367,7 +367,7 @@ private struct ConnectionSettings: View {
                     }
                 }
                 if model.snapshots.isEmpty {
-                    Text("보관된 스냅샷이 없습니다")
+                    Text("스냅샷이 없습니다")
                         .font(FM.F.body).foregroundStyle(FM.C.inkFaint)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16).padding(.vertical, 18)
@@ -396,12 +396,12 @@ private struct ConnectionSettings: View {
             guard confirmingDelete else { return }
             confirmingDelete = false
             confirm(FMConfirm(
-                title: "보관된 스냅샷을 전부 지울까요?",
+                title: "스냅샷을 전부 지울까요?",
                 message: FMConfirm.message(
                     "\(model.snapshots.count)벌을 모두 지웁니다.",
                     "지나간 인게임 날짜는 다시 읽을 수 없고, 변화 화면의 비교 기준도 함께 사라집니다."),
                 verb: "지우기",
-                accessibilityVerb: "보관된 스냅샷 전부 지우기",
+                accessibilityVerb: "스냅샷 전부 지우기",
                 action: { model.deleteAllSnapshots() }))
         }
     }
@@ -433,7 +433,7 @@ private struct ConnectionSettings: View {
     }
 }
 
-// ── AI 조언 ─────────────────────────────────────────────────────────────────
+// ── AI ──────────────────────────────────────────────────────────────────────
 
 /// Gemini API 키를 넣는 곳.
 ///
@@ -471,7 +471,7 @@ private struct AdvisorSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("AI 조언").font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
+                Text("AI").font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
                 Text("""
                 AI 리포트와 헤더의 질문창만 Google Gemini를 씁니다. \
                 적합도·성장·재정을 비롯한 나머지 화면은 전부 이 기계 안에서 셉니다.
@@ -489,7 +489,7 @@ private struct AdvisorSettings: View {
                     keyRow
                     if let environmentKey { environmentRow(environmentKey) }
                     SettingsRow(
-                        label: "보관 위치",
+                        label: "스냅샷 위치",
                         detail: GeminiKey.fileURL.path,
                         detailIsPath: true) {
                             Text("본인만 읽음 · 0600")
@@ -801,7 +801,7 @@ private struct AboutSettings: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("보관 위치").font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.ink)
+                Text("스냅샷 위치").font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.ink)
                 Text(SnapshotStore.defaultDirectory.path)
                     .font(FM.F.mono(12)).foregroundStyle(FM.C.inkMuted)
                     .textSelection(.enabled)

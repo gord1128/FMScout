@@ -56,7 +56,7 @@ struct ReportView: View {
             } else if loading {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("요약 쓰는 중…").font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
+                    Text("브리핑 쓰는 중…").font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                 }
             } else {
                 HStack(spacing: 10) {
@@ -65,7 +65,7 @@ struct ReportView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if model.advisorAvailable {
-                    FMButton(title: "AI 요약 생성") { Task { await write() } }
+                    FMButton(title: "AI 브리핑 만들기") { Task { await write() } }
                 }
             }
             if let failure {

@@ -106,7 +106,7 @@ struct SearchView: View {
                     }
                 }
 
-                Button("필터 초기화") {
+                Button("필터 지우기") {
                     // 자연어로 넣은 이름은 남긴다 — 디자인이 그렇게 규정한다.
                     let text = model.query.text
                     model.query = PlayerQuery()
@@ -249,7 +249,7 @@ struct HitRow: View {
                         .foregroundStyle(model.comparing.contains { $0.id == hit.player.id }
                                          ? FM.C.accent : FM.C.inkGhost)
                 }
-                .buttonStyle(.plain).fmTooltip("비교에 추가")
+                .buttonStyle(.plain).fmTooltip("비교에 올리기")
             }
             .frame(width: 56, alignment: .trailing)
         }
