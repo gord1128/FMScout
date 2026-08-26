@@ -853,7 +853,8 @@ private struct AboutSettings: View {
                       """
                       BepInEx의 실행 스크립트를 arm64 네이티브로 고친 것. \
                       고친 내용은 파일 맨 위 주석에 있음. 셸 스크립트라 배포본이 곧 소스.
-                      """)
+                      """,
+                      link: "https://github.com/gord1128/FMScout/blob/main/Tools/probekit/run_bepinex_arm64.sh")
                 HStack {
                     Button("이 소프트웨어들의 라이선스 전문 보기") { showingThirdParty = true }
                         .buttonStyle(.plain)
