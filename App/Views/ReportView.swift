@@ -9,6 +9,7 @@ import FMScoutKit
 /// 아니라 전문가의 쌍대비교에서 나온다: 찾아올 정답이 없고 지어내는 절차만 있다.
 /// 나이·예산·성장은 사실로 표시하고 순위에는 넣지 않는다. **레일에는 그렇다고 적는다.**
 struct ReportView: View {
+    @Environment(\.confirm) private var confirm
     let model: AppModel
     @State private var narrative: String?
     @State private var loading = false
@@ -75,7 +76,9 @@ struct ReportView: View {
                 }
                 // 후보가 0명이면 브리핑에 쓸 것이 없다. 눌러도 될 것처럼 두지 않는다.
                 if model.advisorAvailable, !(plan?.incoming.isEmpty ?? true) {
-                    FMButton(title: "AI 브리핑 만들기") { Task { await write() } }
+                    FMButton(title: "AI 브리핑 만들기") {
+                        askingFirst(model, confirm) { Task { await write() } }
+                    }
                 }
             }
             if let failure {

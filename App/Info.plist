@@ -26,11 +26,15 @@
 	<string>public.app-category.sports</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>FM 그래픽 팩에서 선수 사진과 구단 엠블럼을 읽습니다. 허용하지 않아도 나머지 화면은 그대로 동작합니다.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 gord1128. MIT License.</string>
 	<key>NSMainNibFile</key>
 	<string></string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>외장 디스크에 둔 FM 그래픽 팩을 읽습니다. 그 경우에만 씁니다.</string>
 </dict>
 </plist>

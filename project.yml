@@ -51,6 +51,12 @@ targets:
         # 어느 커밋에서 지었나. `Tools/release.sh` 가 넣는다. 개발 빌드에서는 비어 있다 —
         # 그때는 화면이 실행 파일 수정 시각으로 갈음한다.
         FMScoutCommit: "$(FMSCOUT_COMMIT)"
+        # **켜자마자 `~/Documents` 를 훑는다.** 그래픽 팩의 기본 자리가 거기다
+        # (`~/Documents/Sports Interactive/…/graphics`). 이 줄이 없으면 첫 실행에
+        # 아무 설명 없는 권한 창이 뜨고, 사용자는 무엇 때문인지 알 수 없다.
+        NSDocumentsFolderUsageDescription: "FM 그래픽 팩에서 선수 사진과 구단 엠블럼을 읽습니다. 허용하지 않아도 나머지 화면은 그대로 동작합니다."
+        # 그래픽 팩은 크기 때문에 외장에 두는 사람이 많다.
+        NSRemovableVolumesUsageDescription: "외장 디스크에 둔 FM 그래픽 팩을 읽습니다. 그 경우에만 씁니다."
         LSApplicationCategoryType: public.app-category.sports
         # Finder 의 「정보 가져오기」와 시스템 정보에 뜨는 줄. 비어 있으면 배포본이
         # 저작권을 밝히지 않는 셈이 된다.

@@ -411,6 +411,22 @@ final class AppModel {
     /// 설정에서 키를 넣거나 지운 뒤에 부른다.
     func refreshAdvisorKey() { advisorAvailable = advisor.isAvailable }
 
+    /// 스쿼드 내용을 밖으로 내보내도 된다고 사람이 말했는가.
+    ///
+    /// **키를 넣은 것만으로는 부족하다.** 키는 `GEMINI_API_KEY` 환경변수로도 잡히는데,
+    /// 그러면 설정의 AI 화면을 한 번도 안 본 사람에게도 대시보드의 질문 칩이 살아 있다.
+    /// 그 사람은 칩을 누르는 순간 자기 스쿼드가 구글로 나간다는 것을 모른다.
+    ///
+    /// 한 번만 묻는다. 되돌릴 수 있는 조작이라 매번 묻는 것은 방해일 뿐이고,
+    /// 알아야 할 것은 처음 한 번에 다 말한다.
+    private(set) var aiConsented: Bool =
+        UserDefaults.standard.bool(forKey: "aiConsented")
+
+    func grantAIConsent() {
+        aiConsented = true
+        UserDefaults.standard.set(true, forKey: "aiConsented")
+    }
+
     func ask(_ question: String) async {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, let snapshot, let plan else { return }

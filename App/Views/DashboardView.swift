@@ -7,6 +7,7 @@ import FMScoutKit
 /// 있었는데, 1a가 폐기된 뒤로는 아무도 열 수 없는 화면이었다. 라우팅은 남아 있고 본문에는
 /// 닿지 못하는 모양이라, 예전에 한 번 당한 것과 똑같아서 지운다.
 struct DashboardBody: View {
+    @Environment(\.confirm) private var confirm
     let model: AppModel
     @Binding var question: String
     /// 빈 상태가 가리키는 화면으로 실제로 건너갈 수 있게 한다.
@@ -45,7 +46,7 @@ struct DashboardBody: View {
                 .font(FM.F.sans(22, .semibold)).foregroundStyle(FM.C.ink)
             AskField(model: model, text: $question) {
                 let q = question
-                Task { await model.ask(q) }
+                askingFirst(model, confirm) { Task { await model.ask(q) } }
             }
             .frame(maxWidth: 840)
             .shadow(color: FM.C.shadowCard, radius: 6, y: 3)
@@ -53,7 +54,7 @@ struct DashboardBody: View {
                 ForEach(suggestions, id: \.self) { s in
                     Button {
                         question = s
-                        Task { await model.ask(s) }
+                        askingFirst(model, confirm) { Task { await model.ask(s) } }
                     } label: {
                         Text(s)
                             .font(FM.F.sans(13)).foregroundStyle(FM.C.inkMuted)
