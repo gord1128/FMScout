@@ -935,18 +935,29 @@ private var appVersion: String {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
 }
 
-/// 이 빌드를 언제 지었는지. 실행 파일의 수정 시각을 그대로 쓴다.
+/// 이 빌드가 무엇인지. **배포본은 커밋을 말한다.**
 ///
 /// 번호만으로는 부족하다 — 같은 버전으로 여러 번 짓는 일이 흔하고, 그때 화면에 보이는
-/// 것이 똑같아서 새 빌드인지 확인할 길이 없다. 빌드 시스템을 건드리지 않고 답할 수 있는
-/// 가장 싼 방법이라 이걸 쓴다.
+/// 것이 똑같아서 새 빌드인지 확인할 길이 없다. 실제로 릴리스 셋이 전부 빌드 `1` 이었다.
+///
+/// 예전에는 **실행 파일의 수정 시각**으로 갈음했다. 혼자 쓸 때는 그것으로 됐지만
+/// 배포본에서는 거짓말이 된다 — 사용자에게 그 시각은 자기가 내려받은 때다.
+/// 이제 `Tools/release.sh` 가 커밋 수와 짧은 해시를 심는다.
+///
+/// 개발 빌드에는 그 값이 없다. 그때는 옛 방식으로 갈음한다 — 여기서 「모름」이라고 적으면
+/// 정작 매일 짓는 쪽이 자기 빌드를 못 가린다.
 private var appBuild: String {
+    let commit = (Bundle.main.object(forInfoDictionaryKey: "FMScoutCommit") as? String)?
+        .trimmingCharacters(in: .whitespaces) ?? ""
+    let number = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? ""
+    if !commit.isEmpty { return " · 빌드 \(number) · \(commit)" }
+
     guard let url = Bundle.main.executableURL,
           let d = try? url.resourceValues(forKeys: [.contentModificationDateKey])
               .contentModificationDate else { return "" }
     let f = DateFormatter()
     f.dateFormat = "yyyy-MM-dd HH:mm"
-    return " · 빌드 " + f.string(from: d)
+    return " · 개발 빌드 " + f.string(from: d)
 }
 
 // ── 조각 ────────────────────────────────────────────────────────────────────

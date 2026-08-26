@@ -33,7 +33,7 @@ FM에는 선수 목록을 내보내는 기능이 있다. 그걸 쓰려면 잠재
 
 ## 설치
 
-[릴리스](https://github.com/gord1128/FMScout/releases)에서 `FMScout-0.1.0.dmg`를 받아 앱을 Applications로 옮긴다. 처음 열 때 "확인되지 않은 개발자" 경고가 뜬다. 시스템 설정 › 개인 정보 보호 및 보안 맨 아래에서 "확인 없이 열기"를 누르거나, 터미널에서 아래를 실행한다.
+[릴리스](https://github.com/gord1128/FMScout/releases)에서 최신 `.dmg`를 받아 앱을 Applications로 옮긴다. 처음 열 때 "확인되지 않은 개발자" 경고가 뜬다. 시스템 설정 › 개인 정보 보호 및 보안 맨 아래에서 "확인 없이 열기"를 누르거나, 터미널에서 아래를 실행한다.
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/FMScout.app

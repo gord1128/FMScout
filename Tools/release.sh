@@ -25,10 +25,21 @@ DEV=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
 
 cd "$ROOT"
 VERSION=$(awk -F'"' '/MARKETING_VERSION:/{print $2}' project.yml)
-BUILD=$(awk -F'"' '/CURRENT_PROJECT_VERSION:/{print $2}' project.yml)
-[ -n "$VERSION" ] && [ -n "$BUILD" ] || { echo "project.yml 에서 버전을 못 읽었다" >&2; exit 1; }
+[ -n "$VERSION" ] || { echo "project.yml 에서 MARKETING_VERSION 을 못 읽었다" >&2; exit 1; }
 
-echo "· FMScout $VERSION (빌드 $BUILD)"
+# **빌드 번호는 손으로 올리지 않는다.** 손으로 올리는 값이면 아무도 안 올린다 — 릴리스
+# 셋(0.1.0 · 0.1.1 · 0.2.1)이 전부 빌드 `1` 이었다. 커밋 수는 저절로 오르고, 되짚어 세면
+# 같은 값이 나온다.
+DIRTY=$(git status --porcelain 2>/dev/null || true)
+if [ -n "$DIRTY" ]; then
+    echo "거부: 커밋 안 된 변경이 있다 — 배포본은 어느 커밋에서 나왔는지 말할 수 있어야 한다" >&2
+    printf '%s\n' "$DIRTY" | sed 's/^/    /' >&2
+    exit 1
+fi
+BUILD=$(git rev-list --count HEAD)
+COMMIT=$(git rev-parse --short HEAD)
+
+echo "· FMScout $VERSION (빌드 $BUILD · $COMMIT)"
 
 # ProbeKit 이 없으면 앱이 설치 기능을 아예 안 낸다. 배포본에 그게 빠지면 쓸모가 없다.
 [ -d "$ROOT/Vendor/ProbeKit/game" ] || {
@@ -45,6 +56,7 @@ DEVELOPER_DIR="$DEV" xcodebuild \
     -project FMScout.xcodeproj -scheme FMScout -configuration Release \
     -derivedDataPath "$OUT/dd" \
     CONFIGURATION_BUILD_DIR="$OUT/build" \
+    CURRENT_PROJECT_VERSION="$BUILD" FMSCOUT_COMMIT="$COMMIT" \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
     build > "$OUT/build.log" 2>&1 || { tail -30 "$OUT/build.log"; exit 1; }
 
@@ -84,6 +96,7 @@ echo
 echo "됐다: $DMG"
 echo "  크기   $(/usr/bin/du -h "$DMG" | cut -f1)"
 echo "  SHA256 $(shasum -a 256 "$DMG" | cut -d' ' -f1)"
+echo "  커밋   $COMMIT (빌드 $BUILD)"
 echo
 echo "릴리스 설명에 적을 것: 서명이 ad-hoc 이라 처음 열 때 Gatekeeper 가 막는다."
 echo "  시스템 설정 › 개인 정보 보호 및 보안 › 맨 아래 「무시하고 열기」"
