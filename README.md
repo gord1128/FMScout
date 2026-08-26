@@ -21,7 +21,7 @@ Football Manager 26을 하면서 영입·재계약·전술을 판단하는 macOS
 
 FM에는 선수 목록을 내보내는 기능이 있다. 그걸 쓰려면 잠재 기량 컬럼을 인게임 화면에 띄워야 하고, 그 화면을 한 번 보면 이 앱을 쓸 이유가 없어진다. 그래서 실행 중인 게임 메모리를 읽는다. 세이브 파일은 열지 않는다.
 
-읽는 일은 게임 안에서 도는 BepInEx 플러그인 FMProbe가 하고, 앱은 그 결과 파일을 읽는다. 플러그인은 컴파일된 것만 배포본에 담겨 나가고 소스는 아직 공개돼 있지 않다. 규칙 엔진 전부는 [FMScoutKit](https://github.com/gord1128/FMScoutKit)에 있다.
+읽는 일은 게임 안에서 도는 BepInEx 플러그인 FMProbe가 하고, 앱은 그 결과 파일을 읽는다. 플러그인 소스는 [FMProbe](https://github.com/gord1128/FMProbe)에 있고, 컴파일된 것이 배포본에 담겨 나간다. 규칙 엔진 전부는 [FMScoutKit](https://github.com/gord1128/FMScoutKit)에 있다.
 
 ## 요구 사항
 
