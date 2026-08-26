@@ -819,14 +819,52 @@ final class AppModel {
         // 놓아 두면 쓰이지도 않을 계획을 여러 벌 동시에 만들며 코어를 나눠 쓴다.
         warmTask?.cancel()
         warmTask = Task { [weak self] in
-            let plan = await Task.detached(priority: .utility) {
-                TransferPlan(snapshot: snapshot, tactic: tactic)
+            // **계획만 데우면 반만 데운 것이다.** 이적 계획 화면은 계획 말고도 셋을 더 읽고
+            // (덜 알려진 후보 · 계약 임박 · 이적 명단), 그 셋은 자리마다 6만 명을 다시 훑는다.
+            // 릴리스로 재어 44 + 50 + 36 ms — 첫 진입에 그만큼 메인 스레드가 멎었다.
+            // 어차피 계획을 만드는 김에 같은 자리에서 함께 만든다. 재료가 이미 데워져 있어
+            // 셋을 더 만드는 값이 싸다.
+            let made = await Task.detached(priority: .utility) { () -> Warm in
+                let plan = TransferPlan(snapshot: snapshot, tactic: tactic)
+                let analysis = SquadAnalysis(snapshot: snapshot, scope: plan.scope, tactic: tactic)
+                let weak3 = Array(analysis.concerns.prefix(3))
+                let cutoff = snapshot.knownReputationCutoff
+                return Warm(
+                    plan: plan,
+                    analysis: analysis,
+                    lesserKnown: weak3.compactMap { r in
+                        let t = snapshot.candidates(for: r.position, limit: 3,
+                                                    maxWorldReputation: cutoff, includeFuture: true)
+                        return t.isEmpty ? nil : (r.position, t)
+                    },
+                    expiring: weak3.compactMap { r in
+                        let t = snapshot.candidates(for: r.position, limit: 25)
+                            .filter { ($0.monthsLeftOnContract ?? .max) <= 12 }.prefix(3)
+                        return t.isEmpty ? nil : (r.position, Array(t))
+                    },
+                    listed: weak3.flatMap {
+                        snapshot.candidates(for: $0.position, limit: 3, listedOnly: true)
+                    })
             }.value
+            // 그 사이에 스냅샷이나 전술이 바뀌었으면 이 답은 이미 답이 아니다.
             guard let self, self.snapshot?.date == snapshot.date,
                   self.tactic?.scoringKey == key, self.cachedPlan == nil else { return }
-            self.cachedPlan = plan
-            self.cachedPlanDate = snapshot.date
+            self.cachedPlan = made.plan;             self.cachedPlanDate = snapshot.date
+            self.cachedAnalysis = made.analysis;     self.cachedAnalysisDate = snapshot.date
+            self.cachedLesserKnown = made.lesserKnown; self.cachedLesserKnownDate = snapshot.date
+            self.cachedExpiring = made.expiring;     self.cachedExpiringDate = snapshot.date
+            self.cachedListed = made.listed;         self.cachedListedDate = snapshot.date
         }
+    }
+
+    /// 예열 한 번에 나오는 것들. 메인 스레드로 통째로 건넨다 —
+    /// 다섯 번 건너가면 그 사이에 화면이 반쯤 데워진 상태를 본다.
+    private struct Warm: Sendable {
+        let plan: TransferPlan
+        let analysis: SquadAnalysis
+        let lesserKnown: [(position: Position, targets: [TransferPlan.Target])]
+        let expiring: [(position: Position, targets: [TransferPlan.Target])]
+        let listed: [TransferPlan.Target]
     }
 
     @ObservationIgnored private var warmTask: Task<Void, Never>?
