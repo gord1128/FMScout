@@ -159,6 +159,19 @@ final class ProbeInstaller {
         #endif
     }
 
+    /// 게임 폴더를 되돌리는 일은 **킷이 한다.** 남의 설치를 지우고 옮기는 일이라
+    /// 조용히 틀리면 안 되고, 화면 코드 안에 두면 시험할 방법이 없다.
+    let files = ProbeInstall()
+
+    /// 이 게임 폴더로 되돌릴 수 있는가.
+    var canUninstall: Bool {
+        guard game != nil else { return false }
+        switch status {
+        case .installed, .outdated: return true
+        case .notInstalled, .gameNotFound: return false
+        }
+    }
+
     func install() async {
         guard let payload, let game, !isWorking else { return }
         guard !gameIsRunning else {
@@ -179,6 +192,28 @@ final class ProbeInstaller {
         }
     }
 
+    /// 게임 폴더를 설치 전으로 돌린다.
+    ///
+    /// 설치와 같은 이유로 **게임이 떠 있으면 막는다** — 실행 중인 번들 안을 건드리게 된다.
+    func uninstall() async {
+        guard let game, !isWorking else { return }
+        guard !gameIsRunning else {
+            error = "FM26이 켜져 있음. 게임 끄고 다시 누르기."
+            return
+        }
+        isWorking = true
+        error = nil
+        step = "걷어내는 중…"
+        defer { isWorking = false; step = nil; refreshStatus() }
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                try ProbeInstall().uninstall(game: game)
+            }.value
+        } catch {
+            self.error = (error as NSError).localizedDescription
+        }
+    }
+
     /// 옮기는 동안 어디까지 왔는지 흘려보낸다.
     private nonisolated static func copyStream(from payload: URL,
                                                to game: URL) -> AsyncThrowingStream<String, Error> {
@@ -187,33 +222,47 @@ final class ProbeInstaller {
                 do {
                     let fm = FileManager.default
                     let src = payload.appendingPathComponent("game")
+                    let replace = ProbeInstall.replacedFolders
+                    let keepIfPresent = ProbeInstall.keptIfPresent
+                    let files = ProbeInstall.placedFiles
+                    let store = ProbeInstall()
 
-                    // 통째로 갈아 끼우는 것들. 우리가 넣은 것이라 우리가 지워도 된다.
-                    let replace = ["BepInEx/core", "BepInEx/unity-libs",
-                                   "BepInEx/plugins/FMProbe", "dotnet_arm64"]
-                    // 있으면 두는 것. `config` 는 사용자가 고쳤을 수 있다.
-                    let keepIfPresent = ["BepInEx/config"]
-                    let files = ["libdoorstop.dylib", "run_bepinex_arm64.sh", "steam_appid.txt"]
+                    // **밀어내기 전에 옮겨 둔다.** 예전에는 그냥 지웠다. 이미 BepInEx 를
+                    // 쓰던 사람의 `core`·`unity-libs`·`dotnet_arm64` 가 그대로 사라졌고,
+                    // 되돌릴 방법이 없었다 — 게임을 다시 받는 것 말고는.
+                    //
+                    // 백업은 **처음 것만** 지킨다. 두 번째 설치에서 다시 뜨면 그때 밀려나는
+                    // 것은 우리가 지난번에 넣은 것이라, 덮어쓰면 진짜 원본을 잃는다.
+                    continuation.yield("지금 있는 것 옮겨 두는 중…")
+                    try store.makeBackupIfNeeded(game: game)
 
-                    for path in replace {
-                        continuation.yield("\(path) 옮기는 중…")
-                        let to = game.appendingPathComponent(path)
-                        try? fm.removeItem(at: to)
-                        try fm.createDirectory(at: to.deletingLastPathComponent(),
-                                               withIntermediateDirectories: true)
-                        try fm.copyItem(at: src.appendingPathComponent(path), to: to)
-                    }
-                    for path in keepIfPresent {
-                        let to = game.appendingPathComponent(path)
-                        guard !fm.fileExists(atPath: to.path) else { continue }
-                        try? fm.copyItem(at: src.appendingPathComponent(path), to: to)
-                    }
-                    for name in files {
-                        let from = src.appendingPathComponent(name)
-                        guard fm.fileExists(atPath: from.path) else { continue }
-                        let to = game.appendingPathComponent(name)
-                        try? fm.removeItem(at: to)
-                        try fm.copyItem(at: from, to: to)
+                    // 여기부터 실패하면 백업에서 되돌린다. 반쯤 갈아 끼운 게임 폴더를
+                    // 남기지 않는다 — 그 상태는 사용자가 손으로 고칠 수 없다.
+                    do {
+                        for path in replace {
+                            continuation.yield("\(path) 옮기는 중…")
+                            let to = game.appendingPathComponent(path)
+                            try? fm.removeItem(at: to)
+                            try fm.createDirectory(at: to.deletingLastPathComponent(),
+                                                   withIntermediateDirectories: true)
+                            try fm.copyItem(at: src.appendingPathComponent(path), to: to)
+                        }
+                        for path in keepIfPresent {
+                            let to = game.appendingPathComponent(path)
+                            guard !fm.fileExists(atPath: to.path) else { continue }
+                            try? fm.copyItem(at: src.appendingPathComponent(path), to: to)
+                        }
+                        for name in files {
+                            let from = src.appendingPathComponent(name)
+                            guard fm.fileExists(atPath: from.path) else { continue }
+                            let to = game.appendingPathComponent(name)
+                            try? fm.removeItem(at: to)
+                            try fm.copyItem(at: from, to: to)
+                        }
+                    } catch {
+                        continuation.yield("실패 — 있던 것으로 되돌리는 중…")
+                        store.restoreBackup(game: game)
+                        throw error
                     }
 
                     continuation.yield("실행 권한과 격리 딱지 정리…")

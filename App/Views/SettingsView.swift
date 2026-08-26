@@ -85,6 +85,27 @@ private struct ConnectionSettings: View {
     let installer: ProbeInstaller
     @State private var confirmingDelete = false
     @Environment(\.confirm) private var confirm
+    @State private var confirmingUninstall = false
+
+    /// 걷어내면 무엇이 되는가. **두 갈래를 구분해 말한다** — 있던 것을 도로 놓는 것과
+    /// 통째로 지우는 것은 사용자에게 완전히 다른 일이다.
+    private var restoresSomething: Bool {
+        guard let game = installer.game,
+              let held = installer.files.readBackup() else { return false }
+        return held.game == game.path && !held.entries.isEmpty
+    }
+
+    private var uninstallDetail: String {
+        restoresSomething
+            ? "우리가 넣은 것을 빼고, 설치 전에 있던 BepInEx를 도로 놓음."
+            : "BepInEx와 .NET 런타임까지 뺌 — 설치 전에 없던 것들임. 남의 플러그인은 그대로 둠."
+    }
+
+    private var uninstallWarning: Text {
+        restoresSomething
+            ? FMConfirm.message("설치 전에 있던 BepInEx를 도로 놓음. 세이브는 건드리지 않음.")
+            : FMConfirm.message("BepInEx와 .NET 런타임까지 빠짐. 세이브는 건드리지 않음.")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
@@ -142,7 +163,7 @@ private struct ConnectionSettings: View {
                 SettingsRow(
                     label: "화면",
                     detail: """
-                    기본은 시스템 설정을 따릅니다.
+                    기본은 시스템 설정을 따름.
                     """) {
                         FMSegment(options: Appearance.allCases.map { ($0.rawValue, $0.koreanName) },
                                   selection: Binding(get: { model.appearance.rawValue },
@@ -196,12 +217,18 @@ private struct ConnectionSettings: View {
                     SettingsRow(
                         label: "FMProbe로 게임 실행",
                         detail: """
-                        Steam 실행 옵션을 건드리지 않고 설치된 스크립트를 직접 띄웁니다. \
-                        설치 직후 첫 실행은 게임 코드를 훑느라 몇 분 걸립니다.
-                        """,
-                        last: true) {
+                        Steam 실행 옵션을 건드리지 않고 설치된 스크립트를 직접 띄움. \
+                        설치 직후 첫 실행은 게임 코드를 훑느라 몇 분 걸림.
+                        """) {
                             GhostButton(title: "실행") { installer.launchGame() }
                                 .disabled(!isInstalled)
+                        }
+                    SettingsRow(
+                        label: "게임 폴더에서 걷어내기",
+                        detail: uninstallDetail,
+                        last: true) {
+                            GhostButton(title: "걷어내기") { confirmingUninstall = true }
+                                .disabled(!installer.canUninstall || installer.isWorking)
                         }
                 }
                 if let step = installer.step {
@@ -211,6 +238,17 @@ private struct ConnectionSettings: View {
                     Text(error).font(FM.F.caption).foregroundStyle(FM.C.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+            .onChange(of: confirmingUninstall) {
+                guard confirmingUninstall else { return }
+                confirmingUninstall = false
+                confirm(FMConfirm(
+                    title: "FMProbe를 게임 폴더에서 걷어낼까요?",
+                    message: uninstallWarning,
+                    verb: "걷어내기",
+                    accessibilityVerb: "FMProbe 걷어내기") {
+                        Task { await installer.uninstall() }
+                    })
             }
         }
     }
@@ -473,8 +511,8 @@ private struct AdvisorSettings: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("AI").font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
                 Text("""
-                AI 리포트와 헤더의 질문창만 Google Gemini를 씁니다. \
-                적합도·성장·재정을 비롯한 나머지 화면은 전부 이 기계 안에서 셉니다.
+                AI 리포트와 헤더의 질문창만 Google Gemini를 씀. \
+                적합도·성장·재정을 비롯한 나머지 화면은 전부 이 기계 안에서 셈.
                 """)
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
@@ -627,7 +665,7 @@ private struct AdvisorSettings: View {
             label: "환경변수가 이 키를 가림",
             detail: """
             \(GeminiKey.environmentVariable)에 \(GeminiKey.redacted(key))이(가) 잡혀 있어 \
-            앱은 그쪽을 씁니다. 저장된 파일을 쓰려면 환경변수를 지우고 앱을 다시 켜세요.
+            앱은 그쪽을 씀. 저장된 파일을 쓰려면 환경변수를 지우고 앱 다시 켜기.
             """) {
                 Text("우선")
                     .font(FM.F.sans(12, .semibold)).foregroundStyle(FM.C.warn)
