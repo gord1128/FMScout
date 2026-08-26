@@ -7,7 +7,11 @@ struct FMScoutApp: App {
 
     /// 창이 뜨기 전에 밝기를 건다. `.task`에서 걸면 첫 프레임이 시스템 밝기로 한 번
     /// 그려졌다가 바뀌는 것이 눈에 보인다.
-    init() { Appearance.saved.apply() }
+    init() {
+        Appearance.saved.apply()
+        // 로그 첫 줄에 신원을 남긴다. 그러면 **로그만 받아도 어느 빌드 것인지 안다.**
+        Diagnostics.noteLaunch()
+    }
 
     var body: some Scene {
         WindowGroup {

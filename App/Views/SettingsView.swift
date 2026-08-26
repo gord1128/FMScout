@@ -758,6 +758,7 @@ private struct AboutSettings: View {
     let model: AppModel
     @State private var showingLicense = false
     @State private var showingThirdParty = false
+    @State private var copiedDiagnostics = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
@@ -765,6 +766,23 @@ private struct AboutSettings: View {
                 Text("정보").font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
                 Text("FMScout \(appVersion)\(appBuild)")
                     .font(FM.F.mono(13)).foregroundStyle(FM.C.inkFaint)
+            }
+
+            // **신고할 때 붙일 것.** 화면에 뜬 한 줄 말고는 남는 것이 없으면, 모르는
+            // 사용자가 「안 돼요」라고 할 때 우리도 그 사람도 할 수 있는 일이 없다.
+            SettingsBlock {
+                SettingsRow(
+                    label: "진단 정보 복사",
+                    detail: """
+                    버전과 이번 실행의 로그를 클립보드에 담음. 문제를 알릴 때 함께 붙이기. \
+                    API 키와 모델에 보낸 내용은 로그에 남지 않음.
+                    """,
+                    last: true) {
+                        GhostButton(title: copiedDiagnostics ? "복사됨" : "복사") {
+                            Diagnostics.copyToPasteboard()
+                            copiedDiagnostics = true
+                        }
+                    }
             }
 
             section("약속") {
