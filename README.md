@@ -39,7 +39,7 @@ FM에는 선수 목록을 내보내는 기능이 있다. 그걸 쓰려면 잠재
 xattr -dr com.apple.quarantine /Applications/FMScout.app
 ```
 
-게임을 읽으려면 설정(⌘,) › 게임 연결 › FMProbe 설치를 누른다. 설치에 필요한 것(BepInEx, UnityDoorstop, .NET 런타임, FMProbe)은 앱 안에 들어 있다.
+게임을 읽으려면 설정(⌘,) › 게임 연결 › FMProbe 설치를 누른다. 설치에 필요한 것(BepInEx, UnityDoorstop, .NET 런타임, FMProbe)은 앱 안에 들어 있다. 되돌리려면 같은 자리의 「게임 폴더에서 걷어내기」를 누른다 — 설치 전에 있던 것이 있었으면 도로 놓고, 없었으면 통째로 뺀다.
 
 ## 설정
 
@@ -72,15 +72,23 @@ xcodebuild -project FMScout.xcodeproj -scheme FMScout -configuration Debug build
 
 `xcode-select`가 Command Line Tools를 가리키고 있으면 앞에 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`를 붙인다. 프로젝트 파일은 git에 없으므로 파일을 더하거나 지운 뒤에는 `xcodegen generate`를 다시 돌려야 한다.
 
-`Vendor/ProbeKit`(게임에 설치할 짐, 89MB)은 남의 바이너리라 저장소에 없다. `Tools/make-probekit.sh`로 만든다. 없어도 개발 빌드는 도는데, 그때는 앱이 설치 기능을 아예 내지 않는다.
-
-배포본은 ad-hoc으로 서명한다. 개발 인증서로 서명하면 인증서가 만료될 때 서명까지 무효가 된다.
+`Vendor/ProbeKit`(게임에 설치할 짐, 80MB)은 남의 바이너리라 저장소에 없다. 게임 폴더가 없어도 받아서 만들 수 있다.
 
 ```bash
-xcodebuild -project FMScout.xcodeproj -scheme FMScout -configuration Release \
-  CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="-" \
-  DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" build
+Tools/make-probekit.sh --fetch
 ```
+
+`curl`과 `tar`만 있으면 된다. 이미 BepInEx가 깔린 게임 폴더가 있으면 인자 없이 돌려 거기서 가져와도 된다. 짐이 없어도 개발 빌드는 도는데, 그때는 앱이 설치 기능을 아예 내지 않는다.
+
+배포본은 `Tools/release.sh`로 짓는다. 빌드 · ad-hoc 서명 · 검사 · DMG를 한 번에 한다.
+
+```bash
+Tools/release.sh
+```
+
+**그냥 빌드해서 올리면 안 된다.** Xcode가 개발 서명에 `com.apple.security.get-task-allow`를 붙이는데, 그러면 hardened runtime의 디버거 차단이 풀려 아무 프로세스나 앱 메모리를 읽는다. 스크립트가 그걸 검사해서 막고, 빌드 번호를 커밋 수에서 뽑고, 커밋 안 된 변경이 있으면 거부한다.
+
+Developer ID 인증서가 없어 노터라이즈는 못 한다. ad-hoc 서명은 만료도 팀 종속도 없고, 어느 쪽이든 받는 사람은 처음 한 번 「무시하고 열기」를 눌러야 하는 것이 같다.
 
 ## 문서
 
@@ -94,6 +102,10 @@ xcodebuild -project FMScout.xcodeproj -scheme FMScout -configuration Release \
 - `App/Resources/Fonts/`의 글꼴 세 벌(Pretendard Variable, JetBrains Mono, Archivo)은 SIL Open Font License 1.1이다. 전문은 `App/Resources/Licenses/OFL-1.1.txt`에 있다.
 - 역할 점수의 바탕이 되는 FM26 역할표는 게임에서 옮겨 적은 것이라 저작권이 Sports Interactive에 있다. 속성 가중치의 근거인 FM-Arena 실측도 남이 잰 값이다. 원본 표는 이 저장소가 아니라 [FMScoutKit](https://github.com/gord1128/FMScoutKit)에 있다.
 
-앱이 게임 폴더에 설치하는 제3자 소프트웨어(BepInEx, UnityDoorstop, Harmony, Cpp2IL, AsmResolver, Dobby, .NET 런타임)는 저장소에 없고 배포본에만 들어간다. 저작권 표시와 라이선스 전문은 `App/Resources/Licenses/THIRD-PARTY.txt`에 담겨 함께 배포되며 앱 안 설정 › 정보에서도 읽을 수 있다. LGPL 구성요소는 고치지 않은 배포본 그대로이고, 유일하게 고친 `run_bepinex_arm64.sh`는 셸 스크립트라 배포본이 곧 소스다.
+앱이 게임 폴더에 설치하는 제3자 소프트웨어(BepInEx, Il2CppInterop, UnityDoorstop, funchook, Harmony, Cpp2IL, Mono.Cecil, MonoMod, Dobby, .NET 런타임 등)는 저장소에 없고 배포본에만 들어간다. 저작권 표시와 라이선스 전문은 `App/Resources/Licenses/THIRD-PARTY.txt`에 담겨 함께 배포되며 앱 안 설정 › 정보에서도 읽을 수 있다.
+
+**BepInEx와 Il2CppInterop은 고쳐진 빌드다.** BepInEx는 macOS arm64 바이너리를 내지 않는다(공식도 개발 빌드도 x64뿐). 여기 담기는 것은 [DadMych/fm26-player-export-macos](https://github.com/DadMych/fm26-player-export-macos)가 arm64로 돌게 고쳐 빌드한 것이고, 고친 내용과 소스 diff가 그 저장소에 공개돼 있다. FMScout이 직접 고친 것은 `run_bepinex_arm64.sh` 하나이며 셸 스크립트라 배포본이 곧 소스다(`Tools/probekit/`에도 같은 파일이 있다).
+
+Unity 엔진 어셈블리는 담지 않는다. BepInEx가 첫 실행에 게임의 Unity 판본에 맞는 것을 스스로 내려받으므로, 처음 한 번은 인터넷이 필요하다.
 
 메모리 오프셋 일부는 공개된 저장소에서 왔다. 오프셋은 사실이지 코드가 아니고, 옮겨 온 코드는 없다. 출처는 설정 › 정보에 적혀 있다.
