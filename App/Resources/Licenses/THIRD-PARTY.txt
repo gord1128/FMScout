@@ -6,9 +6,13 @@ FMScout 자신은 게임을 읽지 않습니다 — 읽는 일은 전부 이 구
 아래는 그 저작권 표시와 라이선스 전문이며, 각 라이선스가 요구하는 바에 따라
 배포본에 함께 담깁니다.
 
-  BepInEx 6.0.0-be.755  (Unity IL2CPP · macOS arm64)          LGPL-2.1
+  BepInEx 6.0.0 (커밋 3fab71a · Unity IL2CPP)                  LGPL-2.1
       https://github.com/BepInEx/BepInEx
       아래 MIT/Apache 라이브러리들이 BepInEx 배포본 안에 함께 들어 있습니다.
+
+      ※ **고쳐진 빌드입니다.** BepInEx 는 macOS arm64 바이너리를 내지 않습니다
+        (공식·개발 빌드 모두 x64 뿐). 여기 담긴 것은 아래 배포처가 arm64 로 돌게
+        고쳐 빌드한 것이고, 고친 내용과 소스 diff 가 그쪽에 공개돼 있습니다.
 
       ※ FMScout은 BepInEx의 `run_bepinex.sh`를 고친 `run_bepinex_arm64.sh`를
         함께 배포합니다. 고친 내용은 그 파일 맨 위 주석에 적혀 있고,
@@ -17,9 +21,20 @@ FMScout 자신은 게임을 읽지 않습니다 — 읽는 일은 전부 이 구
   UnityDoorstop  (libdoorstop.dylib)                          LGPL-2.1
       https://github.com/NeighTools/UnityDoorstop
 
-  Il2CppInterop                                               LGPL-3.0
+  Il2CppInterop 1.5.1 (커밋 6d9007c + PR #272)                 LGPL-3.0
       https://github.com/BepInEx/Il2CppInterop
       Il2CppInterop.Common · .Generator · .HarmonySupport · .Runtime
+
+      ※ **고쳐진 빌드입니다.** arm64 주입 지원(A64 xref 스캔 등)이 더해져 있습니다.
+        소스 diff 는 아래 배포처의 `docs/il2cppinterop-arm64.patch` 입니다.
+
+  ── arm64 빌드의 배포처 ──────────────────────────────────────
+  DadMych/fm26-player-export-macos                            MIT (그쪽 코드)
+      https://github.com/DadMych/fm26-player-export-macos
+      위 두 구성요소의 arm64 빌드를 이 저장소의 `dist/bepinex-core/` 에서 그대로
+      가져옵니다(41개 파일 전부 바이트 단위로 동일). 고친 내용은 그쪽
+      `NOTICE.md` · `docs/BEPINEX-PATCH.md` · `docs/il2cppinterop-arm64.patch` 에
+      있습니다 — LGPL 이 요구하는 「고친 소스」가 그것입니다.
 
   funchook                          GPL-2.0-or-later + 링크 예외
       https://github.com/kubo/funchook
@@ -65,12 +80,18 @@ BepInEx가 첫 실행 때 게임의 Unity 판본에 맞는 것을 스스로 내�
 
 카피레프트 구성요소의 소스
 --------------------------
-  LGPL-2.1  BepInEx 6.0.0-be.755 · UnityDoorstop
+  LGPL-2.1  BepInEx 6.0.0 (커밋 3fab71a, arm64 빌드) · UnityDoorstop
   LGPL-3.0  Il2CppInterop
   GPL-2.0+  funchook
 
-전부 고치지 않은 upstream 배포본 그대로이고, 대응하는 소스는 위에 적은 각 저장소에서
-받을 수 있습니다. 유일한 예외는 `run_bepinex_arm64.sh` 입니다 — BepInEx 의
+`funchook` 과 UnityDoorstop 은 고치지 않은 배포본 그대로이고, 대응하는 소스는 위에 적은
+각 저장소에서 받을 수 있습니다.
+
+**BepInEx 와 Il2CppInterop 은 고쳐진 빌드입니다** — macOS arm64 바이너리가 upstream 에
+없기 때문입니다. 고친 쪽은 `DadMych/fm26-player-export-macos` 이고, 고친 내용과 소스
+diff 가 그 저장소에 공개돼 있습니다(위 참조).
+
+FMScout 이 직접 고친 것은 `run_bepinex_arm64.sh` 하나입니다 — BepInEx 의
 `run_bepinex.sh` 를 arm64 네이티브 실행에 맞게 고친 것으로, 고친 내용은 그 파일 맨 위
 주석에 있고 셸 스크립트라 배포본이 곧 소스입니다. FMScout 저장소의
 `Tools/probekit/run_bepinex_arm64.sh` 에도 같은 파일이 있습니다.

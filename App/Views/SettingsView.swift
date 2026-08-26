@@ -830,10 +830,16 @@ private struct AboutSettings: View {
             // 이 앱이 **게임 폴더에 넣어 주는** 남의 소프트웨어. 담아서 배포하는 이상
             // 저작권 표시와 라이선스 전문을 함께 내는 것이 의무다.
             section("함께 설치하는 것", note: "FMProbe 설치를 누르면 게임 폴더에 들어감") {
-                entry("BepInEx 6.0.0-be.755 · UnityDoorstop", "LGPL-2.1 · 고치지 않은 배포본 그대로.",
-                      link: "https://github.com/BepInEx/BepInEx")
-                entry("Il2CppInterop", "LGPL-3.0 · 고치지 않은 배포본 그대로.",
-                      link: "https://github.com/BepInEx/Il2CppInterop")
+                entry("UnityDoorstop", "LGPL-2.1 · 고치지 않은 배포본 그대로.",
+                      link: "https://github.com/NeighTools/UnityDoorstop")
+                entry("BepInEx · Il2CppInterop — arm64로 고쳐진 빌드", """
+                      LGPL-2.1 · LGPL-3.0. upstream은 macOS를 x64로만 냄. \
+                      고친 쪽과 소스 diff는 아래 저장소에 있음.
+                      """, link: "https://github.com/BepInEx/BepInEx")
+                entry("DadMych/fm26-player-export-macos", """
+                      위 두 구성요소의 arm64 빌드를 여기서 그대로 가져옴. 고친 내용은 \
+                      그쪽 NOTICE.md와 docs/ 에 있음 — LGPL이 요구하는 「고친 소스」가 그것임.
+                      """, link: "https://github.com/DadMych/fm26-player-export-macos")
                 entry("funchook", """
                       GPL-2.0 이상 · 링크 예외 있음. 함께 배포되는 다른 코드에는 GPL이 \
                       미치지 않음. 고치지 않은 배포본 그대로.
