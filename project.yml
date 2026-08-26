@@ -52,7 +52,9 @@ targets:
         # 그때는 화면이 실행 파일 수정 시각으로 갈음한다.
         FMScoutCommit: "$(FMSCOUT_COMMIT)"
         LSApplicationCategoryType: public.app-category.sports
-        NSHumanReadableCopyright: ""
+        # Finder 의 「정보 가져오기」와 시스템 정보에 뜨는 줄. 비어 있으면 배포본이
+        # 저작권을 밝히지 않는 셈이 된다.
+        NSHumanReadableCopyright: "Copyright © 2026 gord1128. MIT License."
         LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
         NSMainNibFile: ""
         NSPrincipalClass: NSApplication

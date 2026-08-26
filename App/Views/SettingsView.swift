@@ -795,6 +795,17 @@ private struct AboutSettings: View {
                       last: true)
             }
 
+            // **이 앱 자신의 조건도 밝힌다.** 남의 것만 적어 두고 우리 것을 빼면, 받은
+            // 사람이 이 앱을 어떻게 써도 되는지 알 길이 없다. 저장소의 `LICENSE` 와 같은 글이다.
+            section("FMScout") {
+                entry("MIT License · Copyright © 2026 gord1128",
+                      """
+                      쓰고 고치고 다시 배포해도 됨. 저작권 표시와 이 허가문을 함께 남길 것. \
+                      보증은 없음.
+                      """,
+                      link: "https://github.com/gord1128/FMScout/blob/main/LICENSE", last: true)
+            }
+
             // 글꼴 셋은 이 앱이 **번들에 담아 배포한다**. OFL 1.1은 저작권 표시와 라이선스
             // 전문을 함께 배포할 것을 요구하므로, 화면에 적는 것으로 끝내지 않고
             // `Resources/Licenses/OFL-1.1.txt`를 번들에 넣고 여기서 그 전문을 연다.
@@ -821,10 +832,23 @@ private struct AboutSettings: View {
             section("함께 설치하는 것", note: "FMProbe 설치를 누르면 게임 폴더에 들어감") {
                 entry("BepInEx 6.0.0-be.755 · UnityDoorstop", "LGPL-2.1 · 고치지 않은 배포본 그대로.",
                       link: "https://github.com/BepInEx/BepInEx")
-                entry("Harmony · Cpp2IL · AsmResolver · AssetRipper.CIL/.Primitives · Disarm",
+                entry("Il2CppInterop", "LGPL-3.0 · 고치지 않은 배포본 그대로.",
+                      link: "https://github.com/BepInEx/Il2CppInterop")
+                entry("funchook", """
+                      GPL-2.0 이상 · 링크 예외 있음. 함께 배포되는 다른 코드에는 GPL이 \
+                      미치지 않음. 고치지 않은 배포본 그대로.
+                      """, link: "https://github.com/kubo/funchook")
+                entry("""
+                      Harmony · Cpp2IL · AsmResolver · AssetRipper.CIL/.Primitives · Disarm · \
+                      Mono.Cecil · MonoMod · Iced · Capstone.NET · SemanticVersioning
+                      """,
                       "MIT · BepInEx 배포본 안에 함께 들어 있음.")
                 entry("Dobby", "Apache-2.0", link: "https://github.com/jmpews/Dobby")
                 entry(".NET 런타임 (arm64)", "MIT", link: "https://github.com/dotnet/runtime")
+                entry("Unity 엔진 어셈블리", """
+                      BepInEx가 참조하는 UnityEngine 모듈. 오픈소스가 아니라 Unity의 배포 \
+                      조건을 따름. BepInEx 배포본에 들어 있던 것을 그대로 옮김.
+                      """)
                 entry("run_bepinex_arm64.sh",
                       """
                       BepInEx의 실행 스크립트를 arm64 네이티브로 고친 것. \
