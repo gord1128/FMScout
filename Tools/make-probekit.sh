@@ -12,8 +12,9 @@
 #      BepInEx 의 공식 릴리스는 macOS 를 x64 로만 낸다(`BepInEx-Unity.IL2CPP-macos-x64`).
 #      arm64 로 네이티브 실행하려면 BE(bleeding edge) 빌드가 필요하다 — 지금 담긴 것은
 #      `6.0.0-be.755` 다. https://builds.bepinex.dev/projects/bepinex_be
-#      여기서 가져오는 것: `BepInEx/core` · `BepInEx/unity-libs` · `BepInEx/config` ·
+#      여기서 가져오는 것: `BepInEx/core` · `BepInEx/config` ·
 #      `libdoorstop.dylib` · `steam_appid.txt`
+#      (`unity-libs` 는 담지 않는다 — BepInEx 가 첫 실행에 스스로 내려받는다)
 #
 #   2. **arm64 .NET 런타임** (`$DOTNET`, 기본 `~/fm26_bep/dotnet_arm64`)
 #      https://dotnet.microsoft.com/download 의 osx-arm64 런타임을 푼 것.
@@ -71,10 +72,16 @@ need "$PROBE"
 rm -rf "$OUT"
 mkdir -p "$OUT/game/BepInEx/plugins/FMProbe"
 
-echo "· BepInEx core·unity-libs·config"
+echo "· BepInEx core·config"
 cp -R "$GAME/BepInEx/core" "$OUT/game/BepInEx/core"
-cp -R "$GAME/BepInEx/unity-libs" "$OUT/game/BepInEx/unity-libs"
 [ -d "$GAME/BepInEx/config" ] && cp -R "$GAME/BepInEx/config" "$OUT/game/BepInEx/config"
+
+# **`unity-libs` 는 담지 않는다.** BepInEx 가 스스로 내려받는다 —
+# `BepInEx.cfg` 의 `UnityBaseLibrariesSource` 가 기본값 그대로다:
+#   https://unity.bepinex.dev/libraries/{VERSION}.zip
+# 담지 않는 이유 둘. 그것은 **Unity 의 어셈블리**라 재배포 조건이 따로 있고, 게임의
+# Unity 판본이 바뀌면 어차피 그 판본 것을 다시 받는다 — 담아 두면 낡은 9MB 를 들고
+# 다니면서 위험만 진다. 대신 첫 실행에 인터넷이 필요하다.
 
 echo "· doorstop · 실행 스크립트 · appid"
 cp "$GAME/libdoorstop.dylib" "$OUT/game/"

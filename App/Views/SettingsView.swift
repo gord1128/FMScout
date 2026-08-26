@@ -845,9 +845,10 @@ private struct AboutSettings: View {
                       "MIT · BepInEx 배포본 안에 함께 들어 있음.")
                 entry("Dobby", "Apache-2.0", link: "https://github.com/jmpews/Dobby")
                 entry(".NET 런타임 (arm64)", "MIT", link: "https://github.com/dotnet/runtime")
-                entry("Unity 엔진 어셈블리", """
-                      BepInEx가 참조하는 UnityEngine 모듈. 오픈소스가 아니라 Unity의 배포 \
-                      조건을 따름. BepInEx 배포본에 들어 있던 것을 그대로 옮김.
+                entry("Unity 엔진 어셈블리 — 담지 않음", """
+                      BepInEx가 참조하는 UnityEngine 모듈. Unity의 어셈블리라 재배포 조건이 \
+                      따로 있어 담지 않음. BepInEx가 첫 실행에 스스로 내려받음 — \
+                      그래서 처음 한 번은 인터넷이 필요함.
                       """)
                 entry("run_bepinex_arm64.sh",
                       """

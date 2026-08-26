@@ -56,10 +56,12 @@ FMScout 자신은 게임을 읽지 않습니다 — 읽는 일은 전부 이 구
   .NET 런타임 (arm64)                                          MIT
       https://github.com/dotnet/runtime
 
-  Unity 엔진 어셈블리 (BepInEx/unity-libs)          Unity Software Inc.
-      BepInEx가 IL2CPP 인터롭을 만들 때 참조하는 UnityEngine 모듈들입니다.
-      오픈소스가 아니라 Unity의 배포 조건을 따르며, BepInEx 배포본에 들어 있던
-      것을 그대로 옮깁니다. FMScout이 고치거나 새로 만든 것이 아닙니다.
+Unity 엔진 어셈블리는 담지 않습니다
+-----------------------------------
+BepInEx가 IL2CPP 인터롭을 만들 때 UnityEngine 모듈들을 참조합니다. 그것은 Unity의
+어셈블리라 재배포 조건이 따로 있으므로 FMScout은 **담아 배포하지 않습니다.**
+BepInEx가 첫 실행 때 게임의 Unity 판본에 맞는 것을 스스로 내려받습니다
+(`BepInEx.cfg` 의 `UnityBaseLibrariesSource`). 그래서 처음 한 번은 인터넷이 필요합니다.
 
 카피레프트 구성요소의 소스
 --------------------------
@@ -73,7 +75,9 @@ FMScout 자신은 게임을 읽지 않습니다 — 읽는 일은 전부 이 구
 주석에 있고 셸 스크립트라 배포본이 곧 소스입니다. FMScout 저장소의
 `Tools/probekit/run_bepinex_arm64.sh` 에도 같은 파일이 있습니다.
 
-FMProbe 자체는 FMScout과 같은 사람이 만든 것이고 별도 저장소에 있습니다.
+FMProbe 자체는 FMScout과 같은 사람이 만든 것입니다. 배포본에는 컴파일된 것만 담기고,
+소스는 지금 공개돼 있지 않습니다 — 남의 라이선스가 요구하는 것은 아니고, 만든 사람의
+선택입니다. 위에 적은 카피레프트 구성요소들과는 별개입니다.
 
 
 
