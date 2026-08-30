@@ -304,15 +304,6 @@ final class ProbeInstaller {
 
     // ── 실행 ────────────────────────────────────────────────────────────────
 
-    /// 게임에 넘기는 실행 옵션.
-    ///
-    /// `run_bepinex_arm64.sh` 가 마지막 줄에서 `"$executable_path" "$@"` 로 받은 인자를
-    /// 그대로 게임에 넘긴다 — 그래서 여기 적은 것이 그대로 FM 에 닿는다.
-    ///
-    /// **창 모드로 띄운다.** 전체 화면이면 앱과 게임을 나란히 놓고 볼 수가 없는데,
-    /// 이 앱은 게임을 보면서 쓰라고 만든 것이다.
-    static let gameArguments = ["--windowed", "--resizable"]
-
     /// 게임을 **FMProbe를 물린 채로** 띄운다.
     ///
     /// Steam 실행 옵션을 심는 대신 스크립트를 직접 부른다 — `steam_appid.txt` 가 있어서
@@ -333,7 +324,10 @@ final class ProbeInstaller {
         }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = [script.path] + Self.gameArguments
+        // 실행 옵션은 붙이지 않는다. 붙일 일이 생기면 여기 이어 쓰면 닿는다 —
+        // `run_bepinex_arm64.sh` 가 마지막 줄에서 `"$executable_path" "$@"` 로
+        // 받은 인자를 그대로 게임에 넘긴다(확인함).
+        p.arguments = [script.path]
         p.currentDirectoryURL = game
         do { try p.run() } catch { self.error = error.localizedDescription }
     }

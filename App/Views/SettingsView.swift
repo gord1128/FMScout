@@ -218,7 +218,6 @@ private struct ConnectionSettings: View {
                         label: "FMProbe로 게임 실행",
                         detail: """
                         Steam 실행 옵션을 건드리지 않고 설치된 스크립트를 직접 띄움. \
-                        창 모드로 띄움(--windowed --resizable). \
                         설치 직후 첫 실행은 게임 코드를 훑느라 몇 분 걸림.
                         """) {
                             GhostButton(title: "실행") { installer.launchGame() }
