@@ -473,18 +473,21 @@ private struct ConnectionSettings: View {
 
 // ── AI ──────────────────────────────────────────────────────────────────────
 
-/// Gemini API 키를 넣는 곳.
+/// AI 제공자를 고르고 그 API 키를 넣는 곳.
 ///
 /// 이 탭이 생기기 전에는 `~/.config/fmscout/gemini.key`를 손으로 만들어야 했다. 그건
 /// 만든 사람만 아는 방법이고, 설정에 없으면 **기능이 없는 것과 구분되지 않는다.**
 ///
 /// 넣고 나서 되는지 안 되는지는 리포트를 뽑아 봐야 알았다. 그래서 저장과 확인을 한
-/// 버튼에 묶었다 — 다만 확인은 구글로 요청을 한 번 보내는 일이므로 버튼에 그렇게 적는다.
+/// 버튼에 묶었다 — 다만 확인은 제공자에게 요청을 한 번 보내는 일이므로 버튼에 그렇게 적는다.
+///
+/// 키는 제공자마다 따로 저장된다(`APIKey`). 이 화면이 보여 주는 키는 **고른 제공자의 것**이고,
+/// 제공자를 바꿔도 다른 쪽 키는 그대로 남는다.
 private struct AdvisorSettings: View {
     let model: AppModel
 
     @State private var draft = ""
-    @State private var stored = GeminiKey.stored()
+    @State private var stored = AIProvider.selected().key.stored()
     @State private var editing = false
     @State private var checking = false
     @State private var result: CheckResult?
@@ -499,10 +502,13 @@ private struct AdvisorSettings: View {
         case failed(String)
     }
 
+    private var provider: AIProvider { model.provider }
+    private var key: APIKey { provider.key }
+
     /// 환경변수는 앱이 고칠 수 없다. 잡혀 있으면 **파일에 무엇을 넣든 그쪽이 이긴다** —
     /// 저장은 받되 지금 쓰이는 것이 이 화면의 값이 아니라는 사실을 숨기지 않는다.
     private var environmentKey: String? {
-        if case (let key, .environment)? = GeminiKey.current() { return key }
+        if case (let found, .environment)? = key.current() { return found }
         return nil
     }
 
@@ -511,11 +517,29 @@ private struct AdvisorSettings: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("AI").font(FM.F.sans(18, .semibold)).foregroundStyle(FM.C.ink)
                 Text("""
-                AI 리포트와 헤더의 질문창만 Google Gemini를 씀. \
+                AI 리포트와 헤더의 질문창만 \(provider.displayName) API를 씀. \
                 적합도·성장·재정을 비롯한 나머지 화면은 전부 이 기계 안에서 셈.
                 """)
                     .font(FM.F.caption).foregroundStyle(FM.C.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+
+            VStack(alignment: .leading, spacing: 14) {
+                Text("제공자").font(FM.F.sans(15, .semibold)).foregroundStyle(FM.C.ink)
+                SettingsBlock {
+                    SettingsRow(
+                        label: "모델을 부를 곳",
+                        detail: "키는 제공자마다 따로 저장됨. 바꿔도 다른 쪽 키는 지워지지 않음.",
+                        last: true) {
+                            Picker("", selection: Binding(get: { provider }, set: choose)) {
+                                ForEach(AIProvider.allCases) { Text($0.displayName).tag($0) }
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                            .fixedSize()
+                            .disabled(checking)
+                        }
+                }
             }
 
             VStack(alignment: .leading, spacing: 14) {
@@ -527,18 +551,18 @@ private struct AdvisorSettings: View {
                     keyRow
                     if let environmentKey { environmentRow(environmentKey) }
                     SettingsRow(
-                        label: "스냅샷 위치",
-                        detail: GeminiKey.fileURL.path,
+                        label: "키 파일 위치",
+                        detail: key.fileURL.path,
                         detailIsPath: true) {
                             Text("본인만 읽음 · 0600")
                                 .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                         }
                     SettingsRow(
                         label: "키 발급",
-                        detail: "Google AI Studio에서 무료로 받음. 결제 수단 없이 하루 한도만큼 씀.",
+                        detail: provider.issueNote,
                         last: true) {
-                            Link(destination: URL(string: "https://aistudio.google.com/apikey")!) {
-                                Text("aistudio.google.com")
+                            Link(destination: provider.keyConsoleURL) {
+                                Text(provider.keyConsoleURL.host() ?? provider.keyConsoleURL.absoluteString)
                                     .font(FM.F.sans(13, .semibold))
                                     .foregroundStyle(FM.C.accent)
                                     .padding(.horizontal, 14).padding(.vertical, 7)
@@ -559,8 +583,8 @@ private struct AdvisorSettings: View {
                 Text("무엇이 나가는가").font(FM.F.sans(13, .medium)).foregroundStyle(FM.C.ink)
                 Text("""
                 질문 문장과 답하는 데 쓰이는 스쿼드 요약(선수 이름·나이·적합도·계약·가치)이 \
-                구글 서버로 나감. 잠재 능력은 안 나감 — 요약을 만드는 단계에서 아예 \
-                담기지 않음. 키를 넣지 않으면 이 요청 자체가 없음.
+                \(provider.company) 서버로 나감. 잠재 능력은 안 나감 — 요약을 만드는 단계에서 아예 \
+                담기지 않음. 키를 넣지 않으면 이 요청 자체가 없음.\(provider.retentionNote)
                 """)
                     .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                     .fixedSize(horizontal: false, vertical: true)
@@ -589,7 +613,7 @@ private struct AdvisorSettings: View {
     private var keyRow: some View {
         if let stored, !editing {
             SettingsRow(label: "저장된 키",
-                        detail: GeminiKey.redacted(stored),
+                        detail: APIKey.redacted(stored),
                         detailIsPath: true) {
                 HStack(spacing: 10) {
                     if checking {
@@ -616,7 +640,7 @@ private struct AdvisorSettings: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(stored == nil ? "키 붙여넣기" : "새 키 붙여넣기")
                         .font(FM.F.body).foregroundStyle(FM.C.ink)
-                    Text("확인은 구글로 짧은 요청을 한 번 보냄. 무료 한도에서 한 번 빠짐.")
+                    Text(provider.checkNote)
                         .font(FM.F.meta).foregroundStyle(FM.C.inkGhost)
                 }
                 HStack(spacing: 10) {
@@ -625,7 +649,7 @@ private struct AdvisorSettings: View {
                     //
                     // 자리 표시는 형식을 흉내 내지 않는다. 구글이 내주는 키는 `AIza`로
                     // 시작하는 것도 `AQ.`로 시작하는 것도 있어서, 한쪽만 적어 두면 다른
-                    // 쪽을 받은 사람이 자기 키가 잘못된 줄 안다.
+                    // 쪽을 받은 사람이 자기 키가 잘못된 줄 안다. 제공자가 둘이 된 지금은 더 그렇다.
                     SecureField("여기에 붙여넣기", text: $draft)
                         .textFieldStyle(.plain)
                         .font(FM.F.mono(13))
@@ -660,11 +684,11 @@ private struct AdvisorSettings: View {
         }
     }
 
-    private func environmentRow(_ key: String) -> some View {
+    private func environmentRow(_ found: String) -> some View {
         SettingsRow(
             label: "환경변수가 이 키를 가림",
             detail: """
-            \(GeminiKey.environmentVariable)에 \(GeminiKey.redacted(key))이(가) 잡혀 있어 \
+            \(key.environmentVariable)에 \(APIKey.redacted(found))이(가) 잡혀 있어 \
             앱은 그쪽을 씀. 저장된 파일을 쓰려면 환경변수를 지우고 앱 다시 켜기.
             """) {
                 Text("우선")
@@ -679,7 +703,7 @@ private struct AdvisorSettings: View {
         case .ok:
             ("키가 동작함. AI 리포트와 질문창이 켜짐.", FM.C.accent)
         case .quota:
-            ("오늘 무료 한도를 다 씀. 키는 그대로 저장해 둠.",
+            ("\(provider.quotaNote) 키는 그대로 저장해 둠.",
              FM.C.warn)
         case .failed(let message):
             (message, FM.C.danger)
@@ -692,24 +716,40 @@ private struct AdvisorSettings: View {
     // ── 동작 ────────────────────────────────────────────────────────────────
 
     private func save() {
-        let key = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return }
+        let entered = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !entered.isEmpty else { return }
         do {
-            try GeminiKey.save(key)
+            try key.save(entered)
         } catch {
             result = .failed("저장하지 못함: \(error.localizedDescription)")
             return
         }
         draft = ""
         editing = false
-        stored = GeminiKey.stored()
+        stored = key.stored()
         model.refreshAdvisorKey()
         check()
     }
 
+    /// 제공자를 바꾼다. 보이는 키도 그쪽 것으로 바뀐다 — 넣던 것은 버린다.
+    /// 넣던 키를 새 제공자 자리에 저장해 버리면 Gemini 키가 xAI 파일에 들어간다.
+    private func choose(_ next: AIProvider) {
+        guard next != provider else { return }
+        do {
+            try model.selectProvider(next)
+        } catch {
+            result = .failed("바꾸지 못함: \(error.localizedDescription)")
+            return
+        }
+        stored = next.key.stored()
+        draft = ""
+        editing = false
+        result = nil
+    }
+
     private func remove() {
         do {
-            try GeminiKey.remove()
+            try key.remove()
         } catch {
             result = .failed("지우지 못함: \(error.localizedDescription)")
             return
@@ -726,7 +766,7 @@ private struct AdvisorSettings: View {
         result = nil
         Task {
             do {
-                let outcome = try await GeminiAdvisor().check()
+                let outcome = try await model.advisor.check()
                 result = outcome == .ok ? .ok : .quota
             } catch {
                 // 오류 본문은 그대로 싣지 않는다. 무엇이 잘못됐는지만 말한다.
@@ -742,12 +782,52 @@ private struct AdvisorSettings: View {
         }
         return switch status {
         case 400, 401, 403:
-            "키가 거부됨. 붙여넣을 때 앞뒤가 잘리지 않았는지 확인하기."
+            "키가 거부됨. 붙여넣을 때 앞뒤가 잘리지 않았는지 확인하기.\(provider.rejectionHint)"
         case 404:
-            "이 키로는 \(GeminiAdvisor.defaultModels[0]) 모델을 쓸 수 없음. "
-            + "Google AI Studio에서 키를 다시 받기."
+            "이 키로는 \(provider.defaultModels[0]) 모델을 쓸 수 없음. "
+            + "\(provider.keyConsoleName)에서 키를 다시 받기."
         default:
             "확인 요청 실패 (HTTP \(status)). 잠시 뒤 다시 누르기."
+        }
+    }
+}
+
+/// 설정 화면에서만 쓰는 제공자별 문구.
+private extension AIProvider {
+    var keyConsoleName: String {
+        switch self {
+        case .gemini: "Google AI Studio"
+        case .grok: "xAI 콘솔"
+        }
+    }
+
+    var issueNote: String {
+        switch self {
+        case .gemini: "Google AI Studio에서 무료로 받음. 결제 수단 없이 하루 한도만큼 씀."
+        case .grok: "xAI 콘솔에서 받음. 선불 크레딧에서 빠지므로 콘솔에서 지출 한도를 걸어 두기."
+        }
+    }
+
+    var checkNote: String {
+        switch self {
+        case .gemini: "확인은 Google로 짧은 요청을 한 번 보냄. 무료 한도에서 한 번 빠짐."
+        case .grok: "확인은 xAI로 짧은 요청을 한 번 보냄. 크레딧이 아주 조금 빠짐."
+        }
+    }
+
+    /// 키는 맞는데 크레딧이 없을 때도 xAI는 거부로 답할 수 있다. 키만 의심하게 두지 않는다.
+    var rejectionHint: String {
+        switch self {
+        case .gemini: ""
+        case .grok: " xAI 콘솔에 크레딧이 남아 있는지도 보기."
+        }
+    }
+
+    /// 요청마다 보관하지 말라고 보낸다(`RemoteAdvisor`의 `store: false`). 그쪽만 해당한다.
+    var retentionNote: String {
+        switch self {
+        case .gemini: ""
+        case .grok: " 요청마다 xAI 쪽에 보관하지 말라고 함께 보냄."
         }
     }
 }
@@ -880,10 +960,10 @@ private struct AboutSettings: View {
                       link: "https://github.com/JelmerBouma1985/fm-ai-assistent")
                 entry("FMSuperScout",
                       "선수와 스태프를 vtable로 가르는 방법을 참고함.")
-                entry("Google Gemini API",
+                entry("Google Gemini API · xAI Grok API",
                       """
-                      AI 리포트와 질문에만 씀. 키를 넣었을 때만 동작하고, \
-                      그때는 질문과 재료가 구글 서버로 나감. 나머지 화면은 전부 이 기계 안에서 셈.
+                      AI 리포트와 질문에만 씀. 설정 › AI에서 고른 쪽의 키를 넣었을 때만 동작하고, \
+                      그때는 질문과 재료가 그 회사 서버로 나감. 나머지 화면은 전부 이 기계 안에서 셈.
                       """,
                       last: true)
             }

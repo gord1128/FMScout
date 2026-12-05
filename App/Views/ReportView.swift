@@ -126,8 +126,7 @@ struct ReportView: View {
         let context = AdvisorContext.brief(snapshot: snapshot, plan: plan,
                                            tactic: model.tactic, currency: model.currency)
         do {
-            let advisor = GeminiAdvisor()
-            narrative = try await advisor.narrate(
+            narrative = try await model.advisor.narrate(
                 context: context,
                 question: "이번 이적시장에서 무엇을 먼저 해야 하는지 4~6문장으로 정리해줘.")
         } catch {

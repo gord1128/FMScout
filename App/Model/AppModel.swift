@@ -401,30 +401,49 @@ final class AppModel {
     /// 뽑아낸 이름을 실제 선수로 푼 결과. 동명이인이 있으므로 후보를 모두 남긴다.
     private(set) var resolved: [(name: String, players: [Player])] = []
 
-    private let advisor: any Advisor = GeminiAdvisor()
+    /// 지금 고른 AI 제공자. 설정의 AI 탭에서 바꾼다.
+    private(set) var provider = AIProvider.selected()
+
+    /// **쓸 때마다 만든다.** 값 몇 개짜리 구조체라 싸고, 제공자를 바꾼 뒤에 옛 것을 붙잡고
+    /// 보내는 일이 생기지 않는다.
+    var advisor: RemoteAdvisor { RemoteAdvisor(provider: provider) }
 
     /// 키가 있는가. **저장된 값이지 매번 세는 값이 아니다.** 헤더와 대시보드 본문에서
     /// 읽는 것이라 계산 프로퍼티로 두면 그릴 때마다 파일을 열게 되고, 그러고도 설정에서
     /// 키가 바뀐 것을 관찰이 알아채지 못해 화면이 그대로 남는다.
-    private(set) var advisorAvailable = GeminiKey.find() != nil
+    private(set) var advisorAvailable = AIProvider.selected().key.find() != nil
 
     /// 설정에서 키를 넣거나 지운 뒤에 부른다.
     func refreshAdvisorKey() { advisorAvailable = advisor.isAvailable }
 
+    /// 제공자를 바꾼다. 파일에 남기므로 CLI(`fmscout --ask`)도 같은 것을 쓴다.
+    func selectProvider(_ next: AIProvider) throws {
+        try AIProvider.select(next)
+        provider = next
+        aiConsented = UserDefaults.standard.bool(forKey: AppModel.consentKey(next))
+        refreshAdvisorKey()
+    }
+
     /// 스쿼드 내용을 밖으로 내보내도 된다고 사람이 말했는가.
     ///
-    /// **키를 넣은 것만으로는 부족하다.** 키는 `GEMINI_API_KEY` 환경변수로도 잡히는데,
-    /// 그러면 설정의 AI 화면을 한 번도 안 본 사람에게도 대시보드의 질문 칩이 살아 있다.
-    /// 그 사람은 칩을 누르는 순간 자기 스쿼드가 구글로 나간다는 것을 모른다.
+    /// **키를 넣은 것만으로는 부족하다.** 키는 `GEMINI_API_KEY`·`XAI_API_KEY` 환경변수로도
+    /// 잡히는데, 그러면 설정의 AI 화면을 한 번도 안 본 사람에게도 대시보드의 질문 칩이 살아
+    /// 있다. 그 사람은 칩을 누르는 순간 자기 스쿼드가 밖으로 나간다는 것을 모른다.
     ///
     /// 한 번만 묻는다. 되돌릴 수 있는 조작이라 매번 묻는 것은 방해일 뿐이고,
-    /// 알아야 할 것은 처음 한 번에 다 말한다.
+    /// 알아야 할 것은 처음 한 번에 다 말한다. 다만 **보내는 곳마다 따로 묻는다** —
+    /// Google에 보내도 된다고 한 사람이 xAI에도 그러라고 한 것은 아니다.
     private(set) var aiConsented: Bool =
-        UserDefaults.standard.bool(forKey: "aiConsented")
+        UserDefaults.standard.bool(forKey: AppModel.consentKey(.selected()))
 
     func grantAIConsent() {
         aiConsented = true
-        UserDefaults.standard.set(true, forKey: "aiConsented")
+        UserDefaults.standard.set(true, forKey: AppModel.consentKey(provider))
+    }
+
+    /// Gemini 쪽 이름은 제공자를 고를 수 있기 전 그대로다. 이미 동의한 사람에게 다시 묻지 않는다.
+    nonisolated private static func consentKey(_ provider: AIProvider) -> String {
+        provider == .gemini ? "aiConsented" : "aiConsented.\(provider.rawValue)"
     }
 
     func ask(_ question: String) async {

@@ -43,12 +43,14 @@ xattr -dr com.apple.quarantine /Applications/FMScout.app
 
 ## 설정
 
-AI 리포트와 질문창만 API 키를 쓴다. 나머지 화면은 키 없이 동작한다. 키는 두 자리에서 찾고 환경변수가 먼저다.
+AI 리포트와 질문창만 API 키를 쓴다. 나머지 화면은 키 없이 동작한다. 설정(⌘,) › AI에서 **Google Gemini**와 **xAI Grok** 중 하나를 고른다(기본은 Gemini). 키는 제공자마다 따로 저장되고, 고른 쪽의 키를 두 자리에서 찾으며 환경변수가 먼저다.
 
-| 자리 | 값 | 비고 |
-| --- | --- | --- |
-| 환경변수 | `GEMINI_API_KEY` | 앱은 여기에 저장하지 못한다. 잡혀 있으면 파일보다 우선 |
-| 파일 | `~/.config/fmscout/gemini.key` | 설정 화면이 저장하는 자리. 본인만 읽도록 `0600` |
+| 제공자 | 환경변수 | 파일 | 키 받는 곳 |
+| --- | --- | --- | --- |
+| Google Gemini | `GEMINI_API_KEY` | `~/.config/fmscout/gemini.key` | [Google AI Studio](https://aistudio.google.com/apikey) — 무료, 하루 한도 |
+| xAI Grok | `XAI_API_KEY` | `~/.config/fmscout/xai.key` | [xAI 콘솔](https://console.x.ai) — 선불 크레딧 |
+
+환경변수는 앱이 고칠 수 없어서, 잡혀 있으면 파일보다 우선한다. 파일은 설정 화면이 저장하는 자리이고 본인만 읽도록 `0600`이다. 고른 제공자는 `~/.config/fmscout/provider`에 남아 CLI(`fmscout --ask`)도 같은 쪽을 쓴다. 스쿼드 요약을 밖으로 보내도 되는지는 제공자마다 처음 한 번 묻는다. Grok 요청은 xAI 쪽에 보관하지 않도록(`store: false`) 보낸다.
 
 파일은 **평문이고 파일 권한으로만 보호된다.** 암호화하지 않는 것은 앱이 사용자에게 묻지 않고 스스로 복호화해야 하기 때문이다. 복호화에 필요한 것이 같은 기계에 있으면 같은 계정으로 도는 프로세스는 앱과 똑같이 읽을 수 있다. 그걸 실제로 가르려면 코드 서명에 묶인 키체인 ACL이 필요한데, 배포본이 ad-hoc 서명이라 빌드마다 신원이 바뀌어 매번 승인 창이 뜬다. `aws`나 `kubectl`이 하는 것과 같은 수준이다.
 
